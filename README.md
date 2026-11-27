@@ -4,6 +4,18 @@ An evidence-grounded, human-in-the-loop clinical decision support and automated 
 
 ---
 
+## 🔗 Live demo
+
+**[Open the live demo](https://YOUR-SERVICE-NAME.onrender.com)** *(placeholder: replace with your Render URL after the first deploy)*
+
+- Click **Continue as guest**, load one of the three synthetic samples and click **Analyze document**.
+- **Demo with synthetic data. Do not enter real patient information.** Guests get the coder role and see only their own documents; everything is deleted after 24 hours or when the service restarts.
+- File upload, FHIR push, break-glass and admin features are switched off in the demo, and analyses are limited to 20 per minute.
+- It runs on Render's free plan (a tenth of a CPU), so after a quiet period the site takes about a minute to wake up and the first analysis about two minutes; later analyses take seconds.
+- The demo is the `demo-mode` branch (`DEMO_MODE` on, `Dockerfile.render`, `render.yaml`). Deployment steps: [docs/DEMO_DEPLOY.md](docs/DEMO_DEPLOY.md).
+
+---
+
 ## 🌟 Core Architecture & Capabilities
 
 ### 1. Ingestion & Clinical NLP (`src/nlp/`)
