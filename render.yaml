@@ -1,0 +1,15 @@
+# Render Blueprint for the public portfolio demo (synthetic data only). See docs/DEMO_DEPLOY.md.
+# Deploys the demo-mode branch with Dockerfile.render on the free plan; main and ./Dockerfile are untouched.
+services:
+  - type: web
+    name: clinical-coding-agent-demo
+    runtime: docker
+    plan: free
+    branch: demo-mode
+    dockerfilePath: ./Dockerfile.render
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: CLINICAL_AGENT_JWT_SECRET
+        generateValue: true

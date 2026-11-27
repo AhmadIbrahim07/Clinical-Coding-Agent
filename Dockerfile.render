@@ -1,0 +1,66 @@
+# Public demo image for Render's free web service (512 MB RAM, no persistent disk). See docs/DEMO_DEPLOY.md.
+# DEMO_MODE on: guest sign-in, synthetic data only, uploads / FHIR push / break-glass / admin off,
+# SQLite on the container's temporary disk (wiped on every restart), no ClamAV, no OCR or vision models.
+# The production image is ./Dockerfile; this file does not change it.
+#
+#   docker build -f Dockerfile.render -t clinical-agent-demo .
+#   docker run --rm -p 10000:10000 -e CLINICAL_AGENT_JWT_SECRET=<32+ random chars> clinical-agent-demo
+
+FROM python:3.13-slim AS base
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1
+WORKDIR /app
+# OCR (rapidocr / onnxruntime / opencv) and the vision-LLM client are left out: uploads are off in the
+# demo, which keeps memory and image size down. Everything else matches requirements.txt.
+COPY requirements.txt .
+RUN grep -v -E '^(rapidocr|onnxruntime|opencv-python-headless|anthropic)==' requirements.txt > /tmp/requirements-demo.txt \
+ && pip install -r /tmp/requirements-demo.txt \
+ && python -m spacy download en_core_web_sm \
+ && rm /tmp/requirements-demo.txt
+
+# ---------------------------------------------------------------- terminology stores
+# data/build/ is not in the repository: download the public sources (checksums pinned) and build
+# the ICD-10-CM and RxNorm stores here. Only data/build/ is copied into the final image.
+FROM base AS terminology
+# Downloads first, in their own layer: it is rebuilt only when the source list changes, not on
+# every code change.
+COPY deploy/render/fetch_sources.py deploy/render/fetch_sources.py
+RUN python deploy/render/fetch_sources.py
+COPY data/terminologies/ data/terminologies/
+COPY src/ src/
+RUN rm -rf data/build \
+ && python -m src.terminology.ingest icd rxnorm \
+ && ls -la data/build
+
+# ---------------------------------------------------------------- runtime
+FROM base AS runtime
+COPY src/ src/
+COPY frontend/ frontend/
+COPY data/coding/ data/coding/
+COPY data/guidelines/ data/guidelines/
+COPY data/knowledge/ data/knowledge/
+COPY data/safety_rules/ data/safety_rules/
+COPY data/terminologies/ data/terminologies/
+COPY --from=terminology /app/data/build/ data/build/
+
+# Unprivileged user; only /app/var (SQLite, raw store, audit log, generated keys) is writable.
+RUN useradd --system --uid 10001 --home /app appuser \
+ && mkdir -p /app/var \
+ && chown -R appuser /app/var
+USER appuser
+
+ENV CLINICAL_AGENT_ENVIRONMENT=development \
+    CLINICAL_AGENT_DEMO_MODE=true \
+    CLINICAL_AGENT_MALWARE_SCANNER=none \
+    CLINICAL_AGENT_RUNTIME_DIR=/app/var/runtime \
+    CLINICAL_AGENT_AUDIT_LOG_DIR=/app/var/audit_logs \
+    PORT=10000
+# CLINICAL_AGENT_JWT_SECRET comes from the platform (render.yaml generates it); without it a key is
+# generated in /app/var on first start and sessions end on every restart.
+EXPOSE 10000
+
+# One worker (in-memory rate limits; 512 MB). Render sets $PORT and terminates TLS at its proxy;
+# --forwarded-allow-ips makes the visitor's address (X-Forwarded-For) the rate-limit key.
+CMD ["sh", "-c", "exec uvicorn src.api.app:app --host 0.0.0.0 --port \"${PORT:-10000}\" --workers 1 --proxy-headers --forwarded-allow-ips '*'"]
