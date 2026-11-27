@@ -251,6 +251,15 @@ def test_signoff_is_void_when_the_file_changes(kb, monkeypatch, tmp_path):
     assert st["ddi_rules.json"]["status"] == "changed_since_signoff"
 
 
+def _icd_has(code):
+    from src.terminology.loader import get_icd_catalog
+    return get_icd_catalog().current.get_code(code) is not None
+
+
+# The contraindication candidate uses ICD-10-CM prefix J45 (asthma). Approval validates prefixes
+# against the loaded edition (closed set), and the JSON stub catalog has no J45, so this needs the
+# built ICD-10-CM store (python -m src.terminology.ingest icd), which CI does not have.
+@pytest.mark.skipif(not _icd_has("J45"), reason="needs the ICD-10-CM store (J45 not in the loaded edition)")
 def test_reviewed_ddi_contraindication_and_pregnancy_rules_fire(kb, monkeypatch):
     monkeypatch.setattr(settings, "KNOWLEDGE_BASE_CLASS", "pharmacist_reviewed")
     kb.import_candidates([

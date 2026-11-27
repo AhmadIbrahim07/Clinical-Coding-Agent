@@ -22,11 +22,22 @@ PUBLIC = {("GET", "/health"), ("GET", "/"), ("GET", "/favicon.ico"), ("POST", "/
 DOC = "Allergies: NKDA\nDiagnosis: Essential hypertension\nRx:\nTab Amlodipine 5mg OD"
 
 
+_HTTP_METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE"}
+
+
 def _routes():
+    # Top-level routes (includes the few registered with include_in_schema=False on the app itself).
     for r in app.routes:
         if isinstance(r, APIRoute):
             for m in r.methods - {"HEAD", "OPTIONS"}:
                 yield m, r.path
+    # Routes from included routers, via the public OpenAPI schema. Newer FastAPI versions wrap each
+    # included router in a single app.routes entry, so walking app.routes alone misses them. No route
+    # inside an included router uses include_in_schema=False today; one that did would be missed here.
+    for path, item in app.openapi()["paths"].items():
+        for m in item:
+            if m.upper() in _HTTP_METHODS:
+                yield m.upper(), path
 
 
 def _concrete(path: str) -> str:
@@ -38,6 +49,17 @@ def _concrete(path: str) -> str:
 def test_every_non_public_route_requires_authentication(method, path):
     r = anon.request(method, _concrete(path), json={})
     assert r.status_code == 401, f"{method} {path} -> {r.status_code}"
+
+
+def test_route_inventory_covers_the_included_routers():
+    # Guards the parametrisation above: if route discovery silently shrinks (e.g. a FastAPI upgrade
+    # changes how included routers appear in app.routes), the auth check would cover almost nothing.
+    found = set(_routes())
+    for expected in [("POST", "/v1/documents"), ("GET", "/v1/documents/{doc_id}/result"),
+                     ("POST", "/v1/auth/logout"), ("GET", "/v1/knowledge/candidates"),
+                     ("POST", "/cds-services/medication-prescribe")]:
+        assert expected in found, f"{expected} missing from route discovery"
+    assert len(found - PUBLIC) >= 50
 
 
 def test_public_routes_are_the_expected_small_set():
