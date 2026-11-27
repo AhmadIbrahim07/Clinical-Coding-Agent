@@ -1,0 +1,19 @@
+# Never ship runtime data, PHI, secrets or tests in the image
+audit_logs/
+data/runtime/
+data/raw/
+data/feedback_store.jsonl
+.env
+.env.*
+**/__pycache__/
+*.pyc
+.pytest_cache/
+tests/
+docs/
+.git/
+.github/
+*.zip
+.venv/
+backups/
+audit-anchors/
+docker-compose.dev-db.yml

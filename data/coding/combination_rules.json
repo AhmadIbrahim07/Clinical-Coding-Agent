@@ -1,0 +1,34 @@
+{
+  "_meta": {
+    "description": "ICD-10-CM combination-code rules (C3). A rule fires when every role is matched by a documented, codable diagnosis (or a 'with' sub-phrase of one). Among the candidate codes the engine selects the one whose official 'Use additional code' note (tabular data) accepts the component code named in select_by_use_additional_of; codes not present in the edition in force are never used.",
+    "source": "ICD-10-CM Official Guidelines for Coding and Reporting FY2027 (CDC/NCHS, CMS)",
+    "version": "2026.11-1",
+    "verification_status": "pending_coder_review"
+  },
+  "rules": [
+    {"id": "COMB-HTN-HF-CKD", "priority": 1,
+     "guideline": "ICD-10-CM OCG I.C.9.a.3 Hypertensive heart and chronic kidney disease",
+     "requires": [{"role": "htn", "prefixes": ["I10"]}, {"role": "hf", "prefixes": ["I50"]}, {"role": "ckd", "prefixes": ["N18"]}],
+     "assign_to": "htn", "candidates": ["I13.0", "I13.2"], "select_by_use_additional_of": "ckd",
+     "additional_from": ["hf", "ckd"]},
+    {"id": "COMB-HTN-CKD", "priority": 2,
+     "guideline": "ICD-10-CM OCG I.C.9.a.2 Hypertensive chronic kidney disease (causal relationship presumed)",
+     "requires": [{"role": "htn", "prefixes": ["I10"]}, {"role": "ckd", "prefixes": ["N18"]}],
+     "assign_to": "htn", "candidates": ["I12.9", "I12.0"], "select_by_use_additional_of": "ckd",
+     "additional_from": ["ckd"]},
+    {"id": "COMB-HTN-HF", "priority": 2,
+     "guideline": "ICD-10-CM OCG I.C.9.a.1 Hypertension with heart disease (causal relationship presumed)",
+     "requires": [{"role": "htn", "prefixes": ["I10"]}, {"role": "hf", "prefixes": ["I50"]}],
+     "assign_to": "htn", "candidates": ["I11.0"], "additional_from": ["hf"]},
+    {"id": "COMB-DM2-CKD", "priority": 2,
+     "guideline": "ICD-10-CM OCG I.A.15 'With' convention; I.C.4.a Diabetes mellitus",
+     "requires": [{"role": "dm", "prefixes": ["E11"]}, {"role": "ckd", "prefixes": ["N18"]}],
+     "assign_to": "dm", "candidates": ["E11.22"], "select_by_use_additional_of": "ckd",
+     "additional_from": ["ckd"]},
+    {"id": "COMB-DM1-CKD", "priority": 2,
+     "guideline": "ICD-10-CM OCG I.A.15 'With' convention; I.C.4.a Diabetes mellitus",
+     "requires": [{"role": "dm", "prefixes": ["E10"]}, {"role": "ckd", "prefixes": ["N18"]}],
+     "assign_to": "dm", "candidates": ["E10.22"], "select_by_use_additional_of": "ckd",
+     "additional_from": ["ckd"]}
+  ]
+}

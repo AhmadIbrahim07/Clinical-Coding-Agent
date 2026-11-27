@@ -1,0 +1,23 @@
+# Local development PostgreSQL only (not the production stack): listens on 127.0.0.1:15432.
+# Port 15432 because 5432 is often taken locally and Windows reserves some high port ranges.
+#   docker compose -f docker-compose.dev-db.yml up -d
+# POSTGRES_PASSWORD comes from the untracked .env file (see README, "Local PostgreSQL").
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: cds
+      POSTGRES_DB: cds
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:15432:5432"
+    volumes:
+      - cds-dev-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cds -d cds"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+volumes:
+  cds-dev-pg:

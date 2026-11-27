@@ -1,0 +1,88 @@
+# CI (Phase F10, FSD §10 "CI/CD with unit, integration, regression tests ... SBOM and dependency scanning").
+# Runs on every push / pull request. The terminology stores (data/build) are not in the repository,
+# so CI runs the suite on the bundled stub catalogs; store-only tests are skipped there.
+name: ci
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install
+        run: |
+          pip install -r requirements.txt
+          python -m spacy download en_core_web_sm
+      - name: Tests (unit, integration, safety pack, golden-set regression)
+        env:
+          CLINICAL_AGENT_ENVIRONMENT: test
+        run: python -m pytest tests -q
+
+  postgres:
+    # Client decision: PostgreSQL in production. Same suite against a real server, with the
+    # database-backed audit chain (several hosts share one chain).
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: cds
+          POSTGRES_PASSWORD: ci-only-password
+          POSTGRES_DB: cds_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U cds -d cds_test" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install
+        run: |
+          pip install -r requirements.txt
+          python -m spacy download en_core_web_sm
+      - name: Tests on PostgreSQL
+        env:
+          CLINICAL_AGENT_ENVIRONMENT: test
+          CLINICAL_AGENT_DATABASE_URL: postgresql+psycopg://cds:ci-only-password@localhost:5432/cds_test
+          CLINICAL_AGENT_AUDIT_BACKEND: database
+        run: python -m pytest tests -q
+      - name: Least-privilege audit role on PostgreSQL (Phase H)
+        env:
+          CLINICAL_AGENT_ENVIRONMENT: test
+          CLINICAL_AGENT_LIVE_PG_ADMIN_URL: postgresql+psycopg://cds:ci-only-password@localhost:5432/cds_test
+        run: python -m pytest tests/test_live_services.py -q -k audit_chain
+
+  supply-chain:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Dependency vulnerability scan
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements.txt --strict
+      - name: SBOM (CycloneDX)
+        run: |
+          pip install cyclonedx-bom
+          cyclonedx-py requirements requirements.txt --output-format JSON --output-file sbom.cdx.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: sbom.cdx.json

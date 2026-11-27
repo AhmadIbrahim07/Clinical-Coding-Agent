@@ -1,0 +1,50 @@
+{
+  "_meta": {
+    "description": "Knowledge for C4 clinical checks. Every section cites its source. Entries are keyed by RxNorm ingredient name.",
+    "version": "2026.11-1",
+    "verification_status": "pending_pharmacist_review"
+  },
+  "paediatric_dosing": {
+    "source_reference": "WHO Model Formulary for Children 2010 (paracetamol: 15 mg/kg per dose, maximum 4 doses / 60 mg/kg in 24 hours)",
+    "paediatric_age_below_years": 18,
+    "drugs": {
+      "acetaminophen": {"max_mg_per_kg_dose": 15, "max_mg_per_kg_day": 60}
+    },
+    "note": "Drugs not listed have no paediatric weight-based limit in this knowledge base; they are flagged for review instead."
+  },
+  "pregnancy": {
+    "source_reference": "US Prescribing Information: lisinopril and losartan (Boxed Warning: fetal toxicity - discontinue when pregnancy is detected); warfarin (Contraindicated in pregnancy except women with mechanical heart valves)",
+    "childbearing_age_years": [12, 55],
+    "drugs": {
+      "lisinopril": {"severity": "major", "text": "Boxed warning: drugs acting on the renin-angiotensin system cause fetal toxicity; discontinue as soon as pregnancy is detected."},
+      "losartan": {"severity": "major", "text": "Boxed warning: drugs acting on the renin-angiotensin system cause fetal toxicity; discontinue as soon as pregnancy is detected."},
+      "warfarin": {"severity": "contraindicated", "text": "Contraindicated in pregnancy except in women with mechanical heart valves at high risk of thromboembolism."}
+    },
+    "lactation": "not populated - requires a lactation reference (e.g. LactMed); lactation status is extracted and shown to the reviewer only"
+  },
+  "hepatic": {
+    "source_reference": "Acetaminophen US OTC Drug Facts label: 'Ask a doctor before use if you have liver disease'; severe hepatic impairment caution in Rx labelling",
+    "condition_terms": ["cirrhosis", "liver cirrhosis", "cirrhosis of liver", "hepatic impairment", "liver failure", "hepatic failure", "liver disease", "chronic liver disease", "hepatitis"],
+    "drugs": {
+      "acetaminophen": {"severity": "moderate", "text": "Liver disease documented: acetaminophen requires dose review (lower maximum daily dose) and monitoring."}
+    }
+  },
+  "beers": {
+    "source_reference": "American Geriatrics Society 2023 Updated AGS Beers Criteria (strongly anticholinergic drugs and benzodiazepines: avoid in older adults)",
+    "age_years": 65,
+    "drugs": ["diphenhydramine", "diazepam", "lorazepam", "alprazolam", "amitriptyline"]
+  },
+  "serotonergic": {
+    "source_reference": "US Prescribing Information: sertraline, tramadol, linezolid (Warnings: serotonin syndrome with other serotonergic drugs)",
+    "drugs": ["sertraline", "tramadol", "linezolid"]
+  },
+  "qt_prolonging": {
+    "source_reference": "Not populated: a validated QT list (e.g. CredibleMeds) is licensed; no list is approximated here",
+    "drugs": []
+  },
+  "lasa": {
+    "source_reference": "ISMP List of Confused Drug Names; FDA and ISMP Lists of Look-Alike Drug Names with Recommended Tall Man Letters",
+    "pairs": [["hydralazine", "hydroxyzine"], ["glipizide", "glyburide"], ["prednisone", "prednisolone"],
+              ["tramadol", "trazodone"], ["sitagliptin", "sumatriptan"]]
+  }
+}

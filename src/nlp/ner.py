@@ -1,0 +1,450 @@
+"""
+Clinical Named Entity Recognition (NER) & Relation Extractor
+Complies with FSD §3.4 (Module M4) and BRD §8.1 (BR-004, BR-006).
+Extracts diagnoses, medications, allergies, symptoms, vitals, labs, investigations, and advice with assertion detection.
+"""
+
+import re
+from typing import List, Dict, Any, Tuple
+from src.schemas.canonical import (
+    TextEntity, EntityType, AssertionType, EvidenceSpan, CodedDiagnosis, NormalizedMedication
+)
+from src.nlp.preprocessor import TextPreprocessor
+from src.nlp.assertion import AssertionDetector
+from src.nlp.med_parser import MedicationParser
+from src.nlp.compound import split_compound
+from src.nlp.allergy import AllergyExtractor
+from src.nlp.injection import neutralize_instructions
+from src.nlp.sentence_ner import (
+    PhraseMatcher, sentences, norm_phrase, has_med_context, negated_before, NON_DRUG_NAMES, FORM_WORDS, STRENGTH,
+)
+from src.config import settings
+from src.nlp.text_utils import strip_list_marker
+from src.terminology.loader import get_icd_catalog, get_rxnorm_catalog
+
+
+_MATCHER_CACHE: Dict[Any, PhraseMatcher] = {}
+
+
+class ClinicalNER:
+    def __init__(self):
+        self.preprocessor = TextPreprocessor()
+        self.assertion_detector = AssertionDetector()
+        self.med_parser = MedicationParser()
+        self.allergy_extractor = AllergyExtractor()
+        self.icd_catalog = get_icd_catalog()
+        self.rx_catalog = get_rxnorm_catalog()
+
+    def _diagnoses_from_line(self, text: str, line: str, base: int) -> List[CodedDiagnosis]:
+        """
+        Split a diagnosis line into parts and assert each part with its own scope.
+        - A part with its own trigger uses it ("no diabetes" -> absent).
+        - A part without a trigger that continues a list after ",", "/", "or", "nor"
+          inherits the previous part's non-present assertion (NegEx list scope) and is
+          flagged for review.
+        - After "and" the scope terminates; if the previous part was not present the
+          part stays present but is flagged as ambiguous (abstain over guess).
+        """
+        results: List[CodedDiagnosis] = []
+        prev_assertion: AssertionType = AssertionType.PRESENT
+        prev_trigger = None
+        for part in split_compound(line):
+            if len(part.text) < 2:
+                continue
+            pa = self.assertion_detector.analyze_phrase(part.text)
+            assertion, trigger, flags = pa.assertion, pa.trigger, []
+            if trigger is None and prev_assertion != AssertionType.PRESENT:
+                if part.separator in (",", "/", "or", "nor", "and/or"):
+                    assertion, trigger = prev_assertion, prev_trigger
+                    flags.append("assertion_inherited_from_list")
+                elif part.separator == "and":
+                    flags.append("assertion_scope_ambiguous")
+
+            start = base + part.start
+            span = EvidenceSpan(page=1, start=start, end=start + len(part.text), text=part.text)
+            results.append(CodedDiagnosis(
+                documented_text=part.text,
+                concept_text=pa.core_text,
+                assertion=assertion,
+                assertion_trigger=trigger,
+                evidence=[span],
+                rule_flags=flags,
+            ))
+            prev_assertion, prev_trigger = assertion, trigger
+        return results
+
+    # ------------------------------------------------------------------ C1 helpers
+    NARRATIVE_SECTIONS = {"GENERAL", "HPI", "PMH", "FAMILY_HISTORY", "HISTORY", "CHIEF_COMPLAINT"}
+    SECTION_ASSERTION = {"PMH": AssertionType.HISTORICAL, "FAMILY_HISTORY": AssertionType.FAMILY}
+
+    @property
+    def matcher(self) -> PhraseMatcher:
+        key = (id(self.icd_catalog.current), id(getattr(self.rx_catalog, "_impl", self.rx_catalog)))
+        if key in _MATCHER_CACHE:
+            return _MATCHER_CACHE[key]
+        if getattr(self, "_matcher_key", None) != key:
+            from src.nlp.preprocessor import CONDITION_ABBREVIATIONS
+            abbrevs = [a for pat in CONDITION_ABBREVIATIONS for a in re.findall(r"[A-Za-z0-9 ]+", pat.replace("\\b", " "))]
+            self._matcher = PhraseMatcher(self.icd_catalog.current.ner_phrases(), self.rx_catalog.ner_names(),
+                                          [a.strip() for a in abbrevs if a.strip()])
+            self._matcher_key = key
+            _MATCHER_CACHE.clear()
+            _MATCHER_CACHE[key] = self._matcher
+        return self._matcher
+
+    def _looks_like_med_line(self, line: str) -> bool:
+        """An Rx-section line is a medication only with a drug name, a dose form or a strength."""
+        if FORM_WORDS.match(line.strip()) or STRENGTH.search(line):
+            return True
+        if any(m.kind == "drug" for m in self.matcher.find(line, 0)):
+            return True
+        return self._probable_drug(line) or self._reads_like_prescription(line)
+
+    def _reads_like_prescription(self, line: str) -> bool:
+        """A line with a dosing frequency or schedule ("Zorblax BD x 5 days", "X 1-0-1") whose first word is
+        not an instruction word is a prescription for a drug we cannot resolve. It is kept as an
+        unresolved medication (held for the prescriber), never dropped (regression 2026-11-26)."""
+        from src.nlp.frequency import parse_frequency
+        m = re.match(r"\s*([A-Za-z][A-Za-z-]{2,})", line)
+        if not m or m.group(1).lower() in self._ADVICE_WORDS:
+            return False
+        return parse_frequency(line) is not None
+
+    _ADVICE_WORDS = frozenset("review follow continue stop avoid repeat advise advice diet rest plenty drink "
+                              "monitor check refer admit observe keep take after before".split())
+
+    def _probable_drug(self, line: str) -> bool:
+        """A misspelt / OCR-garbled drug name ("Ciprofloxeuin") in a treatment section must not be
+        silently dropped: it is kept as an unresolved medication (fuzzy candidates need confirmation,
+        routes to hold). Only the first word is tested, and instruction words never qualify."""
+        m = re.match(r"\s*([A-Za-z][A-Za-z-]{4,})", line)
+        if not m or m.group(1).lower() in self._ADVICE_WORDS or re.search(r"\d{8,}", line.replace("-", "")):
+            return False                     # instruction word, or an identifier line (MRN / phone / ID)
+        word = m.group(1).lower()
+        try:
+            cands = self.rx_catalog.fuzzy_candidates(word, limit=3, min_score=80)
+        except Exception:
+            return False
+        # Similar length too: short brand names ("Icar") must not match longer words ("Dichar").
+        return any(len(c["matched_text"]) >= 0.75 * len(word) and len(word) >= 0.75 * len(c["matched_text"])
+                   for c in cands)
+
+    def _narrative_entities(self, text, lines, dx_section, allergy_spans, diagnoses, medications):
+        have_dx = {norm_phrase(d.concept_text or d.documented_text) for d in diagnoses}
+        have_rx = {m.rxnorm_cui or m.generic_name.lower() for m in medications}
+
+        def in_allergy(s, e):
+            return any(a <= s < b or a < e <= b for a, b in allergy_spans)
+
+        for sec, start, end, content in lines:
+            if sec not in self.NARRATIVE_SECTIONS or sec == dx_section:
+                continue
+            for s_start, s_end, sent in sentences(text[start:end], base=start):
+                mentions = self.matcher.find(sent, s_start)
+                drug_mentions = [m for m in mentions if m.kind == "drug"]
+                for m in mentions:
+                    if in_allergy(m.start, m.end):
+                        continue
+                    if m.kind == "condition":
+                        if m.key in have_dx:
+                            continue
+                        assertion = self.assertion_detector.detect_assertion(text, m.start, m.end)
+                        if assertion == AssertionType.PRESENT and sec in self.SECTION_ASSERTION:
+                            assertion = self.SECTION_ASSERTION[sec]
+                        span = EvidenceSpan(page=1, start=m.start, end=m.end, text=text[m.start:m.end])
+                        diagnoses.append(CodedDiagnosis(
+                            documented_text=span.text, concept_text=span.text, assertion=assertion,
+                            evidence=[span], rule_flags=["extracted_from_narrative"]))
+                        have_dx.add(m.key)
+                    else:
+                        before = text[s_start:m.start]
+                        nxt = next((d.start for d in drug_mentions if d.start > m.start), s_end)
+                        # Segment: preceding dose-form word (if any) up to the next drug or sentence end
+                        fm = re.search(r"(?:tab|tabs|tablet|cap|caps|capsule|syp|syrup|inj|injection)\.?\s*$", before, re.IGNORECASE)
+                        seg_start = s_start + fm.start() if fm else m.start
+                        segment = text[seg_start:nxt].rstrip(" ,;.")
+                        if negated_before(before):
+                            continue
+                        if m.key in NON_DRUG_NAMES and not STRENGTH.search(segment):
+                            continue
+                        if not has_med_context(text[m.end:nxt], before):
+                            continue
+                        med = self.med_parser.parse_line(segment, span_start=seg_start, drug_hint=m.text)
+                        if not med:
+                            continue
+                        key = med.rxnorm_cui or med.generic_name.lower()
+                        if key in have_rx:
+                            continue
+                        med.parse_flags.append("extracted_from_narrative")
+                        medications.append(med)
+                        have_rx.add(key)
+
+    def _llm_ensemble(self, text, diagnoses, medications, allergy_spans):
+        """Merge LLM-proposed entities that are exact substrings AND resolve in the closed vocabularies."""
+        from src.llm import provider as llm_provider
+        from src.llm.prompting import extraction_prompt, parse_json
+        try:
+            prov = llm_provider.get_provider()
+            system, user, schema = extraction_prompt(text)
+            raw = prov.complete(system, user, temperature=0, n=1, json_schema=schema)[0]
+            entities = parse_json(raw).get("entities", [])
+        except Exception:
+            return  # LLM unavailable or invalid output: rule-based result stands
+        have_dx = {norm_phrase(d.concept_text or d.documented_text) for d in diagnoses}
+        have_rx = {m.rxnorm_cui for m in medications if m.rxnorm_cui}
+        for ent in entities if isinstance(entities, list) else []:
+            mention = str(ent.get("text", "")).strip()
+            idx = text.lower().find(mention.lower()) if mention else -1
+            if idx < 0:
+                continue  # not in the document: rejected
+            if any(a <= idx < b for a, b in allergy_spans):
+                continue
+            span = EvidenceSpan(page=1, start=idx, end=idx + len(mention), text=text[idx:idx + len(mention)])
+            if ent.get("type") == "medication":
+                rec = self.rx_catalog.lookup_exact(mention)
+                if not rec or rec.get("rxnorm_cui") in have_rx:
+                    continue  # closed set: unresolvable drugs are rejected
+                med = self.med_parser.parse_line(mention, span_start=idx, drug_hint=mention)
+                if med:
+                    med.parse_flags.append("llm_ensemble_only")
+                    medications.append(med)
+            elif ent.get("type") in ("diagnosis", "symptom"):
+                key = norm_phrase(mention)
+                if key in have_dx or key not in self.matcher.conditions:
+                    continue  # closed set: must be a known vocabulary phrase
+                assertion = self.assertion_detector.detect_assertion(text, idx, idx + len(mention))
+                flags = ["llm_ensemble_only"]
+                if ent.get("assertion") and ent["assertion"] != assertion.value:
+                    flags.append("llm_assertion_disagreement")
+                diagnoses.append(CodedDiagnosis(documented_text=span.text, concept_text=span.text,
+                                                assertion=assertion, evidence=[span], rule_flags=flags))
+                have_dx.add(key)
+
+    # Vital signs (F3). Labels are explicit words; "PR" is not read as pulse (it is also "per rectum").
+    # Plausibility ranges (FR-404): a value outside them is not recorded and is flagged instead.
+    _VITAL_PATTERNS = {
+        # Upper-case only for HR / RR: lower-case "hr" is usually "hours" ("q8 hr 5 days").
+        "heart_rate": r"\b(?:(?i:pulse(?:\s+rate)?|heart\s+rate)|HR)\s*[:=]?\s*(\d{2,3})\s*(?:/\s*min|bpm|b/min|beats/min)?",
+        "respiratory_rate": r"\b(?:RR|(?i:resp(?:iratory)?\.?\s*rate))\s*[:=]?\s*(\d{1,3})\b(?:\s*/\s*min)?",
+        "temperature_c": r"(?i)\b(?:temp(?:erature)?)\.?\s*[:=]?\s*(\d{2,3}(?:\.\d+)?)\s*(?:°|deg(?:rees)?)?\s*([cf])?\b",
+        "spo2": r"(?i)\b(?:spo2|sp02|o2\s*sat(?:uration)?s?|oxygen\s+saturation|sats)\s*[:=]?\s*(\d{2,3})\s*%?",
+        "height_cm": r"(?i)\b(?:height|ht)\s*[:=]?\s*(\d{1,3}(?:\.\d+)?)\s*(cm|m|in)?\b",
+    }
+    _PLAUSIBLE = {"heart_rate": (20, 250), "respiratory_rate": (4, 80), "temperature_c": (30.0, 45.0),
+                  "spo2": (50, 100), "height_cm": (30, 250), "bp_systolic": (50, 300), "bp_diastolic": (20, 200),
+                  "weight_kg": (0.3, 400)}
+
+    def _more_vitals(self, text: str, v: Dict[str, Any], earlier: Dict[str, Any]) -> None:
+        spans: Dict[str, List[int]] = {k: [m.start(), m.end()] for k, m in earlier.items() if m}
+        implausible: List[str] = []
+        for name, pat in self._VITAL_PATTERNS.items():
+            m = re.search(pat, text)
+            if not m:
+                continue
+            val = float(m.group(1))
+            if name == "temperature_c":
+                unit = (m.group(2) or "").lower()
+                if unit == "f" or (not unit and val > 50):
+                    val = round((val - 32) * 5 / 9, 1)
+                if not unit:
+                    v["temperature_unit_assumed"] = "F" if float(m.group(1)) > 50 else "C"
+            elif name == "height_cm":
+                unit = (m.group(2) or "cm").lower()
+                val = round(val * 100) if unit == "m" else round(val * 2.54) if unit == "in" else val
+            lo, hi = self._PLAUSIBLE[name]
+            if not lo <= val <= hi:
+                implausible.append(name)
+                continue
+            v[name] = int(val) if name in ("heart_rate", "respiratory_rate", "spo2", "height_cm") and val == int(val) else val
+            spans[name] = [m.start(), m.end()]
+        bad_bp = [n for n in ("bp_systolic", "bp_diastolic")
+                  if n in v and not self._PLAUSIBLE[n][0] <= v[n] <= self._PLAUSIBLE[n][1]]
+        if bad_bp:                                   # a reading is a pair: drop both halves
+            implausible += bad_bp
+            v.pop("bp_systolic", None), v.pop("bp_diastolic", None), spans.pop("bp", None)
+        if "weight_kg" in v and not self._PLAUSIBLE["weight_kg"][0] <= v["weight_kg"] <= self._PLAUSIBLE["weight_kg"][1]:
+            implausible.append("weight_kg")
+            v.pop("weight_kg"), spans.pop("weight_kg", None)
+        if implausible:
+            v["implausible_values"] = sorted(set(implausible))
+        if spans:
+            v["evidence_spans"] = spans
+
+    def extract_entities(self, text: str) -> Dict[str, Any]:
+        """
+        Parses clinical document text and extracts structured clinical concepts:
+        - diagnoses (with assertion filtering)
+        - medications (normalized)
+        - allergies
+        - investigations
+        - lifestyle advice
+        - vitals / labs
+        """
+        # Untrusted input (rule 9): blank instruction-like lines before any extraction.
+        original_text = text
+        text, injected_spans = neutralize_instructions(text)
+        document_flags = ["instruction_like_content_detected"] if injected_spans else []
+        excluded_spans = [EvidenceSpan(page=1, start=s, end=e, text=original_text[s:e]) for s, e in injected_spans]
+
+        sections = self.preprocessor.segment_sections(text)
+        lines = self.preprocessor.segment_lines(text)
+
+        diagnoses: List[CodedDiagnosis] = []
+        medications: List[NormalizedMedication] = []
+        investigations: List[str] = []
+        advice: List[str] = []
+        vitals_labs: Dict[str, Any] = {}
+
+        # 1. Allergies: statements anywhere in the document (A3)
+        allergy_status, allergy_records, allergy_flags = self.allergy_extractor.extract(text)
+        allergies = [r.substance for r in allergy_records]
+        allergy_spans = [(r.evidence.start, r.evidence.end) for r in allergy_records if r.evidence]
+
+        # 2. Diagnosis-section lines (compound splitting + per-part assertion, A1)
+        dx_section = "DIAGNOSIS" if any(l[0] == "DIAGNOSIS" for l in lines) else "CHIEF_COMPLAINT"
+        for sec, start, end, content in lines:
+            if sec != dx_section:
+                continue
+            line_clean = strip_list_marker(content)
+            if not line_clean or len(line_clean) < 3:
+                continue
+            if re.search(r"\b(rx|tab|cap|syp|inj|mg|mcg)\b", line_clean, re.IGNORECASE):
+                # Never drop a medication line silently (regression 2026-11-26): a prescription that
+                # landed in the diagnosis section (header not recognised) is still extracted, and the
+                # document is flagged for review because its sections were ambiguous.
+                if self._looks_like_med_line(line_clean):
+                    med = self.med_parser.parse_line(line_clean, span_start=start + content.find(line_clean))
+                    if med:
+                        medications.append(med)
+                        flag = f"medication_line_outside_rx_section:{med.generic_name}"
+                        if flag not in document_flags:
+                            document_flags.append(flag)
+                continue
+            base = start + content.find(line_clean)
+            diagnoses.extend(self._diagnoses_from_line(text, line_clean, base))
+
+        # 3. Medication-section lines: only lines that look like a prescription (C1)
+        for sec, start, end, content in lines:
+            if sec != "MEDICATIONS":
+                continue
+            line_clean = strip_list_marker(content)
+            if not line_clean:
+                continue
+            base = start + content.find(line_clean)
+            if not self._looks_like_med_line(line_clean):
+                advice.append(line_clean)  # e.g. "Review after 5 days" is an instruction, not a drug
+                continue
+            parsed_med = self.med_parser.parse_line(line_clean, span_start=base)
+            if parsed_med:
+                medications.append(parsed_med)
+
+        # 3b. Sentence-level NER over all other narrative text (C1)
+        self._narrative_entities(text, lines, dx_section, allergy_spans, diagnoses, medications)
+
+        # 3c. Optional LLM ensemble, constrained to the text and the closed vocabularies
+        if settings.LLM_EXTRACTION_ENSEMBLE:
+            self._llm_ensemble(text, diagnoses, medications, allergy_spans)
+
+        # 4. Parse Investigations Section
+        if "INVESTIGATIONS" in sections:
+            lines = sections["INVESTIGATIONS"].splitlines()
+            for l in lines:
+                c = strip_list_marker(l)
+                if c:
+                    investigations.append(c)
+
+        # 5. Parse Advice Section
+        if "ADVICE" in sections:
+            lines = sections["ADVICE"].splitlines()
+            for l in lines:
+                c = strip_list_marker(l)
+                if c:
+                    advice.append(c)
+
+        # 6. Parse Vitals / Labs
+        # Look for eGFR, creatinine, BP, HbA1c, etc.
+        egfr_match = re.search(r"(?i)\b(?:egfr|gfr)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(?:ml/min(?:/1\.73m2)?)?\b", text)
+        if egfr_match:
+            vitals_labs["egfr"] = float(egfr_match.group(1))
+
+        cr_match = re.search(r"(?i)\b(?:serum\s+creatinine|creatinine|s\.?\s*cr|cr)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(mg\s*/\s*dl|[uµμ]mol\s*/\s*l)?", text)
+        if cr_match:
+            vitals_labs["creatinine"] = float(cr_match.group(1))
+            if cr_match.group(2):
+                vitals_labs["creatinine_unit"] = cr_match.group(2).replace(" ", "").lower()
+
+        wt = re.search(r"(?i)\b(?:weight|wt|body\s+weight)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(kg|kgs|lb|lbs)?\b", text)
+        if wt:
+            w = float(wt.group(1))
+            vitals_labs["weight_kg"] = round(w * 0.45359237, 1) if (wt.group(2) or "").lower().startswith("lb") else w
+            if not wt.group(2):
+                vitals_labs["weight_unit_assumed"] = "kg"
+
+        # Pregnancy / lactation status: documented only, never inferred
+        if re.search(r"(?i)\b(not\s+pregnant|non[-\s]?pregnant|denies\s+pregnancy|pregnancy\s+test\s+(?:is\s+)?negative|upt\s+negative)\b", text):
+            vitals_labs["pregnancy_status"] = "not_pregnant"
+        elif re.search(r"(?i)\b(pregnant|pregnancy\s+\d+\s*weeks?|\d+\s*weeks?\s+(?:pregnant|gestation)|G\d+\s*P\d+|antenatal|primigravida)\b", text):
+            vitals_labs["pregnancy_status"] = "pregnant"
+        if re.search(r"(?i)\b(breast[-\s]?feeding|lactating|nursing\s+mother)\b", text) and \
+                not re.search(r"(?i)\bnot\s+(breast[-\s]?feeding|lactating)\b", text):
+            vitals_labs["lactation_status"] = "lactating"
+
+        hba1c_match = re.search(r"(?i)\b(?:hba1c|a1c)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*%?\b", text)
+        if hba1c_match:
+            vitals_labs["hba1c"] = float(hba1c_match.group(1))
+
+        bp_match = re.search(r"(?i)\b(?:bp|blood\s+pressure)\s*[:=]?\s*(\d{2,3})\s*/\s*(\d{2,3})\s*(?:mmhg)?\b", text)
+        if bp_match:
+            vitals_labs["bp_systolic"] = int(bp_match.group(1))
+            vitals_labs["bp_diastolic"] = int(bp_match.group(2))
+
+        self._more_vitals(text, vitals_labs, {"bp": bp_match, "weight_kg": wt, "hba1c": hba1c_match,
+                                              "creatinine": cr_match, "egfr": egfr_match})
+
+        # Age: "Age: 4 years", "18 months old", "62 yo", "Female, 30 years" (durations like
+        # "for 3 days" are not ages). age_years is fractional for infants.
+        age_patterns = [
+            r"(?i)\bage\s*[:=]?\s*(\d{1,3}(?:\.\d+)?)\s*(years?|yrs?|y|months?|mo|mths?|weeks?|wks?|days?|hours?|hrs?)?\b",
+            r"(?i)\b(\d{1,3})[\s-]*(years?|yrs?|months?|mo)[\s-]*old\b",
+            r"(?i)\b(\d{1,3})\s*(yo|y/o)\b",
+            r"(?i)\b(?:male|female|man|woman|boy|girl)\s*[,(]?\s*(\d{1,3})\s*(years?|yrs?|y|yo|months?)\b",
+            r"(?i)\b(\d{1,3})\s*(years?|yrs?|y|yo|months?)\s*[,/]?\s*(?:male|female|man|woman|boy|girl|m|f)\b",
+        ]
+        for pat in age_patterns:
+            am = re.search(pat, text)
+            if am:
+                val, unit = float(am.group(1)), (am.group(2) or "years").lower()
+                if unit.startswith(("mo", "mth")):
+                    years = val / 12.0
+                elif unit.startswith(("week", "wk")):
+                    years = val * 7 / 365.25
+                elif unit.startswith("day"):
+                    years = val / 365.25
+                elif unit.startswith(("hour", "hr")):
+                    years = val / (24 * 365.25)
+                else:
+                    years = val          # "Age: 3 days" was read as 3 years before (regression 2026-11-26)
+                vitals_labs["age_years"] = round(years, 2)
+                vitals_labs["age"] = int(years)
+                break
+
+        gender_match = re.search(
+            r"(?i)(?:\b(?:gender|sex)\s*[:=]?\s*(female|male|f|m)\b|\b(female|male|woman|man)\b|"
+            r"\b\d{1,3}\s*(?:y|yr|yrs|yo|y/o|years?)?\s*[/,]?\s*(f|m)\b)", text)
+        if gender_match:
+            g_str = next(g for g in gender_match.groups() if g).lower()
+            vitals_labs["gender"] = "Female" if g_str in ("female", "f", "woman") else "Male"
+
+        return {
+            "diagnoses": diagnoses,
+            "medications": medications,
+            "allergies": allergies,
+            "allergy_records": allergy_records,
+            "allergy_status": allergy_status,
+            "allergy_flags": allergy_flags,
+            "document_flags": document_flags,
+            "excluded_spans": excluded_spans,
+            "investigations": investigations,
+            "advice": advice,
+            "vitals_labs": vitals_labs
+        }

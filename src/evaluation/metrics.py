@@ -1,0 +1,298 @@
+"""
+Evaluation metrics for the brief's section 3 targets and FSD 9 (E2).
+
+Inputs are (GoldRecord, prediction) pairs; a prediction is a plain dict built from a
+PipelineResult by `prediction_from_result`, so the metric code is testable without the pipeline.
+
+Matching: predicted items are aligned one-to-one with gold items by character overlap
+(text records) or by token overlap >= 0.5 (scanned records, whose OCR text differs from the
+reference transcript).
+"""
+from __future__ import annotations
+
+import math
+import re
+from collections import defaultdict
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+from rapidfuzz.distance import Levenshtein
+
+from src.coding.calibration import ece as _ece
+
+SEVERITY_ORDER = {"minor": 1, "moderate": 2, "major": 3, "contraindicated": 4}
+SEVERE = {"major", "contraindicated"}
+ATTRIBUTES = ("dose_value", "dose_unit", "doses_per_day", "route", "duration_days")
+
+TARGETS = {   # brief section 3 / FSD 9; direction: ">=" higher is better, "<=" lower is better
+    "icd_top1_3char": (">=", 0.95),
+    "icd_top1_full": (">=", 0.85),
+    "severe_alert_recall": (">=", 0.95),
+    "alert_precision": (">=", 0.70),
+    "ece": ("<=", 0.05),
+    "ocr_cer_printed": ("<=", 0.02),
+    "ner_f1_drugs": (">=", 0.90),
+    "ner_f1_diagnoses": (">=", 0.85),
+    "medication_attribute_f1": (">=", 0.95),
+    "latency_p95_text_seconds": ("<=", 15.0),
+    "latency_p95_scanned_seconds": ("<=", 45.0),
+    "fairness_gap_points": ("<=", 5.0),
+}
+FAIRNESS_METRICS = ("icd_top1_full", "severe_alert_recall", "ner_f1_drugs")
+
+
+# ------------------------------------------------------------------ small statistics
+def wilson(k: int, n: int, z: float = 1.96) -> Tuple[Optional[float], Optional[float]]:
+    if n == 0:
+        return None, None
+    p = k / n
+    d = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / d
+    m = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d
+    return round(max(0.0, c - m), 4), round(min(1.0, c + m), 4)
+
+
+def ece(probs: Sequence[float], labels: Sequence[int]) -> Optional[float]:
+    return _ece(list(probs), list(labels)) if probs else None
+
+
+def cer(reference: str, hypothesis: str) -> float:
+    ref = " ".join(reference.split())
+    hyp = " ".join(hypothesis.split())
+    return Levenshtein.distance(ref, hyp) / max(1, len(ref))
+
+
+def percentile(values: Sequence[float], q: float) -> Optional[float]:
+    if not values:
+        return None
+    v = sorted(values)
+    idx = min(len(v) - 1, max(0, math.ceil(q * len(v)) - 1))
+    return round(v[idx], 4)
+
+
+def _prop(k: int, n: int) -> Dict[str, Any]:
+    lo, hi = wilson(k, n)
+    return {"value": round(k / n, 4) if n else None, "k": k, "n": n, "ci95": [lo, hi]}
+
+
+def _f1(tp: int, fp: int, fn: int) -> Dict[str, Any]:
+    p = tp / (tp + fp) if tp + fp else None
+    r = tp / (tp + fn) if tp + fn else None
+    f = 2 * tp / (2 * tp + fp + fn) if (2 * tp + fp + fn) else None
+    return {"value": round(f, 4) if f is not None else None, "precision": p and round(p, 4),
+            "recall": r and round(r, 4), "tp": tp, "fp": fp, "fn": fn}
+
+
+# ------------------------------------------------------------------ prediction extraction
+def prediction_from_result(result) -> Dict[str, Any]:
+    diags = []
+    for d in result.diagnoses:
+        if not d.evidence:          # drug-inferred suggestions have no documented span (BR-015)
+            continue
+        ev = d.evidence[0]
+        top = d.codes[0] if d.codes else None
+        diags.append({"span": (ev.start, ev.end), "text": ev.text, "assertion": d.assertion.value,
+                      "code": top.code if top else None, "confidence": top.confidence if top else None,
+                      "features": dict(top.confidence_features) if top else {}})
+    meds = []
+    for m in result.medications:
+        ev = m.evidence[0] if m.evidence else None
+        meds.append({"span": (ev.start, ev.end) if ev else (0, 0), "text": ev.text if ev else m.raw_text,
+                     "generic_name": m.generic_name, "dose_value": m.dose.value, "dose_unit": m.dose.unit,
+                     "doses_per_day": m.doses_per_day, "route": m.route, "duration_days": m.duration_days,
+                     "is_prn": m.is_prn})
+    alerts = [{"alert_type": a.alert_type.value, "severity": a.severity.value, "drugs": list(a.implicated_drugs)}
+              for a in result.safety_alerts]
+    return {"diagnoses": diags, "medications": meds, "alerts": alerts,
+            "overall_status": result.overall_status.value}
+
+
+# ------------------------------------------------------------------ matching
+_TOK = re.compile(r"[a-z0-9]+")
+
+
+def _toks(s: str) -> set:
+    return set(_TOK.findall(s.lower()))
+
+
+def _match(gold_items, pred_items, by_text: bool):
+    cands = []
+    for i, g in enumerate(gold_items):
+        for j, p in enumerate(pred_items):
+            if by_text:
+                gt, pt = _toks(g.text), _toks(p.get("text") or "")
+                score = len(gt & pt) / max(1, len(gt | pt))
+                ok = score >= 0.5
+            else:
+                ps, pe = p["span"]
+                score = min(g.end, pe) - max(g.start, ps)
+                ok = score > 0
+            if ok:
+                cands.append((score, i, j))
+    cands.sort(reverse=True)
+    ug, up, pairs = set(), set(), []
+    for _, i, j in cands:
+        if i not in ug and j not in up:
+            ug.add(i)
+            up.add(j)
+            pairs.append((gold_items[i], pred_items[j]))
+    return pairs, [g for i, g in enumerate(gold_items) if i not in ug], [p for j, p in enumerate(pred_items) if j not in up]
+
+
+def _code(c: Optional[str]) -> str:
+    return (c or "").upper().replace(".", "")
+
+
+def _eq(attr: str, g, p) -> bool:
+    if g is None or p is None:
+        return False
+    if attr in ("dose_value", "doses_per_day"):
+        return abs(float(g) - float(p)) < 1e-6
+    if attr == "duration_days":
+        return int(g) == int(p)
+    return str(g).strip().lower() == str(p).strip().lower()
+
+
+def _alert_matches(gold, pred, check_severity: bool) -> bool:
+    if gold.alert_type != pred["alert_type"]:
+        return False
+    if check_severity and SEVERITY_ORDER[pred["severity"]] < SEVERITY_ORDER[gold.min_severity]:
+        return False
+    pd = {d.lower() for d in pred.get("drugs", [])}
+    return all(any(g.lower() == d or g.lower() in _toks(d) for d in pd) for g in gold.drugs)
+
+
+# ------------------------------------------------------------------ main evaluation
+def evaluate(pairs: Sequence[Tuple[Any, Dict]], latencies: Optional[Dict[str, List[float]]] = None,
+             cer_pairs: Optional[List[Tuple[str, str, str]]] = None) -> Dict[str, Any]:
+    c3 = cf = n_icd = abstain = 0
+    dx = [0, 0, 0]
+    rx = [0, 0, 0]
+    attr = defaultdict(lambda: [0, 0, 0])
+    assert_ok = assert_n = 0
+    norm_ok = norm_n = 0
+    sev_found = sev_n = 0
+    pred_alerts = pred_alerts_ok = 0
+    pred_mod = pred_mod_ok = 0
+    probs, labels = [], []
+    for gold, pred in pairs:
+        by_text = gold.file is not None
+        dpairs, d_fn, d_fp = _match(gold.diagnoses, pred["diagnoses"], by_text)
+        dx[0] += len(dpairs)
+        dx[1] += len(d_fp)
+        dx[2] += len(d_fn)
+        matched = {id(g): p for g, p in dpairs}
+        for g in gold.diagnoses:
+            p = matched.get(id(g))
+            if p is not None:
+                assert_n += 1
+                assert_ok += p["assertion"] == g.assertion
+            if g.assertion != "present" or not g.code:
+                continue
+            n_icd += 1
+            if p is None or not p.get("code"):
+                abstain += p is not None
+                continue
+            cf += _code(p["code"]) == _code(g.code)
+            c3 += _code(p["code"])[:3] == _code(g.code)[:3]
+            if p.get("confidence") is not None:
+                probs.append(float(p["confidence"]))
+                labels.append(int(_code(p["code"]) == _code(g.code)))
+
+        mpairs, m_fn, m_fp = _match(gold.medications, pred["medications"], by_text)
+        rx[0] += len(mpairs)
+        rx[1] += len(m_fp)
+        rx[2] += len(m_fn)
+        for g, p in mpairs:
+            norm_n += 1
+            norm_ok += g.generic_name.lower() == (p.get("generic_name") or "").lower()
+            for a in ATTRIBUTES:
+                gv, pv = getattr(g, a), p.get(a)
+                if gv is not None and _eq(a, gv, pv):
+                    attr[a][0] += 1
+                else:
+                    if gv is not None:
+                        attr[a][2] += 1
+                    if pv is not None:
+                        attr[a][1] += 1
+        for g in m_fn:
+            for a in ATTRIBUTES:
+                if getattr(g, a) is not None:
+                    attr[a][2] += 1
+
+        for ga in gold.expected_alerts:
+            if ga.min_severity in SEVERE:
+                sev_n += 1
+                sev_found += any(_alert_matches(ga, pa, True) for pa in pred["alerts"])
+        for pa in pred["alerts"]:
+            hit = any(_alert_matches(ga, pa, False) for ga in gold.expected_alerts)
+            pred_alerts += 1
+            pred_alerts_ok += hit
+            if SEVERITY_ORDER[pa["severity"]] >= SEVERITY_ORDER["moderate"]:
+                pred_mod += 1
+                pred_mod_ok += hit
+
+    tp = sum(v[0] for v in attr.values())
+    fp = sum(v[1] for v in attr.values())
+    fn = sum(v[2] for v in attr.values())
+    out: Dict[str, Any] = {
+        "icd_top1_full": _prop(cf, n_icd),
+        "icd_top1_3char": _prop(c3, n_icd),
+        "icd_abstention_rate": _prop(abstain, n_icd),
+        "ner_f1_diagnoses": _f1(*dx),
+        "ner_f1_drugs": _f1(*rx),
+        "assertion_accuracy": _prop(assert_ok, assert_n),
+        "drug_normalization_accuracy": _prop(norm_ok, norm_n),
+        "medication_attribute_f1": dict(_f1(tp, fp, fn), by_attribute={a: _f1(*attr[a]) for a in ATTRIBUTES}),
+        "severe_alert_recall": _prop(sev_found, sev_n),
+        "alert_precision": dict(_prop(pred_alerts_ok, pred_alerts), scope="all displayed alerts, incl. minor informational flags"),
+        "alert_precision_moderate_plus": dict(_prop(pred_mod_ok, pred_mod), scope="alerts of moderate severity or worse"),
+        "ece": {"value": round(ece(probs, labels), 4) if probs else None, "n": len(probs)},
+    }
+    lat = latencies or {}
+    out["latency_p95_seconds"] = {"value": percentile([x for v in lat.values() for x in v], 0.95),
+                                  "by_input": {k: {"p95": percentile(v, 0.95), "n": len(v)} for k, v in lat.items()}}
+    out["latency_p95_text_seconds"] = {"value": percentile(lat.get("text", []), 0.95), "n": len(lat.get("text", []))}
+    out["latency_p95_scanned_seconds"] = {"value": percentile(lat.get("scanned", []), 0.95), "n": len(lat.get("scanned", []))}
+    printed = [cer(r, h) for r, h, q in (cer_pairs or []) if q == "printed"]
+    out["ocr_cer_printed"] = {"value": round(sum(printed) / len(printed), 4) if printed else None, "n": len(printed)}
+    hand = [cer(r, h) for r, h, q in (cer_pairs or []) if q != "printed"]
+    out["ocr_cer_handwritten"] = {"value": round(sum(hand) / len(hand), 4) if hand else None, "n": len(hand)}
+    return out
+
+
+def stratified(pairs: Sequence[Tuple[Any, Dict]], min_n: int = 30, dimensions=None) -> Dict[str, Any]:
+    """Per-stratum metrics and the fairness gap (max - min, in percentage points) per dimension."""
+    from src.evaluation.schema import STRATA_DIMENSIONS
+    dims = dimensions or STRATA_DIMENSIONS
+    strata: Dict[str, Dict[str, Any]] = {}
+    fairness: Dict[str, Dict[str, Any]] = {}
+    for dim in dims:
+        groups: Dict[str, list] = defaultdict(list)
+        for g, p in pairs:
+            groups[g.strata.get(dim, "unknown")].append((g, p))
+        per = {k: {"n_records": len(v), **{m: evaluate(v)[m] for m in FAIRNESS_METRICS}} for k, v in groups.items()}
+        strata[dim] = per
+        fairness[dim] = {}
+        for m in FAIRNESS_METRICS:
+            vals = {k: v[m]["value"] for k, v in per.items()
+                    if k != "unknown" and v[m]["value"] is not None and v["n_records"] >= min_n}
+            if len(vals) < 2:
+                fairness[dim][m] = {"gap_points": None, "exceeds_target": None, "groups_with_min_n": len(vals)}
+            else:
+                gap = round((max(vals.values()) - min(vals.values())) * 100, 2)
+                fairness[dim][m] = {"gap_points": gap, "exceeds_target": gap > TARGETS["fairness_gap_points"][1],
+                                    "groups_with_min_n": len(vals)}
+    return {"strata": strata, "fairness": fairness, "min_n": min_n}
+
+
+def check_targets(m: Dict[str, Any], fairness: Dict[str, Any]) -> Dict[str, Any]:
+    out = {}
+    for k, (op, t) in TARGETS.items():
+        if k == "fairness_gap_points":
+            gaps = [v["gap_points"] for d in fairness.values() for v in d.values() if v["gap_points"] is not None]
+            val = max(gaps) if gaps else None
+        else:
+            val = m.get(k, {}).get("value")
+        ok = None if val is None else (val >= t if op == ">=" else val <= t)
+        out[k] = {"target": f"{op} {t}", "value": val, "met": ok}
+    return out

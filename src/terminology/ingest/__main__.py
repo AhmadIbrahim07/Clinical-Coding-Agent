@@ -1,0 +1,108 @@
+"""
+Build terminology / knowledge stores from data/terminologies/sources.json.
+
+    python -m src.terminology.ingest            # build everything whose raw files exist
+    python -m src.terminology.ingest icd        # only ICD editions
+    python -m src.terminology.ingest rxnorm ddinter
+
+Stores are written atomically to data/build/ and recorded in data/build/manifest.json.
+A running service picks them up via POST /v1/admin/terminology/reload (BR-044).
+"""
+
+import json
+import sys
+from pathlib import Path
+
+from src.config import settings
+from src.terminology.ingest.common import load_manifest, save_manifest, upsert_icd_edition
+
+
+def _p(rel: str) -> Path:
+    return settings.BASE_DIR / rel
+
+
+def build_icd(sources, manifest, build_dir: Path):
+    from src.terminology.ingest import icd10cm
+    for src in sources.get("icd", []):
+        xml_zip, order_zip = _p(src["xml_zip"]), _p(src["order_zip"])
+        if not (xml_zip.exists() and order_zip.exists()):
+            print(f"[skip] {src['code_system']} {src['edition']}: raw files missing")
+            continue
+        addenda = _p(src["addenda_zip"]) if src.get("addenda_zip") and _p(src["addenda_zip"]).exists() else None
+        meta = icd10cm.build(xml_zip, order_zip, build_dir / src["db"], src["edition"],
+                             src["effective_from"], src["effective_to"], src.get("jurisdiction", "US"),
+                             addenda_zip=addenda)
+        meta["url"] = src.get("url")
+        upsert_icd_edition(manifest, meta)
+        print(f"[ok] {meta['code_system']} {meta['edition']}: {json.dumps(meta['counts'])}")
+    from src.terminology.ingest import claml
+    for src in sources.get("icd_who", []):
+        path = _p(src["claml"])
+        if not path.exists():
+            print(f"[skip] {src['code_system']} {src['edition']}: ClaML file missing")
+            continue
+        meta = claml.build(path, build_dir / src["db"], src["code_system"], src["edition"],
+                           src["effective_from"], src["effective_to"], src.get("jurisdiction", "WHO"))
+        upsert_icd_edition(manifest, meta)
+        print(f"[ok] {meta['code_system']} {meta['edition']}: {json.dumps(meta['counts'])}")
+
+
+def build_rxnorm(sources, manifest, build_dir: Path):
+    from src.terminology.ingest import rxnorm
+    src = sources.get("rxnorm")
+    if not src or not _p(src["zip"]).exists():
+        print("[skip] RxNorm: raw file missing")
+        return
+    meta = rxnorm.build(_p(src["zip"]), build_dir / src["db"], src["release"], src.get("subset"))
+    meta["url"] = src.get("url")
+    manifest["rxnorm"] = meta
+    print(f"[ok] RxNorm {meta['release']}: {json.dumps(meta['counts'])}")
+
+
+def build_ddinter(sources, manifest, build_dir: Path):
+    from src.terminology.ingest import ddinter
+    src = sources.get("ddinter")
+    if not src or not _p(src["dir"]).exists():
+        print("[skip] DDInter: raw files missing")
+        return
+    rx = manifest.get("rxnorm")
+    if not rx:
+        print("[skip] DDInter: build RxNorm first (interactions are keyed to RxNorm ingredients)")
+        return
+    meta = ddinter.build(_p(src["dir"]), build_dir / src["db"], build_dir / rx["db"],
+                         settings.KNOWLEDGE_DIR / "drug_name_aliases.json", src)
+    manifest["ddinter"] = meta
+    print(f"[ok] DDInter: {json.dumps(meta['counts'])}")
+
+
+def build_icd11(sources, manifest, build_dir: Path):
+    from src.terminology.crosswalk import build_icd11_map
+    src = sources.get("icd11_map")
+    if not src or not _p(src["zip"]).exists():
+        print("[skip] ICD-11 map: raw file missing")
+        return
+    meta = build_icd11_map(_p(src["zip"]), build_dir / src["db"], src["release"])
+    meta["url"] = src.get("url")
+    manifest["icd11_map"] = meta
+    print(f"[ok] ICD-10->ICD-11 map {meta['release']}: {json.dumps(meta['counts'])}")
+
+
+def main(argv):
+    targets = set(argv) or {"icd", "rxnorm", "ddinter", "icd11"}
+    sources = json.loads((settings.TERMINOLOGY_DIR / "sources.json").read_text(encoding="utf-8"))
+    build_dir = settings.BUILD_DIR
+    manifest = load_manifest(build_dir)
+    if "icd" in targets:
+        build_icd(sources, manifest, build_dir)
+    if "rxnorm" in targets:
+        build_rxnorm(sources, manifest, build_dir)
+    if "ddinter" in targets:
+        build_ddinter(sources, manifest, build_dir)
+    if "icd11" in targets:
+        build_icd11(sources, manifest, build_dir)
+    save_manifest(build_dir, manifest)
+    print(f"manifest: {build_dir / 'manifest.json'}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

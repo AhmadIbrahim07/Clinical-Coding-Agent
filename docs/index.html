@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Tech stack, versions and pipeline of a clinical coding and medication safety agent, with a worked example on synthetic data.">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Clinical Coding Agent Stack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one report column, a worked-example "specimen" up top, then reference sections set like a lab report. */
+:root {
+  --bg: #f3f6f7;
+  --surface: #ffffff;
+  --fg: #14212b;
+  --muted: #566771;
+  --line: #d3dde1;
+  --accent: #0d6a6e;
+  --chip: #e2eff0;
+  --crit: #b42318;
+  --crit-bg: #fdecea;
+  --mod: #a8530a;
+  --mod-bg: #fdf1e3;
+  --ok: #1f7a4d;
+  --ok-bg: #e5f4ec;
+  --font-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Public Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1619; --surface: #152024; --fg: #e3ebed; --muted: #94a6ad; --line: #263539;
+    --accent: #5cc3c2; --chip: #183a3c; --crit: #f97a6f; --crit-bg: #3a1916; --mod: #f5b14c;
+    --mod-bg: #3a2a12; --ok: #57cf92; --ok-bg: #12301f; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1619; --surface: #152024; --fg: #e3ebed; --muted: #94a6ad; --line: #263539;
+  --accent: #5cc3c2; --chip: #183a3c; --crit: #f97a6f; --crit-bg: #3a1916; --mod: #f5b14c;
+  --mod-bg: #3a2a12; --ok: #57cf92; --ok-bg: #12301f; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 48px 64px; display: flex; flex-direction: column; gap: 72px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.05rem; font-weight: 700; }
+p { margin: 0; }
+code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.section { display: flex; flex-direction: column; gap: 24px; }
+.section-head { display: flex; flex-direction: column; gap: 8px; max-width: 68ch; }
+.section-head p { color: var(--muted); }
+
+/* hero */
+.hero { display: flex; flex-direction: column; gap: 20px; }
+.lede { font-size: 1.15rem; max-width: 62ch; color: var(--fg); }
+.tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.tag { font-family: var(--font-mono); font-size: 0.8rem; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--fg); }
+.notice { font-size: 0.9rem; color: var(--muted); border-left: 3px solid var(--accent); padding-left: 12px; max-width: 70ch; }
+
+/* specimen */
+.specimen { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+.specimen > div { padding: 24px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.specimen .note { border-right: 1px solid var(--line); }
+.panel-label { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+pre.rx { margin: 0; font-family: var(--font-mono); font-size: 0.85rem; line-height: 1.7; white-space: pre-wrap; color: var(--fg); }
+pre.rx mark { background: var(--chip); color: inherit; padding: 0 2px; border-radius: 3px; }
+pre.rx s { color: var(--muted); }
+.out { display: flex; flex-direction: column; gap: 10px; }
+.row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; align-items: baseline; }
+.code { font-family: var(--font-mono); font-weight: 500; font-size: 0.85rem; background: var(--chip); color: var(--accent); padding: 2px 8px; border-radius: 4px; justify-self: start; }
+.code.none { background: transparent; border: 1px dashed var(--line); color: var(--muted); }
+.row small { display: block; color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
+.pill { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 8px; border-radius: 4px; justify-self: start; white-space: nowrap; }
+.pill.crit { color: var(--crit); background: var(--crit-bg); }
+.pill.mod { color: var(--mod); background: var(--mod-bg); }
+.pill.ok { color: var(--ok); background: var(--ok-bg); }
+.divider { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+.status { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; font-size: 0.9rem; }
+.caption { font-size: 0.82rem; color: var(--muted); }
+
+/* principles */
+.principles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.principles > div { background: var(--surface); padding: 20px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.principles p { color: var(--muted); font-size: 0.93rem; }
+
+/* pipeline */
+ol.pipeline { list-style: none; margin: 0; padding: 0; counter-reset: step; display: flex; flex-direction: column; }
+ol.pipeline li { counter-increment: step; display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(0, 15rem); gap: 16px; padding: 16px 0; border-top: 1px solid var(--line); align-items: baseline; }
+ol.pipeline li:last-child { border-bottom: 1px solid var(--line); }
+ol.pipeline li::before { content: counter(step, decimal-leading-zero); font-family: var(--font-mono); font-size: 0.85rem; color: var(--accent); }
+ol.pipeline .what { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+ol.pipeline .what p { color: var(--muted); font-size: 0.94rem; }
+ol.pipeline .where { font-family: var(--font-mono); font-size: 0.78rem; color: var(--muted); overflow-wrap: anywhere; }
+
+/* tables */
+.tables { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+.table-box { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow-x: auto; min-width: 0; }
+.table-box h3 { padding: 16px 16px 4px; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { text-align: left; padding: 9px 16px; border-top: 1px solid var(--line); vertical-align: top; }
+th { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 500; border-top: 0; }
+td.v { font-family: var(--font-mono); font-size: 0.8rem; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--accent); }
+td .sub { display: block; color: var(--muted); font-size: 0.8rem; }
+.wide { grid-column: 1 / -1; }
+
+/* numbers */
+.numbers { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+.numbers div { border-top: 2px solid var(--accent); padding-top: 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.numbers strong { font-family: var(--font-display); font-size: 1.8rem; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.numbers span { font-size: 0.85rem; color: var(--muted); }
+
+/* lists and cards */
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 32px; }
+.item { display: flex; flex-direction: column; gap: 4px; padding: 14px 0; border-top: 1px solid var(--line); min-width: 0; }
+.item p { color: var(--muted); font-size: 0.93rem; }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card p, .card li { color: var(--muted); font-size: 0.92rem; }
+.card ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.cmd { font-family: var(--font-mono); font-size: 0.78rem; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; overflow-x: auto; white-space: pre; color: var(--fg); }
+
+footer { border-top: 1px solid var(--line); padding-top: 20px; font-size: 0.85rem; color: var(--muted); display: flex; flex-direction: column; gap: 8px; max-width: 80ch; }
+
+@media (max-width: 860px) {
+  .specimen { grid-template-columns: minmax(0, 1fr); }
+  .specimen .note { border-right: 0; border-bottom: 1px solid var(--line); }
+  .principles, .cards { grid-template-columns: minmax(0, 1fr); }
+  .tables, .grid2 { grid-template-columns: minmax(0, 1fr); }
+  .numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  ol.pipeline li { grid-template-columns: 36px minmax(0, 1fr); }
+  ol.pipeline .where { grid-column: 2; }
+}
+@media (max-width: 420px) {
+  .row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .specimen > div { padding: 18px; }
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+  <header class="hero">
+    <span class="eyebrow">Portfolio project · clinical decision support</span>
+    <h1>Clinical Coding &amp; Medication Intelligence Agent</h1>
+    <p class="lede">A service that reads prescriptions and clinical notes, assigns ICD-10-CM codes, maps drugs to RxNorm and ATC, runs rule-based safety checks and hands a FHIR R4 bundle to a human reviewer. Every result needs a person's approval.</p>
+    <div class="tags">
+      <span class="tag">Python 3.13</span>
+      <span class="tag">FastAPI 0.118</span>
+      <span class="tag">SQLAlchemy 2.0</span>
+      <span class="tag">PostgreSQL 17</span>
+      <span class="tag">spaCy 3.8</span>
+      <span class="tag">Presidio</span>
+      <span class="tag">RapidOCR + ONNX</span>
+      <span class="tag">HL7 FHIR R4</span>
+      <span class="tag">Docker Compose</span>
+      <span class="tag">GitHub Actions</span>
+    </div>
+    <p class="notice">Built and tested on synthetic data only. It is not a medical device and is not for clinical use.</p>
+  </header>
+
+  <section class="section" aria-labelledby="example">
+    <div class="section-head">
+      <span class="eyebrow">Worked example</span>
+      <h2 id="example">One prescription, start to finish</h2>
+      <p>A synthetic note was sent to the running container. Everything on the right is the system's actual output for that note.</p>
+    </div>
+    <div class="specimen">
+      <div class="note">
+        <span class="panel-label">Input · synthetic note</span>
+<pre class="rx">Date: 2026-10-24
+Age: 62 years
+eGFR: <mark>28 mL/min</mark>
+Allergies: <mark>Penicillin</mark>
+Diagnosis:
+1. <mark>Type 2 diabetes mellitus with CKD stage 3</mark>
+2. <mark>Essential hypertension</mark>
+<s>No history of asthma.</s>
+Rx:
+1. Tab <mark>Metformin</mark> 500mg BD x 30d
+2. Tab <mark>Lisinopril</mark> 10mg OD
+3. Cap <mark>Amoxicillin</mark> 500mg TDS x 5d</pre>
+      </div>
+      <div class="out">
+        <span class="panel-label">Output · ICD-10-CM FY2027</span>
+        <div class="row"><span class="code">E11.22</span><span>Type 2 diabetes with diabetic chronic kidney disease<small>Combination code built by a rule from the ICD "with" convention. N18.30 is added because the code's "use additional code" note requires it.</small></span></div>
+        <div class="row"><span class="code">I12.9</span><span>Hypertensive chronic kidney disease<small>Hypertension and CKD are linked by the ICD presumption rule. I10 is kept as an alternative for the reviewer.</small></span></div>
+        <div class="row"><span class="code none">none</span><span>Asthma<small>Marked as negated by the assertion detector, so it is not coded.</small></span></div>
+        <hr class="divider">
+        <span class="panel-label">Safety alerts · 6 raised</span>
+        <div class="row"><span class="pill crit">Contraindicated</span><span>Amoxicillin belongs to the penicillin class, and a penicillin allergy is on file.</span></div>
+        <div class="row"><span class="pill crit">Contraindicated</span><span>Metformin with an eGFR of 28, which is below the cut-off of 30.</span></div>
+        <div class="row"><span class="pill mod">Moderate</span><span>Lisinopril and metformin interaction from the DDInter database.</span></div>
+        <div class="row"><span class="pill mod">Moderate</span><span>Kidney dose review suggested for lisinopril and amoxicillin.</span></div>
+        <hr class="divider">
+        <div class="status"><span class="pill crit">Mandatory review</span><span>Severe alerts send the note to a pharmacist or doctor. Overriding one requires a written reason.</span></div>
+        <div class="status"><span class="pill ok">RxNorm</span><span class="mono">6809 · 29046 · 723</span><span class="pill ok">ATC</span><span class="mono">A10BA02 · C09AA03 · J01CA04</span></div>
+      </div>
+    </div>
+    <p class="caption">Captured from the Docker image on 27 November 2026. The run took about 7 seconds on a laptop CPU, with no GPU and no LLM.</p>
+  </section>
+
+  <section class="section" aria-labelledby="rules">
+    <div class="section-head">
+      <span class="eyebrow">Design rules</span>
+      <h2 id="rules">The rules the code enforces</h2>
+      <p>In clinical software, a wrong answer is worse than no answer. Every module is built around that.</p>
+    </div>
+    <div class="principles">
+      <div><h3>Closed set of codes</h3><p>Codes are only retrieved from the loaded ICD-10-CM edition. An optional LLM may pick among those candidates, but it can never write a code of its own.</p></div>
+      <div><h3>Abstain over guess</h3><p>An unknown drug, a missing dose or frequency, or illegible handwriting puts the note on hold until someone checks with the prescriber. Nothing is filled in silently.</p></div>
+      <div><h3>Assertion-aware coding</h3><p>Negated, ruled-out, historical and family-history diagnoses are never coded as active conditions or exported as active FHIR Conditions.</p></div>
+      <div><h3>Rule-based safety checks</h3><p>Interaction, allergy, dose and kidney checks are plain rules and database lookups. An LLM may only draft the explanation text.</p></div>
+      <div><h3>Human in the loop</h3><p>Nothing is approved automatically. Severe alerts need an override reason for each alert, and 5% of approvals are randomly re-audited.</p></div>
+      <div><h3>Tamper-evident audit</h3><p>Every action is appended to a SHA-256 hash chain that stores hashes, never patient text. The chain head is copied outside the database.</p></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="pipeline">
+    <div class="section-head">
+      <span class="eyebrow">Pipeline</span>
+      <h2 id="pipeline">How a document moves through the system</h2>
+      <p>The steps run in this order for every document. The right column shows the folder that implements each one.</p>
+    </div>
+    <ol class="pipeline">
+      <li><div class="what"><h3>Intake</h3><p>Accepts text, PDF, image, DOCX, HL7 v2 or FHIR JSON. Each file is checked for size and its real type, virus-scanned with ClamAV and stored once under its SHA-256 hash, so a repeat submission returns the earlier result.</p></div><span class="where">src/ingest · src/storage · src/security</span></li>
+      <li><div class="what"><h3>OCR</h3><p>Reads a PDF's text layer when it has one. Otherwise the page is rendered at 300 DPI, deskewed with OpenCV and read by RapidOCR. Words below 0.80 confidence, or 0.90 for drugs and doses, are flagged and never auto-corrected.</p></div><span class="where">src/ocr</span></li>
+      <li><div class="what"><h3>Edition selection</h3><p>Picks the ICD-10-CM edition in force on the date of service. The FY2026, FY2026 April update and FY2027 editions are all loaded.</p></div><span class="where">src/terminology/icd_service.py</span></li>
+      <li><div class="what"><h3>Clinical extraction</h3><p>Splits the note into sections, expands abbreviations and finds diagnoses and drugs by dictionary match on word boundaries. It parses strength, route and frequency, converts units to UCUM, and reads allergies and vitals.</p></div><span class="where">src/nlp</span></li>
+      <li><div class="what"><h3>Assertion detection</h3><p>A NegEx/ConText-style detector marks each finding as present, absent, possible, historical or family history. Lines like "no DM and no HTN" are split first so each part gets its own status.</p></div><span class="where">src/nlp/assertion.py</span></li>
+      <li><div class="what"><h3>ICD candidate retrieval</h3><p>Exact matches on titles, inclusion terms and the Alphabetic Index come first, then RapidFuzz fuzzy matching. All of it is limited to the loaded edition.</p></div><span class="where">src/coding/hybrid.py</span></li>
+      <li><div class="what"><h3>Combination codes and rules</h3><p>Rules in data files build combination codes and apply Excludes notes, specificity checks, age and sex limits, "use additional code" notes and code order. Confidence is calibrated, and neutral clinician queries are drafted where the documentation has gaps.</p></div><span class="where">src/coding</span></li>
+      <li><div class="what"><h3>Drug normalisation and indications</h3><p>Maps each drug to an RxNorm ingredient and ATC class and checks it against the documented diagnoses. A diagnosis that is only implied by a drug is suggested, never coded.</p></div><span class="where">src/terminology · src/safety/indication_checker.py</span></li>
+      <li><div class="what"><h3>Safety checks</h3><p>Checks drug interactions, allergy cross-reactivity, doses and kidney function, with eGFR from CKD-EPI 2021. It also covers paediatric weight-based dosing, pregnancy, Beers criteria, duplicate therapy and high-alert drugs.</p></div><span class="where">src/safety</span></li>
+      <li><div class="what"><h3>Routing</h3><p>Sends each result to one of three queues: quick approval, mandatory review, or hold until the prescriber is contacted.</p></div><span class="where">src/pipeline/orchestrator.py</span></li>
+      <li><div class="what"><h3>Review and export</h3><p>A doctor, coder or pharmacist decides in the web UI. Approved results export as a FHIR R4 Bundle, CSV or HTML report, and can be pushed to an EHR's FHIR server. CDS Hooks give real-time access from an EHR.</p></div><span class="where">src/api · src/schemas/fhir.py · src/integration</span></li>
+    </ol>
+  </section>
+
+  <section class="section" aria-labelledby="stack">
+    <div class="section-head">
+      <span class="eyebrow">Tech stack</span>
+      <h2 id="stack">Libraries and versions</h2>
+      <p>These are the exact versions pinned in requirements.txt and installed in the project's environment.</p>
+    </div>
+    <div class="tables">
+      <div class="table-box">
+        <h3>Runtime and infrastructure</h3>
+        <table>
+          <thead><tr><th>Component</th><th>Version</th></tr></thead>
+          <tbody>
+            <tr><td>Python<span class="sub">python:3.13-slim base image in Docker</span></td><td class="v">3.13.6</td></tr>
+            <tr><td>FastAPI on Starlette<span class="sub">REST API and static UI</span></td><td class="v">0.118.3 / 0.48.0</td></tr>
+            <tr><td>Uvicorn<span class="sub">ASGI server</span></td><td class="v">0.38.0</td></tr>
+            <tr><td>PostgreSQL<span class="sub">SQLite for local development and tests</span></td><td class="v">17</td></tr>
+            <tr><td>ClamAV daemon<span class="sub">upload virus scanning</span></td><td class="v">stable</td></tr>
+            <tr><td>Docker and Compose<span class="sub">five-service stack</span></td><td class="v">29.9</td></tr>
+            <tr><td>Frontend<span class="sub">plain HTML, CSS and JS, no framework or build step</span></td><td class="v">—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-box">
+        <h3>Data, API and security</h3>
+        <table>
+          <thead><tr><th>Library</th><th>Version</th></tr></thead>
+          <tbody>
+            <tr><td>pydantic<span class="sub">data models, with pydantic-core 2.41.5</span></td><td class="v">2.12.5</td></tr>
+            <tr><td>pydantic-settings<span class="sub">environment-driven config</span></td><td class="v">2.12.0</td></tr>
+            <tr><td>SQLAlchemy<span class="sub">ORM, 18 tables</span></td><td class="v">2.0.44</td></tr>
+            <tr><td>psycopg (binary)<span class="sub">PostgreSQL driver</span></td><td class="v">3.3.9</td></tr>
+            <tr><td>PyJWT<span class="sub">HS256 session tokens</span></td><td class="v">2.10.1</td></tr>
+            <tr><td>cryptography<span class="sub">Fernet encryption at rest</span></td><td class="v">50.0.2</td></tr>
+            <tr><td>httpx · python-multipart · PyYAML</td><td class="v">0.28.1 · 0.0.20 · 6.0.3</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-box">
+        <h3>Language, OCR and documents</h3>
+        <table>
+          <thead><tr><th>Library</th><th>Version</th></tr></thead>
+          <tbody>
+            <tr><td>spaCy + en_core_web_sm<span class="sub">tokenising and NER for de-identification, thinc 8.3.14</span></td><td class="v">3.8.18 / 3.8.0</td></tr>
+            <tr><td>Presidio analyzer and anonymizer<span class="sub">PHI de-identification</span></td><td class="v">2.2.366</td></tr>
+            <tr><td>RapidFuzz<span class="sub">fuzzy term matching</span></td><td class="v">3.14.6</td></tr>
+            <tr><td>RapidOCR on ONNX Runtime<span class="sub">PP-OCR models, CPU only</span></td><td class="v">3.10.0 / 1.32.0</td></tr>
+            <tr><td>OpenCV headless · NumPy · Pillow<span class="sub">deskew, orientation, image handling</span></td><td class="v">5.1 · 2.3.2 · 13.0</td></tr>
+            <tr><td>pdfplumber · pypdfium2<span class="sub">PDF text layer and page rendering</span></td><td class="v">0.11.11 · 5.15.2</td></tr>
+            <tr><td>python-docx<span class="sub">Word input</span></td><td class="v">1.2.0</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-box">
+        <h3>Testing, CI and optional parts</h3>
+        <table>
+          <thead><tr><th>Tool</th><th>Version</th></tr></thead>
+          <tbody>
+            <tr><td>pytest<span class="sub">unit, integration, safety pack, regression</span></td><td class="v">9.2.0</td></tr>
+            <tr><td>GitHub Actions<span class="sub">suite on SQLite and on PostgreSQL 17</span></td><td class="v">ubuntu-latest</td></tr>
+            <tr><td>pip-audit · CycloneDX<span class="sub">vulnerability scan and SBOM in CI</span></td><td class="v">latest</td></tr>
+            <tr><td>Self-hosted LLM<span class="sub">any OpenAI-compatible server, such as vLLM or Ollama. Off by default</span></td><td class="v">optional</td></tr>
+            <tr><td>anthropic SDK<span class="sub">handwriting transcription, synthetic data only. Off by default</span></td><td class="v">0.120.2</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-box wide">
+        <h3>Terminology and knowledge sources</h3>
+        <table>
+          <thead><tr><th>Source</th><th>Release</th><th>Used for</th></tr></thead>
+          <tbody>
+            <tr><td>ICD-10-CM, CDC / NCHS</td><td class="v">FY2026 · FY2026-Apr · FY2027</td><td>Codes, Alphabetic Index, Excludes and "use additional code" notes</td></tr>
+            <tr><td>RxNorm Current Prescribable Content, NLM</td><td class="v">2026-11-02</td><td>Drug names, ingredients and brands</td></tr>
+            <tr><td>DDInter, CC BY-NC-SA 4.0</td><td class="v">2026-11</td><td>About 59,000 interaction pairs, for development only</td></tr>
+            <tr><td>WHO ICD-10 to ICD-11 map</td><td class="v">2025-01</td><td>Code crosswalks</td></tr>
+            <tr><td>AHRQ MEPS, ONC high-priority DDI list, MED-RT</td><td class="v">2023 · 2012 · current</td><td>Top-300 US drug list, severe interactions, drug classes</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="numbers">
+    <div class="section-head">
+      <span class="eyebrow">Size</span>
+      <h2 id="numbers">By the numbers</h2>
+    </div>
+    <div class="numbers">
+      <div><strong>~17k</strong><span>lines of Python</span></div>
+      <div><strong>57</strong><span>REST endpoints, plus CDS Hooks</span></div>
+      <div><strong>60</strong><span>test files</span></div>
+      <div><strong>18</strong><span>database tables</span></div>
+      <div><strong>~250 MB</strong><span>prebuilt terminology stores</span></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="security">
+    <div class="section-head">
+      <span class="eyebrow">Security and privacy</span>
+      <h2 id="security">Built for patient data</h2>
+      <p>The controls follow the HIPAA Security Rule. The production config refuses to start if any of them is switched off.</p>
+    </div>
+    <div class="grid2">
+      <div class="item"><h3>Sign-in</h3><p>Passwords are hashed with scrypt. Logins issue JWTs tracked in a session table with idle and absolute timeouts. Admins must use TOTP multi-factor login.</p></div>
+      <div class="item"><h3>Roles and tenants</h3><p>The roles are doctor, coder, pharmacist, auditor, admin and service. Users only see data from their own organisation.</p></div>
+      <div class="item"><h3>De-identification</h3><p>Presidio with spaCy strips identifiers before any text leaves the host. Logs and metrics never contain patient data.</p></div>
+      <div class="item"><h3>Prompt-injection defence</h3><p>Document text is treated as data. Lines that look like instructions are removed before any prompt is built.</p></div>
+      <div class="item"><h3>Break-glass access</h3><p>Emergency access covers a single patient, needs a written reason, expires on its own and alerts compliance.</p></div>
+      <div class="item"><h3>Least-privilege database</h3><p>The app logs in as a role that can only read and append audit records. A trigger blocks edits and deletes for everyone.</p></div>
+      <div class="item"><h3>Encrypted backups</h3><p>pg_dump runs nightly, encrypted with AES-256 and checked with a checksum. Backups are kept for 35 days.</p></div>
+      <div class="item"><h3>No external AI on real data</h3><p>A single policy switch blocks every outbound API call that could carry patient data. Production refuses to turn it on.</p></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="running">
+    <div class="section-head">
+      <span class="eyebrow">Running it</span>
+      <h2 id="running">Three ways to run it</h2>
+    </div>
+    <div class="cards">
+      <div class="card">
+        <h3>Local development</h3>
+        <p>start.bat creates the virtual environment. run.py starts Uvicorn with auto-reload and opens the reviewer UI.</p>
+        <div class="cmd">python run.py</div>
+        <p>SQLite and synchronous processing by default. An async mode uses a database job queue and a worker.</p>
+      </div>
+      <div class="card">
+        <h3>Docker Compose stack</h3>
+        <ul>
+          <li>The agent, running as a non-root user</li>
+          <li>A one-shot job that creates the schema and database role</li>
+          <li>PostgreSQL 17</li>
+          <li>Nightly encrypted backups</li>
+          <li>ClamAV</li>
+        </ul>
+        <div class="cmd">docker compose up --build</div>
+      </div>
+      <div class="card">
+        <h3>Continuous integration</h3>
+        <p>Every push runs the full pytest suite twice, once on SQLite and once on a real PostgreSQL 17 service. CI also runs a dependency vulnerability scan and produces a CycloneDX SBOM.</p>
+        <div class="cmd">python -m pytest tests -q</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <p>Decision support only. Every result needs review by a licensed professional before it reaches a medical record or a claim. All examples on this page use synthetic data.</p>
+    <p>ICD-10-CM comes from CDC/NCHS and RxNorm from the US National Library of Medicine. DDInter is used under CC BY-NC-SA 4.0 for non-commercial development. WHO mapping tables are used locally and not redistributed.</p>
+  </footer>
+
+</main>
+</body>
+</html>

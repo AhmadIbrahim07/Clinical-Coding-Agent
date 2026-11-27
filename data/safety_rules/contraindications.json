@@ -1,0 +1,133 @@
+[
+  {
+    "drug": "Metformin",
+    "contraindicated_conditions": [
+      "CKD stage 4",
+      "CKD stage 5",
+      "Severe renal impairment",
+      "Lactic acidosis",
+      "Acute metabolic acidosis"
+    ],
+    "condition_codes": [
+      "N18.4",
+      "N18.5",
+      "N18.6"
+    ],
+    "severity": "contraindicated",
+    "title": "Severe Renal Impairment - Lactic Acidosis Risk",
+    "message": "Metformin is contraindicated in patients with severe renal impairment (eGFR < 30 mL/min/1.73m² or CKD stage 4/5) due to drug accumulation and high mortality risk from metformin-associated lactic acidosis (MALA).",
+    "clinical_rationale": "Renal clearance is the primary elimination route for metformin.",
+    "source_reference": "FDA Drug Safety Communication / ADA Standards of Care 2026",
+    "version": "2026.10",
+    "verification_status": "curated_unverified"
+  },
+  {
+    "drug": "Propranolol",
+    "contraindicated_conditions": [
+      "Asthma",
+      "Bronchial asthma",
+      "Severe COPD with bronchospasm"
+    ],
+    "condition_codes": [
+      "J45.909",
+      "J45",
+      "J44.1"
+    ],
+    "severity": "contraindicated",
+    "title": "Bronchospasm Risk in Reactive Airway Disease",
+    "message": "Non-selective beta-blockers (Propranolol) antagonize bronchial beta-2 adrenergic receptors, which can precipitate life-threatening bronchospasm and status asthmaticus in patients with asthma.",
+    "clinical_rationale": "Non-selective beta-2 blockade inhibits endogenous bronchodilation.",
+    "source_reference": "GINA Asthma Guidelines / FDA Propranolol Label",
+    "version": "2026.10",
+    "verification_status": "curated_unverified"
+  },
+  {
+    "drug": "Ibuprofen",
+    "contraindicated_conditions": [
+      "Peptic ulcer disease",
+      "Gastric ulcer",
+      "CKD stage 4",
+      "CKD stage 5",
+      "Heart failure"
+    ],
+    "condition_codes": [
+      "K25.9",
+      "K25",
+      "K27",
+      "N18.4",
+      "N18.5",
+      "I50.9",
+      "I50"
+    ],
+    "severity": "major",
+    "title": "NSAID Contraindication in PUD / Advanced CKD / Heart Failure",
+    "message": "Ibuprofen inhibits renal prostaglandin synthesis, which can cause acute kidney injury in advanced CKD, promotes fluid retention in heart failure, and causes ulcer perforation/bleeding in active PUD.",
+    "clinical_rationale": "COX-1/COX-2 inhibition impairs gastric mucosal cytoprotection and renal afferent arteriolar vasodilation.",
+    "source_reference": "KDIGO / ACG Ulcer Bleeding Guidelines",
+    "version": "2026.10",
+    "verification_status": "curated_unverified"
+  },
+  {
+    "drug": "Naproxen",
+    "contraindicated_conditions": [
+      "Peptic ulcer disease",
+      "Gastric ulcer",
+      "CKD stage 4",
+      "CKD stage 5",
+      "Heart failure"
+    ],
+    "condition_codes": [
+      "K25.9",
+      "K25",
+      "N18.4",
+      "N18.5",
+      "I50.9"
+    ],
+    "severity": "major",
+    "title": "NSAID Contraindication in PUD / Advanced CKD",
+    "message": "Naproxen is contraindicated or should be avoided in active peptic ulcer disease and advanced chronic kidney disease.",
+    "clinical_rationale": "Suppression of protective prostaglandins in gastric mucosa and renal vasculature.",
+    "source_reference": "FDA NSAID Class Warning",
+    "version": "2026.10",
+    "verification_status": "curated_unverified"
+  },
+  {
+    "drug": "Lisinopril",
+    "contraindicated_conditions": [
+      "Pregnancy",
+      "Hereditary angioedema",
+      "Bilateral renal artery stenosis"
+    ],
+    "condition_codes": [
+      "O00-O9A"
+    ],
+    "severity": "contraindicated",
+    "title": "ACE Inhibitor Black Box Warning - Fetal Toxicity",
+    "message": "ACE inhibitors cause severe fetal injury, oligohydramnios, skull hypoplasia, and death when administered during pregnancy.",
+    "clinical_rationale": "Disruption of fetal renin-angiotensin system during nephrogenesis.",
+    "source_reference": "FDA Black Box Warning - ACE Inhibitors",
+    "version": "2026.10",
+    "verification_status": "curated_unverified"
+  },
+  {
+    "drug": "Spironolactone",
+    "contraindicated_conditions": [
+      "CKD stage 4",
+      "CKD stage 5",
+      "Severe hyperkalemia",
+      "Addison's disease"
+    ],
+    "condition_codes": [
+      "N18.4",
+      "N18.5",
+      "E27.1"
+    ],
+    "severity": "contraindicated",
+    "title": "Contraindicated in Severe Renal Failure - Fatal Hyperkalemia Risk",
+    "message": "Spironolactone is contraindicated in anuria, acute renal insufficiency, significant renal impairment (eGFR < 30), or hyperkalemia.",
+    "clinical_rationale": "Failure to excrete potassium in renal compromise precipitates fatal arrhythmias.",
+    "source_reference": "FDA Spironolactone Label",
+    "version": "2026.10",
+    "verification_status": "curated_unverified"
+  }
+]

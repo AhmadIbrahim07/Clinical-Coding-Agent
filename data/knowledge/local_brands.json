@@ -1,0 +1,235 @@
+{
+  "_meta": {
+    "description": "Local (non-US) brand names not in RxNorm, mapped to RxNorm ingredient names. Loader rejects entries whose ingredients are not in RxNorm.",
+    "source": "Carried over from the project's original demo catalog; brand->ingredient mappings to be verified against CDSCO / manufacturer labels.",
+    "verification_status": "unverified",
+    "version": "2026.11-1",
+    "excluded": {
+      "Sorhitrate": "Removed: 'Sorbitrate' is isosorbide dinitrate, not nitroglycerin (error in the original stub)."
+    }
+  },
+  "brands": {
+    "Glucophage": [
+      "metformin"
+    ],
+    "Glycomet": [
+      "metformin"
+    ],
+    "Fortamet": [
+      "metformin"
+    ],
+    "Glumetza": [
+      "metformin"
+    ],
+    "Riomet": [
+      "metformin"
+    ],
+    "Lipitor": [
+      "atorvastatin"
+    ],
+    "Atorva": [
+      "atorvastatin"
+    ],
+    "Storvas": [
+      "atorvastatin"
+    ],
+    "Atocor": [
+      "atorvastatin"
+    ],
+    "Zocor": [
+      "simvastatin"
+    ],
+    "Simvotin": [
+      "simvastatin"
+    ],
+    "Prinivil": [
+      "lisinopril"
+    ],
+    "Zestril": [
+      "lisinopril"
+    ],
+    "Listril": [
+      "lisinopril"
+    ],
+    "Cozaar": [
+      "losartan"
+    ],
+    "Losacar": [
+      "losartan"
+    ],
+    "Repace": [
+      "losartan"
+    ],
+    "Norvasc": [
+      "amlodipine"
+    ],
+    "Amlong": [
+      "amlodipine"
+    ],
+    "Stamlo": [
+      "amlodipine"
+    ],
+    "Toprol-XL": [
+      "metoprolol"
+    ],
+    "Betaloc": [
+      "metoprolol"
+    ],
+    "Metolar-XR": [
+      "metoprolol"
+    ],
+    "Inderal": [
+      "propranolol"
+    ],
+    "Ciplar": [
+      "propranolol"
+    ],
+    "Aldactone": [
+      "spironolactone"
+    ],
+    "Lasix": [
+      "furosemide"
+    ],
+    "Amoxil": [
+      "amoxicillin"
+    ],
+    "Moxikind": [
+      "amoxicillin"
+    ],
+    "Novamox": [
+      "amoxicillin"
+    ],
+    "Augmentin": [
+      "amoxicillin",
+      "clavulanate"
+    ],
+    "Clavam": [
+      "amoxicillin",
+      "clavulanate"
+    ],
+    "Amoxyclav": [
+      "amoxicillin",
+      "clavulanate"
+    ],
+    "Biaxin": [
+      "clarithromycin"
+    ],
+    "Claribid": [
+      "clarithromycin"
+    ],
+    "Klacid": [
+      "clarithromycin"
+    ],
+    "Cipro": [
+      "ciprofloxacin"
+    ],
+    "Ciplox": [
+      "ciprofloxacin"
+    ],
+    "Cifran": [
+      "ciprofloxacin"
+    ],
+    "Coumadin": [
+      "warfarin"
+    ],
+    "Warf": [
+      "warfarin"
+    ],
+    "Advil": [
+      "ibuprofen"
+    ],
+    "Motrin": [
+      "ibuprofen"
+    ],
+    "Brufen": [
+      "ibuprofen"
+    ],
+    "Ibugesic": [
+      "ibuprofen"
+    ],
+    "Aleve": [
+      "naproxen"
+    ],
+    "Naprosyn": [
+      "naproxen"
+    ],
+    "Tylenol": [
+      "acetaminophen"
+    ],
+    "Calpol": [
+      "acetaminophen"
+    ],
+    "Crocin": [
+      "acetaminophen"
+    ],
+    "Dolo": [
+      "acetaminophen"
+    ],
+    "Prilosec": [
+      "omeprazole"
+    ],
+    "Omez": [
+      "omeprazole"
+    ],
+    "Prilosec OTC": [
+      "omeprazole"
+    ],
+    "Synthroid": [
+      "levothyroxine"
+    ],
+    "Levoxyl": [
+      "levothyroxine"
+    ],
+    "Thyronorm": [
+      "levothyroxine"
+    ],
+    "Eltroxin": [
+      "levothyroxine"
+    ],
+    "Zoloft": [
+      "sertraline"
+    ],
+    "Daxid": [
+      "sertraline"
+    ],
+    "Sertima": [
+      "sertraline"
+    ],
+    "Ultram": [
+      "tramadol"
+    ],
+    "Tramazac": [
+      "tramadol"
+    ],
+    "Contramal": [
+      "tramadol"
+    ],
+    "Viagra": [
+      "sildenafil"
+    ],
+    "Revatio": [
+      "sildenafil"
+    ],
+    "Suhagra": [
+      "sildenafil"
+    ],
+    "Manforce": [
+      "sildenafil"
+    ],
+    "Nitrostat": [
+      "nitroglycerin"
+    ],
+    "Nitrolingual": [
+      "nitroglycerin"
+    ],
+    "Angispan": [
+      "nitroglycerin"
+    ],
+    "Keflex": [
+      "cephalexin"
+    ],
+    "Sporidex": [
+      "cephalexin"
+    ]
+  }
+}

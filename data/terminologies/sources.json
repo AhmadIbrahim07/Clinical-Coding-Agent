@@ -1,0 +1,67 @@
+{
+  "_meta": {
+    "description": "Source registry for `python -m src.terminology.ingest`. Raw archives live in data/raw/ (not committed); built stores go to data/build/ with manifest.json. Effective dates follow the ICD-10-CM fiscal-year release schedule (Oct 1 annual release, April 1 update).",
+    "version": "2026.11-1"
+  },
+  "icd": [
+    {
+      "code_system": "ICD-10-CM",
+      "edition": "FY2026",
+      "jurisdiction": "US",
+      "effective_from": "2025-10-01",
+      "effective_to": "2026-03-31",
+      "xml_zip": "data/raw/icd10cm/fy2026/icd10cm-table-and-index-2026.zip",
+      "order_zip": "data/raw/icd10cm/fy2026/icd10cm-code-descriptions-2026.zip",
+      "addenda_zip": "data/raw/icd10cm/fy2026/icd10cm-addenda-2026.zip",
+      "url": "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2026/",
+      "db": "icd10cm_fy2026.sqlite"
+    },
+    {
+      "code_system": "ICD-10-CM",
+      "edition": "FY2026-APR",
+      "jurisdiction": "US",
+      "effective_from": "2026-04-01",
+      "effective_to": "2026-09-30",
+      "xml_zip": "data/raw/icd10cm/fy2026-apr/icd10cm-April-1-2026-XML.zip",
+      "order_zip": "data/raw/icd10cm/fy2026-apr/icd10cm-table-and-index-April-1-2026.zip",
+      "addenda_zip": "data/raw/icd10cm/fy2026-apr/icd10cm-addenda-April-1-2026.zip",
+      "url": "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2026-update/",
+      "db": "icd10cm_fy2026apr.sqlite"
+    },
+    {
+      "code_system": "ICD-10-CM",
+      "edition": "FY2027",
+      "jurisdiction": "US",
+      "effective_from": "2026-10-01",
+      "effective_to": "2027-09-30",
+      "xml_zip": "data/raw/icd10cm/fy2027/icd10cm-table-and-index-2027.zip",
+      "order_zip": "data/raw/icd10cm/fy2027/icd10cm-code-descriptions-2027.zip",
+      "addenda_zip": "data/raw/icd10cm/fy2027/icd10cm-addenda-2027.zip",
+      "url": "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2027/",
+      "db": "icd10cm_fy2027.sqlite"
+    }
+  ],
+  "icd_who": [],
+  "rxnorm": {
+    "release": "2026-11-02",
+    "subset": "Current Prescribable Content (no UMLS licence required)",
+    "zip": "data/raw/rxnorm/prescribe_11022026/RxNorm_full_prescribe_11022026.zip",
+    "url": "https://download.nlm.nih.gov/rxnorm/RxNorm_full_prescribe_11022026.zip",
+    "db": "rxnorm_prescribe_20261102.sqlite"
+  },
+  "ddinter": {
+    "release": "DDInter 1.0 download files (retrieved 2026-11-24)",
+    "license": "CC BY-NC-SA 4.0 (non-commercial). Commercial deployment requires a licensed source or permission from the DDInter team.",
+    "disclaimer": "DDInter is incomplete; the absence of an interaction does not mean no interaction exists.",
+    "dir": "data/raw/ddinter/2026-11",
+    "url": "https://ddinter.scbdd.com/download/",
+    "db": "ddinter_202611.sqlite"
+  },
+  "icd11_map": {
+    "release": "2025-01",
+    "zip": "data/raw/icd11/2025-01/mapping.zip",
+    "license": "CC BY-ND 3.0 IGO",
+    "url": "https://icdcdn.who.int/static/releasefiles/2025-01/mapping.zip",
+    "db": "icd11_map_2025-01.sqlite"
+  }
+}

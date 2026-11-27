@@ -1,0 +1,94 @@
+# Local / pilot stack: the agent, PostgreSQL (client decision 2026-11-25) and ClamAV (FR-102).
+# Secrets come from the environment or an untracked .env file; compose refuses to start without them:
+#   CLINICAL_AGENT_JWT_SECRET  POSTGRES_PASSWORD  CLINICAL_AGENT_DB_APP_PASSWORD  BACKUP_PASSPHRASE
+#   then: docker compose up --build
+# Phase H: db-init (owner login) creates the schema and the restricted cds_app role first; the agent
+# then connects as cds_app, which can only read and append to audit_events. pg-backup writes
+# encrypted nightly backups. AUDIT_ANCHORS_DIR should be a share on ANOTHER machine (or WORM storage)
+# so the audit chain head is kept outside this host; the default local folder is for trying it out.
+# CLINICAL_AGENT_ENVIRONMENT defaults to "development" here because production refuses to start
+# until a licensed knowledge base is configured (KNOWLEDGE_BASE_CLASS=licensed + KNOWLEDGE_BASE_NAME).
+services:
+  agent:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"           # publish behind a TLS proxy, never directly
+    environment:
+      CLINICAL_AGENT_ENVIRONMENT: ${CLINICAL_AGENT_ENVIRONMENT:-development}
+      CLINICAL_AGENT_JWT_SECRET: ${CLINICAL_AGENT_JWT_SECRET:?set CLINICAL_AGENT_JWT_SECRET}
+      CLINICAL_AGENT_DATABASE_URL: postgresql+psycopg://cds_app:${CLINICAL_AGENT_DB_APP_PASSWORD:?set CLINICAL_AGENT_DB_APP_PASSWORD}@postgres:5432/cds
+      CLINICAL_AGENT_DATABASE_REQUIRE_TLS: "false"  # private compose network only; use sslmode=verify-full across hosts
+      CLINICAL_AGENT_AUDIT_BACKEND: database      # one hash chain shared by every agent replica
+      CLINICAL_AGENT_AUDIT_ANCHOR_FILE: /anchors/cds.jsonl
+      CLINICAL_AGENT_CLAMD_HOST: clamav
+      CLINICAL_AGENT_CORS_ALLOWED_ORIGINS: '["https://cds.example.org"]'
+      CLINICAL_AGENT_KNOWLEDGE_BASE_CLASS: ${CLINICAL_AGENT_KNOWLEDGE_BASE_CLASS:-development}
+      CLINICAL_AGENT_KNOWLEDGE_BASE_NAME: ${CLINICAL_AGENT_KNOWLEDGE_BASE_NAME:-}
+    volumes:
+      - agent-data:/app/var
+      - ${AUDIT_ANCHORS_DIR:-./audit-anchors}:/anchors
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+      clamav:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db-init:                              # one-shot: schema + least-privilege role (src/storage/pg_admin.py)
+    build: .
+    command: ["python", "-m", "src.storage.pg_admin", "init", "--app-role", "cds_app"]
+    environment:
+      CLINICAL_AGENT_ENVIRONMENT: development
+      CLINICAL_AGENT_DB_ADMIN_URL: postgresql+psycopg://cds:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/cds
+      CLINICAL_AGENT_DB_APP_PASSWORD: ${CLINICAL_AGENT_DB_APP_PASSWORD:?set CLINICAL_AGENT_DB_APP_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: cds
+      POSTGRES_DB: cds
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cds -d cds"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped             # no published port: reachable only from the agent
+
+  pg-backup:                            # encrypted pg_dump every 24 h (deploy/postgres/backup.sh)
+    image: postgres:17
+    command: ["bash", "/scripts/backup.sh", "loop"]
+    environment:
+      PGHOST: postgres
+      PGUSER: cds
+      PGDATABASE: cds
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:?set BACKUP_PASSPHRASE}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-35}
+    volumes:
+      - ./deploy/postgres:/scripts:ro
+      - ${BACKUP_DIR:-./backups}:/backups   # copy off-site; keep the passphrase somewhere else
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  clamav:
+    image: clamav/clamav:stable
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      start_period: 180s              # first start downloads the signature database
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  agent-data:
+  pg-data:

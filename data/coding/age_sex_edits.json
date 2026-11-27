@@ -1,0 +1,66 @@
+{
+  "_meta": {
+    "description": "Age/sex plausibility edits for ICD-10-CM candidates (src/coding/plausibility.py). A candidate that conflicts with the patient's DOCUMENTED age or sex is removed; unknown age or sex never filters.",
+    "source": "ICD-10-CM Tabular List chapter notes (Chapter 15: 'for use only on maternal records'; Chapter 16: 'for use on newborn records only, never on maternal records'); ICD-10-CM Official Guidelines for Coding and Reporting FY2026 section I.C.16.a.4 (a condition originating in the perinatal period may be coded throughout life); CMS ICD-10 Medicare Code Editor (MCE) edit definitions used as the model for the age bands (maternity 9-64, pediatric 0-17, adult 15-124, newborn 0).",
+    "status": "Approximation of the MCE age/sex edits from chapter scope, code ranges and code titles. The official CMS MCE code lists are not loaded; they can replace these rules. Clinical coder review recommended.",
+    "version": "2026.11-1",
+    "title_rules_skip_prefixes": ["personal history", "family history", "history of", "contact with", "exposure to", "screening for"]
+  },
+  "rules": [
+    {
+      "id": "perinatal",
+      "ranges": [["P00", "P96"]],
+      "title_terms": ["newborn", "neonatal"],
+      "max_age_years": 1,
+      "unless_documented_terms": ["neonatal", "newborn", "perinatal", "prematurity", "premature birth", "born preterm", "birth injury", "congenital", "of the newborn"],
+      "message": "a newborn (perinatal) code for a patient aged {age}",
+      "source": "ICD-10-CM Chapter 16 note; Official Guidelines I.C.16.a.4 exception kept: the code stays when the documented diagnosis states a perinatal origin."
+    },
+    {
+      "id": "maternity",
+      "ranges": [["O00", "O9A"], ["Z3A", "Z3A"], ["Z33", "Z37"], ["Z39", "Z39"]],
+      "title_terms": ["pregnancy", "pregnant", "puerperium", "puerperal"],
+      "sex": "F",
+      "min_age_years": 9,
+      "max_age_years": 64,
+      "message": "a pregnancy / maternal code for a {sex} patient aged {age}",
+      "source": "ICD-10-CM Chapter 15 note (maternal records only); CMS MCE maternity edit (ages 9-64, female)."
+    },
+    {
+      "id": "female",
+      "ranges": [["C51", "C58"], ["D06", "D06"], ["D07.0", "D07.3"], ["D25", "D28"], ["D39", "D39"], ["N70", "N98"],
+                 ["Q50", "Q52"], ["R87", "R87"], ["Z01.41", "Z01.42"], ["Z12.4", "Z12.4"]],
+      "title_terms": ["ovary", "ovarian", "uterus", "uterine", "cervix uteri", "vulva", "vulvar", "vagina", "vaginal",
+                      "endometrium", "endometrial", "fallopian tube", "female climacteric", "menopausal", "female infertility"],
+      "sex": "F",
+      "message": "a female-only code for a {sex} patient",
+      "source": "ICD-10-CM chapter/block scope: neoplasms of female genital organs (C51-C58, D06, D07.0-D07.3, D25-D28, D39), diseases of female pelvic and genital organs (N70-N98), congenital malformations of female genitalia (Q50-Q52), female genital specimens (R87); CMS MCE female-diagnosis edit."
+    },
+    {
+      "id": "male",
+      "ranges": [["C60", "C63"], ["D07.4", "D07.6"], ["D29", "D29"], ["D40", "D40"], ["N40", "N53"], ["Q53", "Q55"],
+                 ["R86", "R86"], ["R97.2", "R97.2"], ["Z12.5", "Z12.5"]],
+      "title_terms": ["prostate", "prostatic", "testis", "testicular", "scrotum", "scrotal", "penis", "penile",
+                      "epididymis", "seminal vesicle", "male infertility", "male erectile"],
+      "sex": "M",
+      "message": "a male-only code for a {sex} patient",
+      "source": "ICD-10-CM chapter/block scope: neoplasms of male genital organs (C60-C63, D07.4-D07.6, D29, D40), diseases of male genital organs (N40-N53), congenital malformations of male genitalia (Q53-Q55), male genital specimens (R86), elevated PSA (R97.2); CMS MCE male-diagnosis edit."
+    },
+    {
+      "id": "adult",
+      "title_terms": ["adult"],
+      "title_excludes": ["child"],
+      "min_age_years": 15,
+      "message": "an adult code for a patient aged {age}",
+      "source": "Code title states 'adult'; CMS MCE adult-diagnosis edit (ages 15-124)."
+    },
+    {
+      "id": "pediatric",
+      "title_terms": ["child"],
+      "title_excludes": ["adult"],
+      "max_age_years": 17,
+      "message": "a child code for a patient aged {age}",
+      "source": "Code title states 'child'; CMS MCE pediatric-diagnosis edit (ages 0-17)."
+    }
+  ]
+}

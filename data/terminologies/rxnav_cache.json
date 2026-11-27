@@ -1,0 +1,32 @@
+{
+  "metformin": {
+    "generic_name": "24 HR metformin hydrochloride 1000 MG / saxagliptin 2.5 MG Extended Release Oral Tablet [Kombiglyze]",
+    "rxnorm_cui": "1043567",
+    "term_type": "SBD",
+    "source": "NLM_RxNav_Live",
+    "synonyms": [
+      "Kombiglyze 2.5/1000 24 HR Extended Release Oral Tablet"
+    ],
+    "atc_code": "A10BD"
+  },
+  "lipitor": {
+    "generic_name": "atorvastatin 80 MG Oral Tablet [Lipitor]",
+    "rxnorm_cui": "262095",
+    "term_type": "SBD",
+    "source": "NLM_RxNav_Live",
+    "synonyms": [
+      "Lipitor 80 MG Oral Tablet"
+    ],
+    "atc_code": "C10AA"
+  },
+  "augmentin": {
+    "generic_name": "amoxicillin 25 MG/ML / clavulanate 6.25 MG/ML Oral Suspension [Augmentin]",
+    "rxnorm_cui": "617333",
+    "term_type": "SBD",
+    "source": "NLM_RxNav_Live",
+    "synonyms": [
+      "Augmentin 125 MG / 31.25 MG per 5 ML Oral Suspension"
+    ],
+    "atc_code": "J01CA"
+  }
+}

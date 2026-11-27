@@ -1,0 +1,303 @@
+{
+  "_meta": {
+    "description": "Local overlay applied on top of the official ICD-10-CM store: abbreviations/synonyms used in local documentation, curated SNOMED CT maps and curated specificity queries. Coding conventions are NOT taken from here.",
+    "source": "Curated from the project's original 30-code stub catalog (2026-11). SNOMED CT maps are unverified against a SNOMED release.",
+    "version": "2026.11-1"
+  },
+  "entries": [
+    {
+      "code": "E11.9",
+      "synonyms": [
+        "type 2 diabetes",
+        "t2dm",
+        "diabetes mellitus type 2",
+        "niddm",
+        "adult onset diabetes"
+      ],
+      "snomed_ct": "44054006"
+    },
+    {
+      "code": "E11.22",
+      "synonyms": [
+        "t2dm with ckd",
+        "type 2 diabetes with chronic kidney disease",
+        "diabetic nephropathy type 2",
+        "diabetic ckd"
+      ],
+      "snomed_ct": "127013003"
+    },
+    {
+      "code": "E11.21",
+      "synonyms": [
+        "diabetic nephropathy",
+        "t2dm nephropathy",
+        "type 2 diabetes nephropathy"
+      ],
+      "snomed_ct": "127013003"
+    },
+    {
+      "code": "E11.65",
+      "synonyms": [
+        "t2dm poorly controlled",
+        "type 2 diabetes uncontrolled",
+        "diabetes with hyperglycemia"
+      ],
+      "snomed_ct": "73211009"
+    },
+    {
+      "code": "E10.9",
+      "synonyms": [
+        "type 1 diabetes",
+        "t1dm",
+        "iddm",
+        "juvenile diabetes"
+      ],
+      "snomed_ct": "46635009"
+    },
+    {
+      "code": "E11",
+      "synonyms": [
+        "diabetes",
+        "dm",
+        "diabetes mellitus"
+      ],
+      "snomed_ct": "73211009",
+      "specificity_query": "Documentation specifies 'Diabetes' without Type (Type 1 vs Type 2) or manifestation. Please clarify if Type 1 or Type 2, and any associated renal, ophthalmic, or neurological complications."
+    },
+    {
+      "code": "I10",
+      "synonyms": [
+        "hypertension",
+        "htn",
+        "high blood pressure",
+        "essential htn",
+        "arterial hypertension"
+      ],
+      "snomed_ct": "38341003"
+    },
+    {
+      "code": "I12.9",
+      "synonyms": [
+        "hypertensive ckd",
+        "hypertensive renal disease",
+        "htn with ckd"
+      ],
+      "snomed_ct": "70941000119107"
+    },
+    {
+      "code": "I11.9",
+      "synonyms": [
+        "hypertensive heart disease",
+        "htn heart disease"
+      ],
+      "snomed_ct": "56218007"
+    },
+    {
+      "code": "I50.9",
+      "synonyms": [
+        "heart failure",
+        "chf",
+        "congestive heart failure",
+        "cardiac failure"
+      ],
+      "snomed_ct": "84114007",
+      "specificity_query": "Heart failure is documented as unspecified. Please specify acuity (acute, chronic, acute-on-chronic) and type (systolic/HFrEF, diastolic/HFpEF, or combined)."
+    },
+    {
+      "code": "I25.10",
+      "synonyms": [
+        "cad",
+        "coronary artery disease",
+        "coronary heart disease",
+        "ischemic heart disease",
+        "chd"
+      ],
+      "snomed_ct": "53741008"
+    },
+    {
+      "code": "E78.5",
+      "synonyms": [
+        "hyperlipidemia",
+        "dyslipidemia",
+        "high cholesterol",
+        "hypercholesterolemia"
+      ],
+      "snomed_ct": "55822004"
+    },
+    {
+      "code": "E78.00",
+      "synonyms": [
+        "hypercholesterolemia",
+        "elevated ldl",
+        "high ldl cholesterol"
+      ],
+      "snomed_ct": "13644009"
+    },
+    {
+      "code": "N18.30",
+      "synonyms": [
+        "ckd stage 3",
+        "stage 3 ckd",
+        "ckd 3",
+        "chronic kidney disease stage 3"
+      ],
+      "snomed_ct": "433144002",
+      "specificity_query": "CKD Stage 3 is documented without substage. Please clarify whether Stage 3a (eGFR 45-59 mL/min) or Stage 3b (eGFR 30-44 mL/min)."
+    },
+    {
+      "code": "N18.31",
+      "synonyms": [
+        "ckd stage 3a",
+        "stage 3a ckd",
+        "ckd 3a"
+      ],
+      "snomed_ct": "433144002"
+    },
+    {
+      "code": "N18.32",
+      "synonyms": [
+        "ckd stage 3b",
+        "stage 3b ckd",
+        "ckd 3b"
+      ],
+      "snomed_ct": "433144002"
+    },
+    {
+      "code": "N18.4",
+      "synonyms": [
+        "ckd stage 4",
+        "stage 4 ckd",
+        "severe ckd"
+      ],
+      "snomed_ct": "431857002"
+    },
+    {
+      "code": "N18.9",
+      "synonyms": [
+        "ckd",
+        "chronic kidney disease",
+        "chronic renal failure",
+        "crf"
+      ],
+      "snomed_ct": "709044004",
+      "specificity_query": "Chronic kidney disease documented without stage. Please indicate CKD stage 1 through 5 based on eGFR."
+    },
+    {
+      "code": "J44.1",
+      "synonyms": [
+        "copd with exacerbation",
+        "copd exacerbation",
+        "aecopd",
+        "acute exacerbation of copd"
+      ],
+      "snomed_ct": "195951007"
+    },
+    {
+      "code": "J44.9",
+      "synonyms": [
+        "copd",
+        "chronic obstructive pulmonary disease",
+        "chronic bronchitis",
+        "emphysema"
+      ],
+      "snomed_ct": "13645005"
+    },
+    {
+      "code": "J45.909",
+      "synonyms": [
+        "asthma",
+        "bronchial asthma"
+      ],
+      "snomed_ct": "195967001",
+      "specificity_query": "Asthma documented as unspecified. Please specify severity (mild intermittent, mild persistent, moderate persistent, severe persistent) and whether acute exacerbation is present."
+    },
+    {
+      "code": "J18.9",
+      "synonyms": [
+        "pneumonia",
+        "community acquired pneumonia",
+        "cap",
+        "lung infection"
+      ],
+      "snomed_ct": "233604007"
+    },
+    {
+      "code": "K21.9",
+      "synonyms": [
+        "gerd",
+        "acid reflux",
+        "gastroesophageal reflux disease",
+        "heartburn"
+      ],
+      "snomed_ct": "235595009"
+    },
+    {
+      "code": "K25.9",
+      "synonyms": [
+        "peptic ulcer disease",
+        "pud",
+        "stomach ulcer",
+        "gastric ulcer"
+      ],
+      "snomed_ct": "397825006"
+    },
+    {
+      "code": "M19.90",
+      "synonyms": [
+        "osteoarthritis",
+        "oa",
+        "degenerative joint disease",
+        "djd"
+      ],
+      "snomed_ct": "396275006",
+      "specificity_query": "Osteoarthritis documented without joint site or laterality. Please specify anatomical joint (e.g. knee, hip, shoulder) and laterality (right, left, bilateral)."
+    },
+    {
+      "code": "M17.11",
+      "synonyms": [
+        "right knee osteoarthritis",
+        "osteoarthritis right knee",
+        "oa right knee"
+      ],
+      "snomed_ct": "239872002"
+    },
+    {
+      "code": "F32.9",
+      "synonyms": [
+        "depression",
+        "mdd",
+        "major depressive disorder"
+      ],
+      "snomed_ct": "370143000"
+    },
+    {
+      "code": "F41.1",
+      "synonyms": [
+        "gad",
+        "anxiety",
+        "generalized anxiety",
+        "anxiety neurosis"
+      ],
+      "snomed_ct": "21897009"
+    },
+    {
+      "code": "E03.9",
+      "synonyms": [
+        "hypothyroidism",
+        "underactive thyroid",
+        "low thyroid"
+      ],
+      "snomed_ct": "40930008"
+    },
+    {
+      "code": "N39.0",
+      "synonyms": [
+        "uti",
+        "urinary tract infection",
+        "bladder infection",
+        "cystitis"
+      ],
+      "snomed_ct": "68566005"
+    }
+  ]
+}

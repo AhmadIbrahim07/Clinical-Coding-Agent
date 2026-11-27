@@ -1,0 +1,3887 @@
+{
+ "meta": {
+  "source": "AHRQ MEPS HC-248A 2023 Prescribed Medicines File (public domain)",
+  "url": "https://meps.ahrq.gov/mepsweb/data_stats/download_data_files_detail.jsp?cboPufNumber=HC-248A",
+  "file": "h248adat.zip",
+  "sha256": "d17426aab7f404801ec4abb2b0d457561b46b27ec54604b2775ec446d6bba1d9",
+  "weight_column": "PERWT23F",
+  "top_n": 300,
+  "distinct_names": 532,
+  "suppressed_or_missing_records": 5215,
+  "method": "sum of person weights per fill; combinations credit each ingredient; RxNorm exact mapping",
+  "rxnorm": "RxNorm 2026-11-02 (Current Prescribable Content (no UMLS licence required))",
+  "built_at": "2026-11-26T12:08:24.597792+00:00"
+ },
+ "entries": [
+  {
+   "rxcui": "83367",
+   "name": "atorvastatin",
+   "weighted_fills": 115271514.78,
+   "records": 8190,
+   "meps_names": [
+    "ATORVASTATIN"
+   ],
+   "rank": 1
+  },
+  {
+   "rxcui": "29046",
+   "name": "lisinopril",
+   "weighted_fills": 87041854.11,
+   "records": 6043,
+   "meps_names": [
+    "HYDROCHLOROTHIAZIDE-LISINOPRIL",
+    "LISINOPRIL"
+   ],
+   "rank": 2
+  },
+  {
+   "rxcui": "6809",
+   "name": "metformin",
+   "weighted_fills": 85693171.28,
+   "records": 5794,
+   "meps_names": [
+    "METFORMIN"
+   ],
+   "rank": 3
+  },
+  {
+   "rxcui": "10582",
+   "name": "levothyroxine",
+   "weighted_fills": 80930390.15,
+   "records": 5232,
+   "meps_names": [
+    "LEVOTHYROXINE"
+   ],
+   "rank": 4
+  },
+  {
+   "rxcui": "17767",
+   "name": "amlodipine",
+   "weighted_fills": 71477411.85,
+   "records": 5080,
+   "meps_names": [
+    "AMLODIPINE",
+    "AMLODIPINE-BENAZEPRIL"
+   ],
+   "rank": 5
+  },
+  {
+   "rxcui": "52175",
+   "name": "losartan",
+   "weighted_fills": 66056752.31,
+   "records": 4489,
+   "meps_names": [
+    "HYDROCHLOROTHIAZIDE-LOSARTAN",
+    "LOSARTAN"
+   ],
+   "rank": 6
+  },
+  {
+   "rxcui": "435",
+   "name": "albuterol",
+   "weighted_fills": 62299985.27,
+   "records": 4365,
+   "meps_names": [
+    "ALBUTEROL",
+    "ALBUTEROL-IPRATROPIUM"
+   ],
+   "rank": 7
+  },
+  {
+   "rxcui": "6918",
+   "name": "metoprolol",
+   "weighted_fills": 59547256.33,
+   "records": 4181,
+   "meps_names": [
+    "METOPROLOL"
+   ],
+   "rank": 8
+  },
+  {
+   "rxcui": "5487",
+   "name": "hydrochlorothiazide",
+   "weighted_fills": 58451675.29,
+   "records": 4233,
+   "meps_names": [
+    "HYDROCHLOROTHIAZIDE",
+    "HYDROCHLOROTHIAZIDE-LISINOPRIL",
+    "HYDROCHLOROTHIAZIDE-LOSARTAN",
+    "HYDROCHLOROTHIAZIDE-TRIAMTERENE"
+   ],
+   "rank": 9
+  },
+  {
+   "rxcui": "25480",
+   "name": "gabapentin",
+   "weighted_fills": 45964505.78,
+   "records": 3513,
+   "meps_names": [
+    "GABAPENTIN"
+   ],
+   "rank": 10
+  },
+  {
+   "rxcui": "7646",
+   "name": "omeprazole",
+   "weighted_fills": 45359608.06,
+   "records": 3210,
+   "meps_names": [
+    "OMEPRAZOLE"
+   ],
+   "rank": 11
+  },
+  {
+   "rxcui": "36437",
+   "name": "sertraline",
+   "weighted_fills": 42578018.73,
+   "records": 2506,
+   "meps_names": [
+    "SERTRALINE"
+   ],
+   "rank": 12
+  },
+  {
+   "rxcui": "301542",
+   "name": "rosuvastatin",
+   "weighted_fills": 42103429.57,
+   "records": 2929,
+   "meps_names": [
+    "ROSUVASTATIN"
+   ],
+   "rank": 13
+  },
+  {
+   "rxcui": "41126",
+   "name": "fluticasone",
+   "weighted_fills": 41420396.48,
+   "records": 2974,
+   "meps_names": [
+    "AZELASTINE-FLUTICASONE NASAL",
+    "FLUTICASONE",
+    "FLUTICASONE NASAL",
+    "FLUTICASONE-SALMETEROL",
+    "FLUTICASONE-VILANTEROL",
+    "FLUTICASONE/UMECLIDINIUM/VILANTEROL"
+   ],
+   "rank": 14
+  },
+  {
+   "rxcui": "161",
+   "name": "acetaminophen",
+   "weighted_fills": 38046148.38,
+   "records": 2789,
+   "meps_names": [
+    "ACETAMINOPHEN",
+    "ACETAMINOPHEN-CODEINE",
+    "ACETAMINOPHEN-HYDROCODONE",
+    "ACETAMINOPHEN-OXYCODONE",
+    "ACETAMINOPHEN/BUTALBITAL/CAFFEINE"
+   ],
+   "rank": 15
+  },
+  {
+   "rxcui": "40790",
+   "name": "pantoprazole",
+   "weighted_fills": 37101751.48,
+   "records": 2538,
+   "meps_names": [
+    "PANTOPRAZOLE"
+   ],
+   "rank": 16
+  },
+  {
+   "rxcui": "321988",
+   "name": "escitalopram",
+   "weighted_fills": 37088584.8,
+   "records": 2262,
+   "meps_names": [
+    "ESCITALOPRAM"
+   ],
+   "rank": 17
+  },
+  {
+   "rxcui": "723",
+   "name": "amoxicillin",
+   "weighted_fills": 33342236.75,
+   "records": 1790,
+   "meps_names": [
+    "AMOXICILLIN",
+    "AMOXICILLIN-CLAVULANATE"
+   ],
+   "rank": 18
+  },
+  {
+   "rxcui": "725",
+   "name": "amphetamine",
+   "weighted_fills": 32698773.83,
+   "records": 1710,
+   "meps_names": [
+    "AMPHETAMINE-DEXTROAMPHETAMINE"
+   ],
+   "rank": 19
+  },
+  {
+   "rxcui": "3288",
+   "name": "dextroamphetamine",
+   "weighted_fills": 32698773.83,
+   "records": 1710,
+   "meps_names": [
+    "AMPHETAMINE-DEXTROAMPHETAMINE"
+   ],
+   "rank": 20
+  },
+  {
+   "rxcui": "42347",
+   "name": "bupropion",
+   "weighted_fills": 30349390.9,
+   "records": 1769,
+   "meps_names": [
+    "BUPROPION"
+   ],
+   "rank": 21
+  },
+  {
+   "rxcui": "4124",
+   "name": "ethinyl estradiol",
+   "weighted_fills": 29507984.2,
+   "records": 1335,
+   "meps_names": [
+    "DESOGESTREL-ETHINYL ESTRADIOL",
+    "DROSPIRENONE-ETHINYL ESTRADIOL",
+    "ETHINYL ESTRADIOL-ETHYNODIOL",
+    "ETHINYL ESTRADIOL-ETONOGESTREL",
+    "ETHINYL ESTRADIOL-LEVONORGESTREL",
+    "ETHINYL ESTRADIOL-NORELGESTROMIN",
+    "ETHINYL ESTRADIOL-NORETHINDRONE",
+    "ETHINYL ESTRADIOL-NORGESTIMATE",
+    "ETHINYL ESTRADIOL-NORGESTREL"
+   ],
+   "rank": 22
+  },
+  {
+   "rxcui": "4493",
+   "name": "fluoxetine",
+   "weighted_fills": 27518944.45,
+   "records": 1464,
+   "meps_names": [
+    "FLUOXETINE"
+   ],
+   "rank": 23
+  },
+  {
+   "rxcui": "1991302",
+   "name": "semaglutide",
+   "weighted_fills": 25999111.76,
+   "records": 1648,
+   "meps_names": [
+    "SEMAGLUTIDE"
+   ],
+   "rank": 24
+  },
+  {
+   "rxcui": "88249",
+   "name": "montelukast",
+   "weighted_fills": 25893501.99,
+   "records": 1679,
+   "meps_names": [
+    "MONTELUKAST"
+   ],
+   "rank": 25
+  },
+  {
+   "rxcui": "10737",
+   "name": "trazodone",
+   "weighted_fills": 24708571.36,
+   "records": 1671,
+   "meps_names": [
+    "TRAZODONE"
+   ],
+   "rank": 26
+  },
+  {
+   "rxcui": "36567",
+   "name": "simvastatin",
+   "weighted_fills": 24585762.47,
+   "records": 1748,
+   "meps_names": [
+    "SIMVASTATIN"
+   ],
+   "rank": 27
+  },
+  {
+   "rxcui": "77492",
+   "name": "tamsulosin",
+   "weighted_fills": 22898080.79,
+   "records": 1639,
+   "meps_names": [
+    "TAMSULOSIN"
+   ],
+   "rank": 28
+  },
+  {
+   "rxcui": "5489",
+   "name": "hydrocodone",
+   "weighted_fills": 21664623.08,
+   "records": 1650,
+   "meps_names": [
+    "ACETAMINOPHEN-HYDROCODONE",
+    "CHLORPHENIRAMINE-HYDROCODONE",
+    "HOMATROPINE-HYDROCODONE",
+    "HYDROCODONE"
+   ],
+   "rank": 29
+  },
+  {
+   "rxcui": "7804",
+   "name": "oxycodone",
+   "weighted_fills": 20775519.08,
+   "records": 1383,
+   "meps_names": [
+    "ACETAMINOPHEN-OXYCODONE",
+    "OXYCODONE"
+   ],
+   "rank": 30
+  },
+  {
+   "rxcui": "41493",
+   "name": "meloxicam",
+   "weighted_fills": 20703689.56,
+   "records": 1350,
+   "meps_names": [
+    "MELOXICAM"
+   ],
+   "rank": 31
+  },
+  {
+   "rxcui": "1364430",
+   "name": "apixaban",
+   "weighted_fills": 19829711.18,
+   "records": 1484,
+   "meps_names": [
+    "APIXABAN"
+   ],
+   "rank": 32
+  },
+  {
+   "rxcui": "4603",
+   "name": "furosemide",
+   "weighted_fills": 19138347.47,
+   "records": 1602,
+   "meps_names": [
+    "FUROSEMIDE"
+   ],
+   "rank": 33
+  },
+  {
+   "rxcui": "274783",
+   "name": "insulin glargine",
+   "weighted_fills": 18424802.29,
+   "records": 1451,
+   "meps_names": [
+    "INSULIN GLARGINE"
+   ],
+   "rank": 34
+  },
+  {
+   "rxcui": "72625",
+   "name": "duloxetine",
+   "weighted_fills": 18123728.75,
+   "records": 1340,
+   "meps_names": [
+    "DULOXETINE"
+   ],
+   "rank": 35
+  },
+  {
+   "rxcui": "5640",
+   "name": "ibuprofen",
+   "weighted_fills": 17525800.25,
+   "records": 1044,
+   "meps_names": [
+    "IBUPROFEN"
+   ],
+   "rank": 36
+  },
+  {
+   "rxcui": "4278",
+   "name": "famotidine",
+   "weighted_fills": 16904205.72,
+   "records": 1092,
+   "meps_names": [
+    "FAMOTIDINE"
+   ],
+   "rank": 37
+  },
+  {
+   "rxcui": "1545653",
+   "name": "empagliflozin",
+   "weighted_fills": 16744581.75,
+   "records": 1174,
+   "meps_names": [
+    "EMPAGLIFLOZIN"
+   ],
+   "rank": 38
+  },
+  {
+   "rxcui": "20352",
+   "name": "carvedilol",
+   "weighted_fills": 16566781.91,
+   "records": 1286,
+   "meps_names": [
+    "CARVEDILOL"
+   ],
+   "rank": 39
+  },
+  {
+   "rxcui": "10689",
+   "name": "tramadol",
+   "weighted_fills": 16010294.21,
+   "records": 1100,
+   "meps_names": [
+    "TRAMADOL"
+   ],
+   "rank": 40
+  },
+  {
+   "rxcui": "596",
+   "name": "alprazolam",
+   "weighted_fills": 15881366.93,
+   "records": 826,
+   "meps_names": [
+    "ALPRAZOLAM"
+   ],
+   "rank": 41
+  },
+  {
+   "rxcui": "8640",
+   "name": "prednisone",
+   "weighted_fills": 15794243.86,
+   "records": 1078,
+   "meps_names": [
+    "PREDNISONE"
+   ],
+   "rank": 42
+  },
+  {
+   "rxcui": "5553",
+   "name": "hydroxyzine",
+   "weighted_fills": 15272377.01,
+   "records": 936,
+   "meps_names": [
+    "HYDROXYZINE"
+   ],
+   "rank": 43
+  },
+  {
+   "rxcui": "1827",
+   "name": "buspirone",
+   "weighted_fills": 15229212.6,
+   "records": 882,
+   "meps_names": [
+    "BUSPIRONE"
+   ],
+   "rank": 44
+  },
+  {
+   "rxcui": "32968",
+   "name": "clopidogrel",
+   "weighted_fills": 15227565.32,
+   "records": 1063,
+   "meps_names": [
+    "CLOPIDOGREL"
+   ],
+   "rank": 45
+  },
+  {
+   "rxcui": "4821",
+   "name": "glipizide",
+   "weighted_fills": 15173475.92,
+   "records": 1012,
+   "meps_names": [
+    "GLIPIZIDE"
+   ],
+   "rank": 46
+  },
+  {
+   "rxcui": "2556",
+   "name": "citalopram",
+   "weighted_fills": 14769554.26,
+   "records": 938,
+   "meps_names": [
+    "CITALOPRAM"
+   ],
+   "rank": 47
+  },
+  {
+   "rxcui": "8591",
+   "name": "potassium chloride",
+   "weighted_fills": 14514606.55,
+   "records": 1114,
+   "meps_names": [
+    "POTASSIUM CHLORIDE"
+   ],
+   "rank": 48
+  },
+  {
+   "rxcui": "519",
+   "name": "allopurinol",
+   "weighted_fills": 14311839.76,
+   "records": 991,
+   "meps_names": [
+    "ALLOPURINOL"
+   ],
+   "rank": 49
+  },
+  {
+   "rxcui": "1191",
+   "name": "aspirin",
+   "weighted_fills": 14105675.67,
+   "records": 1043,
+   "meps_names": [
+    "ASPIRIN",
+    "ASPIRIN/CITRIC ACID/SODIUM BICARBONATE"
+   ],
+   "rank": 50
+  },
+  {
+   "rxcui": "21949",
+   "name": "cyclobenzaprine",
+   "weighted_fills": 13973843.57,
+   "records": 906,
+   "meps_names": [
+    "CYCLOBENZAPRINE"
+   ],
+   "rank": 51
+  },
+  {
+   "rxcui": "4018",
+   "name": "ergocalciferol",
+   "weighted_fills": 13705855.64,
+   "records": 995,
+   "meps_names": [
+    "ERGOCALCIFEROL"
+   ],
+   "rank": 52
+  },
+  {
+   "rxcui": "6901",
+   "name": "methylphenidate",
+   "weighted_fills": 13248734.64,
+   "records": 749,
+   "meps_names": [
+    "METHYLPHENIDATE"
+   ],
+   "rank": 53
+  },
+  {
+   "rxcui": "39786",
+   "name": "venlafaxine",
+   "weighted_fills": 13234839.98,
+   "records": 925,
+   "meps_names": [
+    "VENLAFAXINE"
+   ],
+   "rank": 54
+  },
+  {
+   "rxcui": "9997",
+   "name": "spironolactone",
+   "weighted_fills": 12777045.81,
+   "records": 885,
+   "meps_names": [
+    "SPIRONOLACTONE"
+   ],
+   "rank": 55
+  },
+  {
+   "rxcui": "7514",
+   "name": "norethindrone",
+   "weighted_fills": 12774833.27,
+   "records": 590,
+   "meps_names": [
+    "ETHINYL ESTRADIOL-NORETHINDRONE",
+    "NORETHINDRONE"
+   ],
+   "rank": 56
+  },
+  {
+   "rxcui": "19831",
+   "name": "budesonide",
+   "weighted_fills": 12712579.91,
+   "records": 862,
+   "meps_names": [
+    "BUDESONIDE",
+    "BUDESONIDE NASAL",
+    "BUDESONIDE-FORMOTEROL"
+   ],
+   "rank": 57
+  },
+  {
+   "rxcui": "26225",
+   "name": "ondansetron",
+   "weighted_fills": 12503157.77,
+   "records": 709,
+   "meps_names": [
+    "ONDANSETRON"
+   ],
+   "rank": 58
+  },
+  {
+   "rxcui": "39993",
+   "name": "zolpidem",
+   "weighted_fills": 11482920.75,
+   "records": 797,
+   "meps_names": [
+    "ZOLPIDEM"
+   ],
+   "rank": 59
+  },
+  {
+   "rxcui": "20610",
+   "name": "cetirizine",
+   "weighted_fills": 11399497.95,
+   "records": 893,
+   "meps_names": [
+    "CETIRIZINE"
+   ],
+   "rank": 60
+  },
+  {
+   "rxcui": "4083",
+   "name": "estradiol",
+   "weighted_fills": 11289112.88,
+   "records": 704,
+   "meps_names": [
+    "ESTRADIOL",
+    "ESTRADIOL TOPICAL"
+   ],
+   "rank": 61
+  },
+  {
+   "rxcui": "42463",
+   "name": "pravastatin",
+   "weighted_fills": 11060711.15,
+   "records": 877,
+   "meps_names": [
+    "PRAVASTATIN"
+   ],
+   "rank": 62
+  },
+  {
+   "rxcui": "28439",
+   "name": "lamotrigine",
+   "weighted_fills": 10895178.51,
+   "records": 649,
+   "meps_names": [
+    "LAMOTRIGINE"
+   ],
+   "rank": 63
+  },
+  {
+   "rxcui": "51272",
+   "name": "quetiapine",
+   "weighted_fills": 10655017.93,
+   "records": 702,
+   "meps_names": [
+    "QUETIAPINE"
+   ],
+   "rank": 64
+  },
+  {
+   "rxcui": "36117",
+   "name": "salmeterol",
+   "weighted_fills": 10648080.15,
+   "records": 752,
+   "meps_names": [
+    "FLUTICASONE-SALMETEROL"
+   ],
+   "rank": 65
+  },
+  {
+   "rxcui": "2598",
+   "name": "clonazepam",
+   "weighted_fills": 10614830.19,
+   "records": 723,
+   "meps_names": [
+    "CLONAZEPAM"
+   ],
+   "rank": 66
+  },
+  {
+   "rxcui": "69749",
+   "name": "valsartan",
+   "weighted_fills": 10425802.85,
+   "records": 702,
+   "meps_names": [
+    "SACUBITRIL-VALSARTAN",
+    "VALSARTAN"
+   ],
+   "rank": 67
+  },
+  {
+   "rxcui": "1551291",
+   "name": "dulaglutide",
+   "weighted_fills": 10358270.35,
+   "records": 788,
+   "meps_names": [
+    "DULAGLUTIDE"
+   ],
+   "rank": 68
+  },
+  {
+   "rxcui": "18631",
+   "name": "azithromycin",
+   "weighted_fills": 10337595.64,
+   "records": 585,
+   "meps_names": [
+    "AZITHROMYCIN"
+   ],
+   "rank": 69
+  },
+  {
+   "rxcui": "48203",
+   "name": "clavulanate",
+   "weighted_fills": 9831525.51,
+   "records": 554,
+   "meps_names": [
+    "AMOXICILLIN-CLAVULANATE"
+   ],
+   "rank": 70
+  },
+  {
+   "rxcui": "43611",
+   "name": "latanoprost",
+   "weighted_fills": 9792338.69,
+   "records": 724,
+   "meps_names": [
+    "LATANOPROST OPHTHALMIC"
+   ],
+   "rank": 71
+  },
+  {
+   "rxcui": "8787",
+   "name": "propranolol",
+   "weighted_fills": 9699272.85,
+   "records": 649,
+   "meps_names": [
+    "PROPRANOLOL"
+   ],
+   "rank": 72
+  },
+  {
+   "rxcui": "341248",
+   "name": "ezetimibe",
+   "weighted_fills": 9686244.22,
+   "records": 622,
+   "meps_names": [
+    "EZETIMIBE"
+   ],
+   "rank": 73
+  },
+  {
+   "rxcui": "38404",
+   "name": "topiramate",
+   "weighted_fills": 9619219.73,
+   "records": 516,
+   "meps_names": [
+    "TOPIRAMATE"
+   ],
+   "rank": 74
+  },
+  {
+   "rxcui": "32937",
+   "name": "paroxetine",
+   "weighted_fills": 9577610.57,
+   "records": 575,
+   "meps_names": [
+    "PAROXETINE"
+   ],
+   "rank": 75
+  },
+  {
+   "rxcui": "1424884",
+   "name": "vilanterol",
+   "weighted_fills": 9565490.62,
+   "records": 689,
+   "meps_names": [
+    "FLUTICASONE-VILANTEROL",
+    "FLUTICASONE/UMECLIDINIUM/VILANTEROL"
+   ],
+   "rank": 76
+  },
+  {
+   "rxcui": "3355",
+   "name": "diclofenac",
+   "weighted_fills": 9486109.12,
+   "records": 696,
+   "meps_names": [
+    "DICLOFENAC",
+    "DICLOFENAC TOPICAL",
+    "DICLOFENAC-MISOPROSTOL"
+   ],
+   "rank": 77
+  },
+  {
+   "rxcui": "2418",
+   "name": "cholecalciferol",
+   "weighted_fills": 9456246.68,
+   "records": 720,
+   "meps_names": [
+    "CHOLECALCIFEROL"
+   ],
+   "rank": 78
+  },
+  {
+   "rxcui": "25255",
+   "name": "formoterol",
+   "weighted_fills": 9346242.06,
+   "records": 667,
+   "meps_names": [
+    "BUDESONIDE-FORMOTEROL"
+   ],
+   "rank": 79
+  },
+  {
+   "rxcui": "1202",
+   "name": "atenolol",
+   "weighted_fills": 9235305.6,
+   "records": 677,
+   "meps_names": [
+    "ATENOLOL"
+   ],
+   "rank": 80
+  },
+  {
+   "rxcui": "700810",
+   "name": "lisdexamfetamine",
+   "weighted_fills": 9134059.0,
+   "records": 518,
+   "meps_names": [
+    "LISDEXAMFETAMINE"
+   ],
+   "rank": 81
+  },
+  {
+   "rxcui": "3640",
+   "name": "doxycycline",
+   "weighted_fills": 8823028.04,
+   "records": 585,
+   "meps_names": [
+    "DOXYCYCLINE"
+   ],
+   "rank": 82
+  },
+  {
+   "rxcui": "187832",
+   "name": "pregabalin",
+   "weighted_fills": 8644140.67,
+   "records": 620,
+   "meps_names": [
+    "PREGABALIN"
+   ],
+   "rank": 83
+  },
+  {
+   "rxcui": "25789",
+   "name": "glimepiride",
+   "weighted_fills": 8459350.66,
+   "records": 486,
+   "meps_names": [
+    "GLIMEPIRIDE"
+   ],
+   "rank": 84
+  },
+  {
+   "rxcui": "57258",
+   "name": "tizanidine",
+   "weighted_fills": 8292865.46,
+   "records": 624,
+   "meps_names": [
+    "TIZANIDINE"
+   ],
+   "rank": 85
+  },
+  {
+   "rxcui": "2599",
+   "name": "clonidine",
+   "weighted_fills": 8128031.8,
+   "records": 575,
+   "meps_names": [
+    "CLONIDINE"
+   ],
+   "rank": 86
+  },
+  {
+   "rxcui": "8703",
+   "name": "fenofibrate",
+   "weighted_fills": 8093230.71,
+   "records": 552,
+   "meps_names": [
+    "FENOFIBRATE"
+   ],
+   "rank": 87
+  },
+  {
+   "rxcui": "86009",
+   "name": "insulin lispro",
+   "weighted_fills": 8053451.57,
+   "records": 519,
+   "meps_names": [
+    "INSULIN LISPRO"
+   ],
+   "rank": 88
+  },
+  {
+   "rxcui": "2231",
+   "name": "cephalexin",
+   "weighted_fills": 7869737.89,
+   "records": 524,
+   "meps_names": [
+    "CEPHALEXIN"
+   ],
+   "rank": 89
+  },
+  {
+   "rxcui": "1292",
+   "name": "baclofen",
+   "weighted_fills": 7753150.88,
+   "records": 505,
+   "meps_names": [
+    "BACLOFEN"
+   ],
+   "rank": 90
+  },
+  {
+   "rxcui": "1114195",
+   "name": "rivaroxaban",
+   "weighted_fills": 7743941.17,
+   "records": 592,
+   "meps_names": [
+    "RIVAROXABAN"
+   ],
+   "rank": 91
+  },
+  {
+   "rxcui": "24947",
+   "name": "ferrous sulfate",
+   "weighted_fills": 7699088.51,
+   "records": 556,
+   "meps_names": [
+    "FERROUS SULFATE"
+   ],
+   "rank": 92
+  },
+  {
+   "rxcui": "704",
+   "name": "amitriptyline",
+   "weighted_fills": 7568933.39,
+   "records": 571,
+   "meps_names": [
+    "AMITRIPTYLINE"
+   ],
+   "rank": 93
+  },
+  {
+   "rxcui": "25025",
+   "name": "finasteride",
+   "weighted_fills": 7546064.02,
+   "records": 596,
+   "meps_names": [
+    "FINASTERIDE"
+   ],
+   "rank": 94
+  },
+  {
+   "rxcui": "1488564",
+   "name": "dapagliflozin",
+   "weighted_fills": 7444831.6,
+   "records": 480,
+   "meps_names": [
+    "DAPAGLIFLOZIN"
+   ],
+   "rank": 95
+  },
+  {
+   "rxcui": "4511",
+   "name": "folic acid",
+   "weighted_fills": 7289613.31,
+   "records": 581,
+   "meps_names": [
+    "FOLIC ACID"
+   ],
+   "rank": 96
+  },
+  {
+   "rxcui": "28889",
+   "name": "loratadine",
+   "weighted_fills": 7241666.97,
+   "records": 506,
+   "meps_names": [
+    "LORATADINE",
+    "LORATADINE-PSEUDOEPHEDRINE"
+   ],
+   "rank": 97
+  },
+  {
+   "rxcui": "89013",
+   "name": "aripiprazole",
+   "weighted_fills": 7197548.11,
+   "records": 484,
+   "meps_names": [
+    "ARIPIPRAZOLE"
+   ],
+   "rank": 98
+  },
+  {
+   "rxcui": "321064",
+   "name": "olmesartan",
+   "weighted_fills": 7175746.43,
+   "records": 416,
+   "meps_names": [
+    "OLMESARTAN"
+   ],
+   "rank": 99
+  },
+  {
+   "rxcui": "31994",
+   "name": "norgestimate",
+   "weighted_fills": 7175433.42,
+   "records": 362,
+   "meps_names": [
+    "ETHINYL ESTRADIOL-NORGESTIMATE"
+   ],
+   "rank": 100
+  },
+  {
+   "rxcui": "73645",
+   "name": "valacyclovir",
+   "weighted_fills": 7121821.04,
+   "records": 448,
+   "meps_names": [
+    "VALACYCLOVIR"
+   ],
+   "rank": 101
+  },
+  {
+   "rxcui": "15996",
+   "name": "mirtazapine",
+   "weighted_fills": 6977141.28,
+   "records": 457,
+   "meps_names": [
+    "MIRTAZAPINE"
+   ],
+   "rank": 102
+  },
+  {
+   "rxcui": "6470",
+   "name": "lorazepam",
+   "weighted_fills": 6963899.87,
+   "records": 524,
+   "meps_names": [
+    "LORAZEPAM"
+   ],
+   "rank": 103
+  },
+  {
+   "rxcui": "114477",
+   "name": "levetiracetam",
+   "weighted_fills": 6904402.31,
+   "records": 431,
+   "meps_names": [
+    "LEVETIRACETAM"
+   ],
+   "rank": 104
+  },
+  {
+   "rxcui": "51428",
+   "name": "insulin aspart, human",
+   "weighted_fills": 6835070.22,
+   "records": 525,
+   "meps_names": [
+    "INSULIN ASPART"
+   ],
+   "rank": 105
+  },
+  {
+   "rxcui": "7258",
+   "name": "naproxen",
+   "weighted_fills": 6808486.87,
+   "records": 428,
+   "meps_names": [
+    "NAPROXEN"
+   ],
+   "rank": 106
+  },
+  {
+   "rxcui": "11248",
+   "name": "vitamin b12",
+   "weighted_fills": 6738205.76,
+   "records": 479,
+   "meps_names": [
+    "CYANOCOBALAMIN"
+   ],
+   "rank": 107
+  },
+  {
+   "rxcui": "3443",
+   "name": "diltiazem",
+   "weighted_fills": 6562727.38,
+   "records": 462,
+   "meps_names": [
+    "DILTIAZEM"
+   ],
+   "rank": 108
+  },
+  {
+   "rxcui": "37418",
+   "name": "sumatriptan",
+   "weighted_fills": 6484249.78,
+   "records": 380,
+   "meps_names": [
+    "SUMATRIPTAN"
+   ],
+   "rank": 109
+  },
+  {
+   "rxcui": "10759",
+   "name": "triamcinolone",
+   "weighted_fills": 6476980.12,
+   "records": 412,
+   "meps_names": [
+    "TRIAMCINOLONE NASAL",
+    "TRIAMCINOLONE TOPICAL"
+   ],
+   "rank": 110
+  },
+  {
+   "rxcui": "5470",
+   "name": "hydralazine",
+   "weighted_fills": 6327003.5,
+   "records": 453,
+   "meps_names": [
+    "HYDRALAZINE"
+   ],
+   "rank": 111
+  },
+  {
+   "rxcui": "2601723",
+   "name": "tirzepatide",
+   "weighted_fills": 6310173.57,
+   "records": 349,
+   "meps_names": [
+    "TIRZEPATIDE"
+   ],
+   "rank": 112
+  },
+  {
+   "rxcui": "140587",
+   "name": "celecoxib",
+   "weighted_fills": 6190143.65,
+   "records": 425,
+   "meps_names": [
+    "CELECOXIB"
+   ],
+   "rank": 113
+  },
+  {
+   "rxcui": "46041",
+   "name": "alendronate",
+   "weighted_fills": 5876378.1,
+   "records": 450,
+   "meps_names": [
+    "ALENDRONATE"
+   ],
+   "rank": 114
+  },
+  {
+   "rxcui": "10829",
+   "name": "trimethoprim",
+   "weighted_fills": 5876017.75,
+   "records": 346,
+   "meps_names": [
+    "POLYMYXIN B-TRIMETHOPRIM OPHTHALMIC",
+    "SULFAMETHOXAZOLE-TRIMETHOPRIM"
+   ],
+   "rank": 115
+  },
+  {
+   "rxcui": "32675",
+   "name": "oxybutynin",
+   "weighted_fills": 5874390.76,
+   "records": 415,
+   "meps_names": [
+    "OXYBUTYNIN"
+   ],
+   "rank": 116
+  },
+  {
+   "rxcui": "10763",
+   "name": "triamterene",
+   "weighted_fills": 5806865.36,
+   "records": 434,
+   "meps_names": [
+    "HYDROCHLOROTHIAZIDE-TRIAMTERENE"
+   ],
+   "rank": 117
+  },
+  {
+   "rxcui": "11289",
+   "name": "warfarin",
+   "weighted_fills": 5793664.05,
+   "records": 455,
+   "meps_names": [
+    "WARFARIN"
+   ],
+   "rank": 118
+  },
+  {
+   "rxcui": "18867",
+   "name": "benazepril",
+   "weighted_fills": 5646480.04,
+   "records": 431,
+   "meps_names": [
+    "AMLODIPINE-BENAZEPRIL",
+    "BENAZEPRIL"
+   ],
+   "rank": 119
+  },
+  {
+   "rxcui": "8727",
+   "name": "progesterone",
+   "weighted_fills": 5570117.1,
+   "records": 320,
+   "meps_names": [
+    "PROGESTERONE"
+   ],
+   "rank": 120
+  },
+  {
+   "rxcui": "1487514",
+   "name": "umeclidinium",
+   "weighted_fills": 5533174.85,
+   "records": 419,
+   "meps_names": [
+    "FLUTICASONE/UMECLIDINIUM/VILANTEROL"
+   ],
+   "rank": 121
+  },
+  {
+   "rxcui": "10379",
+   "name": "testosterone",
+   "weighted_fills": 5372764.83,
+   "records": 325,
+   "meps_names": [
+    "TESTOSTERONE"
+   ],
+   "rank": 122
+  },
+  {
+   "rxcui": "7417",
+   "name": "nifedipine",
+   "weighted_fills": 5318746.85,
+   "records": 334,
+   "meps_names": [
+    "NIFEDIPINE"
+   ],
+   "rank": 123
+  },
+  {
+   "rxcui": "6845",
+   "name": "methocarbamol",
+   "weighted_fills": 5288774.1,
+   "records": 342,
+   "meps_names": [
+    "METHOCARBAMOL"
+   ],
+   "rank": 124
+  },
+  {
+   "rxcui": "18993",
+   "name": "benzonatate",
+   "weighted_fills": 5225511.0,
+   "records": 336,
+   "meps_names": [
+    "BENZONATATE"
+   ],
+   "rank": 125
+  },
+  {
+   "rxcui": "593411",
+   "name": "sitagliptin",
+   "weighted_fills": 5171309.99,
+   "records": 397,
+   "meps_names": [
+    "SITAGLIPTIN"
+   ],
+   "rank": 126
+  },
+  {
+   "rxcui": "2409",
+   "name": "chlorthalidone",
+   "weighted_fills": 5041667.5,
+   "records": 347,
+   "meps_names": [
+    "CHLORTHALIDONE"
+   ],
+   "rank": 127
+  },
+  {
+   "rxcui": "6057",
+   "name": "isosorbide mononitrate",
+   "weighted_fills": 5038468.84,
+   "records": 339,
+   "meps_names": [
+    "ISOSORBIDE MONONITRATE"
+   ],
+   "rank": 128
+  },
+  {
+   "rxcui": "135447",
+   "name": "donepezil",
+   "weighted_fills": 4919269.5,
+   "records": 388,
+   "meps_names": [
+    "DONEPEZIL"
+   ],
+   "rank": 129
+  },
+  {
+   "rxcui": "352372",
+   "name": "dexmethylphenidate",
+   "weighted_fills": 4826840.69,
+   "records": 252,
+   "meps_names": [
+    "DEXMETHYLPHENIDATE"
+   ],
+   "rank": 130
+  },
+  {
+   "rxcui": "10180",
+   "name": "sulfamethoxazole",
+   "weighted_fills": 4675187.27,
+   "records": 285,
+   "meps_names": [
+    "SULFAMETHOXAZOLE-TRIMETHOPRIM"
+   ],
+   "rank": 131
+  },
+  {
+   "rxcui": "2590",
+   "name": "clobetasol",
+   "weighted_fills": 4643351.91,
+   "records": 299,
+   "meps_names": [
+    "CLOBETASOL TOPICAL"
+   ],
+   "rank": 132
+  },
+  {
+   "rxcui": "6851",
+   "name": "methotrexate",
+   "weighted_fills": 4611809.63,
+   "records": 325,
+   "meps_names": [
+    "METHOTREXATE"
+   ],
+   "rank": 133
+  },
+  {
+   "rxcui": "10600",
+   "name": "timolol",
+   "weighted_fills": 4567505.24,
+   "records": 306,
+   "meps_names": [
+    "DORZOLAMIDE-TIMOLOL OPHTHALMIC",
+    "TIMOLOL OPHTHALMIC"
+   ],
+   "rank": 134
+  },
+  {
+   "rxcui": "5521",
+   "name": "hydroxychloroquine",
+   "weighted_fills": 4487557.29,
+   "records": 314,
+   "meps_names": [
+    "HYDROXYCHLOROQUINE"
+   ],
+   "rank": 135
+  },
+  {
+   "rxcui": "6472",
+   "name": "lovastatin",
+   "weighted_fills": 4392660.31,
+   "records": 321,
+   "meps_names": [
+    "LOVASTATIN"
+   ],
+   "rank": 136
+  },
+  {
+   "rxcui": "33738",
+   "name": "pioglitazone",
+   "weighted_fills": 4381830.55,
+   "records": 297,
+   "meps_names": [
+    "PIOGLITAZONE"
+   ],
+   "rank": 137
+  },
+  {
+   "rxcui": "2551",
+   "name": "ciprofloxacin",
+   "weighted_fills": 4237109.76,
+   "records": 281,
+   "meps_names": [
+    "CIPROFLOXACIN",
+    "CIPROFLOXACIN OPHTHALMIC",
+    "CIPROFLOXACIN-DEXAMETHASONE OTIC"
+   ],
+   "rank": 138
+  },
+  {
+   "rxcui": "83818",
+   "name": "irbesartan",
+   "weighted_fills": 4225718.72,
+   "records": 287,
+   "meps_names": [
+    "IRBESARTAN"
+   ],
+   "rank": 139
+  },
+  {
+   "rxcui": "6902",
+   "name": "methylprednisolone",
+   "weighted_fills": 4190064.35,
+   "records": 287,
+   "meps_names": [
+    "METHYLPREDNISOLONE"
+   ],
+   "rank": 140
+  },
+  {
+   "rxcui": "60207",
+   "name": "dorzolamide",
+   "weighted_fills": 4190034.35,
+   "records": 329,
+   "meps_names": [
+    "DORZOLAMIDE OPHTHALMIC",
+    "DORZOLAMIDE-TIMOLOL OPHTHALMIC"
+   ],
+   "rank": 141
+  },
+  {
+   "rxcui": "2582",
+   "name": "clindamycin",
+   "weighted_fills": 4147451.32,
+   "records": 238,
+   "meps_names": [
+    "BENZOYL PEROXIDE-CLINDAMYCIN TOPICAL",
+    "CLINDAMYCIN",
+    "CLINDAMYCIN TOPICAL",
+    "CLINDAMYCIN-TRETINOIN TOPICAL"
+   ],
+   "rank": 142
+  },
+  {
+   "rxcui": "18603",
+   "name": "azelastine",
+   "weighted_fills": 4097451.43,
+   "records": 307,
+   "meps_names": [
+    "AZELASTINE NASAL",
+    "AZELASTINE OPHTHALMIC",
+    "AZELASTINE-FLUTICASONE NASAL"
+   ],
+   "rank": 143
+  },
+  {
+   "rxcui": "6676",
+   "name": "meclizine",
+   "weighted_fills": 4086408.87,
+   "records": 278,
+   "meps_names": [
+    "MECLIZINE"
+   ],
+   "rank": 144
+  },
+  {
+   "rxcui": "6373",
+   "name": "levonorgestrel",
+   "weighted_fills": 4052882.77,
+   "records": 167,
+   "meps_names": [
+    "ETHINYL ESTRADIOL-LEVONORGESTREL"
+   ],
+   "rank": 145
+  },
+  {
+   "rxcui": "6135",
+   "name": "ketoconazole",
+   "weighted_fills": 3997796.94,
+   "records": 235,
+   "meps_names": [
+    "KETOCONAZOLE TOPICAL"
+   ],
+   "rank": 146
+  },
+  {
+   "rxcui": "7454",
+   "name": "nitrofurantoin",
+   "weighted_fills": 3917548.76,
+   "records": 259,
+   "meps_names": [
+    "NITROFURANTOIN"
+   ],
+   "rank": 147
+  },
+  {
+   "rxcui": "327361",
+   "name": "adalimumab",
+   "weighted_fills": 3900241.87,
+   "records": 244,
+   "meps_names": [
+    "ADALIMUMAB"
+   ],
+   "rank": 148
+  },
+  {
+   "rxcui": "6719",
+   "name": "memantine",
+   "weighted_fills": 3853517.83,
+   "records": 264,
+   "meps_names": [
+    "MEMANTINE"
+   ],
+   "rank": 149
+  },
+  {
+   "rxcui": "8638",
+   "name": "prednisolone",
+   "weighted_fills": 3839256.51,
+   "records": 256,
+   "meps_names": [
+    "PREDNISOLONE",
+    "PREDNISOLONE OPHTHALMIC"
+   ],
+   "rank": 150
+  },
+  {
+   "rxcui": "283742",
+   "name": "esomeprazole",
+   "weighted_fills": 3828168.89,
+   "records": 250,
+   "meps_names": [
+    "ESOMEPRAZOLE"
+   ],
+   "rank": 151
+  },
+  {
+   "rxcui": "82003",
+   "name": "docusate",
+   "weighted_fills": 3816432.72,
+   "records": 248,
+   "meps_names": [
+    "DOCUSATE"
+   ],
+   "rank": 152
+  },
+  {
+   "rxcui": "281",
+   "name": "acyclovir",
+   "weighted_fills": 3766454.87,
+   "records": 249,
+   "meps_names": [
+    "ACYCLOVIR"
+   ],
+   "rank": 153
+  },
+  {
+   "rxcui": "136411",
+   "name": "sildenafil",
+   "weighted_fills": 3760682.35,
+   "records": 215,
+   "meps_names": [
+    "SILDENAFIL"
+   ],
+   "rank": 154
+  },
+  {
+   "rxcui": "7213",
+   "name": "ipratropium",
+   "weighted_fills": 3671845.98,
+   "records": 297,
+   "meps_names": [
+    "ALBUTEROL-IPRATROPIUM",
+    "IPRATROPIUM NASAL"
+   ],
+   "rank": 155
+  },
+  {
+   "rxcui": "1670007",
+   "name": "insulin degludec",
+   "weighted_fills": 3665914.14,
+   "records": 254,
+   "meps_names": [
+    "INSULIN DEGLUDEC"
+   ],
+   "rank": 156
+  },
+  {
+   "rxcui": "139825",
+   "name": "insulin detemir",
+   "weighted_fills": 3584061.46,
+   "records": 303,
+   "meps_names": [
+    "INSULIN DETEMIR"
+   ],
+   "rank": 157
+  },
+  {
+   "rxcui": "11636",
+   "name": "drospirenone",
+   "weighted_fills": 3566507.97,
+   "records": 132,
+   "meps_names": [
+    "DROSPIRENONE-ETHINYL ESTRADIOL"
+   ],
+   "rank": 158
+  },
+  {
+   "rxcui": "2670",
+   "name": "codeine",
+   "weighted_fills": 3503753.2,
+   "records": 247,
+   "meps_names": [
+    "ACETAMINOPHEN-CODEINE",
+    "CODEINE",
+    "CODEINE-GUAIFENESIN",
+    "CODEINE-PROMETHAZINE"
+   ],
+   "rank": 159
+  },
+  {
+   "rxcui": "7052",
+   "name": "morphine",
+   "weighted_fills": 3500073.72,
+   "records": 261,
+   "meps_names": [
+    "MORPHINE"
+   ],
+   "rank": 160
+  },
+  {
+   "rxcui": "356887",
+   "name": "levocetirizine",
+   "weighted_fills": 3461897.95,
+   "records": 238,
+   "meps_names": [
+    "LEVOCETIRIZINE"
+   ],
+   "rank": 161
+  },
+  {
+   "rxcui": "2587892",
+   "name": "nirmatrelvir",
+   "weighted_fills": 3453516.29,
+   "records": 221,
+   "meps_names": [
+    "NIRMATRELVIR-RITONAVIR"
+   ],
+   "rank": 162
+  },
+  {
+   "rxcui": "85762",
+   "name": "ritonavir",
+   "weighted_fills": 3453516.29,
+   "records": 221,
+   "meps_names": [
+    "NIRMATRELVIR-RITONAVIR"
+   ],
+   "rank": 163
+  },
+  {
+   "rxcui": "40254",
+   "name": "divalproex sodium",
+   "weighted_fills": 3442917.95,
+   "records": 218,
+   "meps_names": [
+    "DIVALPROEX SODIUM"
+   ],
+   "rank": 164
+  },
+  {
+   "rxcui": "38400",
+   "name": "atomoxetine",
+   "weighted_fills": 3431315.55,
+   "records": 154,
+   "meps_names": [
+    "ATOMOXETINE"
+   ],
+   "rank": 165
+  },
+  {
+   "rxcui": "69120",
+   "name": "tiotropium",
+   "weighted_fills": 3319558.74,
+   "records": 280,
+   "meps_names": [
+    "TIOTROPIUM"
+   ],
+   "rank": 166
+  },
+  {
+   "rxcui": "6711",
+   "name": "melatonin",
+   "weighted_fills": 3256782.08,
+   "records": 192,
+   "meps_names": [
+    "MELATONIN"
+   ],
+   "rank": 167
+  },
+  {
+   "rxcui": "25037",
+   "name": "cefdinir",
+   "weighted_fills": 3185043.32,
+   "records": 183,
+   "meps_names": [
+    "CEFDINIR"
+   ],
+   "rank": 168
+  },
+  {
+   "rxcui": "3638",
+   "name": "doxepin",
+   "weighted_fills": 3122267.75,
+   "records": 212,
+   "meps_names": [
+    "DOXEPIN"
+   ],
+   "rank": 169
+  },
+  {
+   "rxcui": "61381",
+   "name": "olanzapine",
+   "weighted_fills": 3091702.25,
+   "records": 183,
+   "meps_names": [
+    "OLANZAPINE"
+   ],
+   "rank": 170
+  },
+  {
+   "rxcui": "3264",
+   "name": "dexamethasone",
+   "weighted_fills": 3024147.84,
+   "records": 199,
+   "meps_names": [
+    "CIPROFLOXACIN-DEXAMETHASONE OTIC",
+    "DEXAMETHASONE",
+    "DEXAMETHASONE/NEOMYCIN/POLYMYXIN B OPHTHALMIC"
+   ],
+   "rank": 171
+  },
+  {
+   "rxcui": "8152",
+   "name": "phentermine",
+   "weighted_fills": 3003107.11,
+   "records": 172,
+   "meps_names": [
+    "PHENTERMINE"
+   ],
+   "rank": 172
+  },
+  {
+   "rxcui": "7623",
+   "name": "ofloxacin",
+   "weighted_fills": 2987657.81,
+   "records": 171,
+   "meps_names": [
+    "OFLOXACIN OPHTHALMIC",
+    "OFLOXACIN OTIC"
+   ],
+   "rank": 173
+  },
+  {
+   "rxcui": "14584",
+   "name": "etonogestrel",
+   "weighted_fills": 2987624.22,
+   "records": 139,
+   "meps_names": [
+    "ETHINYL ESTRADIOL-ETONOGESTREL"
+   ],
+   "rank": 174
+  },
+  {
+   "rxcui": "42372",
+   "name": "mupirocin",
+   "weighted_fills": 2982603.65,
+   "records": 180,
+   "meps_names": [
+    "MUPIROCIN TOPICAL"
+   ],
+   "rank": 175
+  },
+  {
+   "rxcui": "8745",
+   "name": "promethazine",
+   "weighted_fills": 2945877.45,
+   "records": 217,
+   "meps_names": [
+    "CODEINE-PROMETHAZINE",
+    "DEXTROMETHORPHAN-PROMETHAZINE",
+    "PROMETHAZINE"
+   ],
+   "rank": 176
+  },
+  {
+   "rxcui": "4450",
+   "name": "fluconazole",
+   "weighted_fills": 2871500.11,
+   "records": 193,
+   "meps_names": [
+    "FLUCONAZOLE"
+   ],
+   "rank": 177
+  },
+  {
+   "rxcui": "35636",
+   "name": "risperidone",
+   "weighted_fills": 2865210.12,
+   "records": 165,
+   "meps_names": [
+    "RISPERIDONE"
+   ],
+   "rank": 178
+  },
+  {
+   "rxcui": "11170",
+   "name": "verapamil",
+   "weighted_fills": 2819767.2,
+   "records": 203,
+   "meps_names": [
+    "VERAPAMIL"
+   ],
+   "rank": 179
+  },
+  {
+   "rxcui": "1307404",
+   "name": "linaclotide",
+   "weighted_fills": 2817174.06,
+   "records": 209,
+   "meps_names": [
+    "LINACLOTIDE"
+   ],
+   "rank": 180
+  },
+  {
+   "rxcui": "3008",
+   "name": "cyclosporine",
+   "weighted_fills": 2796137.82,
+   "records": 211,
+   "meps_names": [
+    "CYCLOSPORINE OPHTHALMIC"
+   ],
+   "rank": 181
+  },
+  {
+   "rxcui": "49276",
+   "name": "doxazosin",
+   "weighted_fills": 2735065.77,
+   "records": 202,
+   "meps_names": [
+    "DOXAZOSIN"
+   ],
+   "rank": 182
+  },
+  {
+   "rxcui": "5492",
+   "name": "hydrocortisone",
+   "weighted_fills": 2711652.78,
+   "records": 198,
+   "meps_names": [
+    "HYDROCORTISONE TOPICAL"
+   ],
+   "rank": 183
+  },
+  {
+   "rxcui": "3322",
+   "name": "diazepam",
+   "weighted_fills": 2711267.9,
+   "records": 197,
+   "meps_names": [
+    "DIAZEPAM"
+   ],
+   "rank": 184
+  },
+  {
+   "rxcui": "73494",
+   "name": "telmisartan",
+   "weighted_fills": 2693425.68,
+   "records": 179,
+   "meps_names": [
+    "TELMISARTAN"
+   ],
+   "rank": 185
+  },
+  {
+   "rxcui": "2002",
+   "name": "carbamazepine",
+   "weighted_fills": 2687079.01,
+   "records": 170,
+   "meps_names": [
+    "CARBAMAZEPINE"
+   ],
+   "rank": 186
+  },
+  {
+   "rxcui": "6448",
+   "name": "lithium",
+   "weighted_fills": 2680151.83,
+   "records": 165,
+   "meps_names": [
+    "LITHIUM"
+   ],
+   "rank": 187
+  },
+  {
+   "rxcui": "1665684",
+   "name": "evolocumab",
+   "weighted_fills": 2633257.2,
+   "records": 154,
+   "meps_names": [
+    "EVOLOCUMAB"
+   ],
+   "rank": 188
+  },
+  {
+   "rxcui": "3361",
+   "name": "dicyclomine",
+   "weighted_fills": 2629915.5,
+   "records": 173,
+   "meps_names": [
+    "DICYCLOMINE"
+   ],
+   "rank": 189
+  },
+  {
+   "rxcui": "734064",
+   "name": "desvenlafaxine",
+   "weighted_fills": 2585138.91,
+   "records": 139,
+   "meps_names": [
+    "DESVENLAFAXINE"
+   ],
+   "rank": 190
+  },
+  {
+   "rxcui": "31555",
+   "name": "nebivolol",
+   "weighted_fills": 2568389.72,
+   "records": 135,
+   "meps_names": [
+    "NEBIVOLOL"
+   ],
+   "rank": 191
+  },
+  {
+   "rxcui": "10753",
+   "name": "tretinoin",
+   "weighted_fills": 2564075.25,
+   "records": 140,
+   "meps_names": [
+    "CLINDAMYCIN-TRETINOIN TOPICAL",
+    "NIACINAMIDE-TRETINOIN TOPICAL",
+    "TRETINOIN TOPICAL"
+   ],
+   "rank": 192
+  },
+  {
+   "rxcui": "38413",
+   "name": "torsemide",
+   "weighted_fills": 2545175.17,
+   "records": 186,
+   "meps_names": [
+    "TORSEMIDE"
+   ],
+   "rank": 193
+  },
+  {
+   "rxcui": "84857",
+   "name": "anastrozole",
+   "weighted_fills": 2536493.52,
+   "records": 210,
+   "meps_names": [
+    "ANASTROZOLE"
+   ],
+   "rank": 194
+  },
+  {
+   "rxcui": "2623",
+   "name": "clotrimazole",
+   "weighted_fills": 2529742.38,
+   "records": 166,
+   "meps_names": [
+    "BETAMETHASONE-CLOTRIMAZOLE TOPICAL",
+    "CLOTRIMAZOLE TOPICAL"
+   ],
+   "rank": 195
+  },
+  {
+   "rxcui": "3827",
+   "name": "enalapril",
+   "weighted_fills": 2507125.42,
+   "records": 181,
+   "meps_names": [
+    "ENALAPRIL"
+   ],
+   "rank": 196
+  },
+  {
+   "rxcui": "221147",
+   "name": "polyethylene glycol 3350",
+   "weighted_fills": 2491296.43,
+   "records": 177,
+   "meps_names": [
+    "POLYETHYLENE GLYCOL 3350"
+   ],
+   "rank": 197
+  },
+  {
+   "rxcui": "6582",
+   "name": "magnesium oxide",
+   "weighted_fills": 2448927.63,
+   "records": 155,
+   "meps_names": [
+    "MAGNESIUM OXIDE"
+   ],
+   "rank": 198
+  },
+  {
+   "rxcui": "358263",
+   "name": "tadalafil",
+   "weighted_fills": 2443768.79,
+   "records": 191,
+   "meps_names": [
+    "TADALAFIL"
+   ],
+   "rank": 199
+  },
+  {
+   "rxcui": "1656328",
+   "name": "sacubitril",
+   "weighted_fills": 2442361.75,
+   "records": 186,
+   "meps_names": [
+    "SACUBITRIL-VALSARTAN"
+   ],
+   "rank": 200
+  },
+  {
+   "rxcui": "746741",
+   "name": "pramipexole",
+   "weighted_fills": 2398374.96,
+   "records": 177,
+   "meps_names": [
+    "PRAMIPEXOLE"
+   ],
+   "rank": 201
+  },
+  {
+   "rxcui": "52582",
+   "name": "mesalamine",
+   "weighted_fills": 2365207.32,
+   "records": 137,
+   "meps_names": [
+    "MESALAMINE"
+   ],
+   "rank": 202
+  },
+  {
+   "rxcui": "6922",
+   "name": "metronidazole",
+   "weighted_fills": 2318178.71,
+   "records": 158,
+   "meps_names": [
+    "METRONIDAZOLE",
+    "METRONIDAZOLE TOPICAL"
+   ],
+   "rank": 203
+  },
+  {
+   "rxcui": "7531",
+   "name": "nortriptyline",
+   "weighted_fills": 2314282.45,
+   "records": 158,
+   "meps_names": [
+    "NORTRIPTYLINE"
+   ],
+   "rank": 204
+  },
+  {
+   "rxcui": "1897",
+   "name": "calcium carbonate",
+   "weighted_fills": 2278867.1,
+   "records": 169,
+   "meps_names": [
+    "CALCIUM CARBONATE"
+   ],
+   "rank": 205
+  },
+  {
+   "rxcui": "87636",
+   "name": "fexofenadine",
+   "weighted_fills": 2273347.64,
+   "records": 158,
+   "meps_names": [
+    "FEXOFENADINE",
+    "FEXOFENADINE-PSEUDOEPHEDRINE"
+   ],
+   "rank": 206
+  },
+  {
+   "rxcui": "8536",
+   "name": "polymyxin b",
+   "weighted_fills": 2271641.65,
+   "records": 136,
+   "meps_names": [
+    "BACITRACIN/NEOMYCIN/POLYMYXIN B TOPICAL",
+    "BACITRACIN/NEOMYCIN/POLYMYXIN B/PRAMOXINE TOP",
+    "DEXAMETHASONE/NEOMYCIN/POLYMYXIN B OPHTHALMIC",
+    "POLYMYXIN B-TRIMETHOPRIM OPHTHALMIC"
+   ],
+   "rank": 207
+  },
+  {
+   "rxcui": "2282307",
+   "name": "rimegepant",
+   "weighted_fills": 2263880.24,
+   "records": 93,
+   "meps_names": [
+    "RIMEGEPANT"
+   ],
+   "rank": 208
+  },
+  {
+   "rxcui": "4917",
+   "name": "nitroglycerin",
+   "weighted_fills": 2238376.54,
+   "records": 188,
+   "meps_names": [
+    "NITROGLYCERIN"
+   ],
+   "rank": 209
+  },
+  {
+   "rxcui": "1514",
+   "name": "betamethasone",
+   "weighted_fills": 2231381.77,
+   "records": 148,
+   "meps_names": [
+    "BETAMETHASONE TOPICAL",
+    "BETAMETHASONE-CLOTRIMAZOLE TOPICAL"
+   ],
+   "rank": 210
+  },
+  {
+   "rxcui": "88014",
+   "name": "rizatriptan",
+   "weighted_fills": 2219594.86,
+   "records": 110,
+   "meps_names": [
+    "RIZATRIPTAN"
+   ],
+   "rank": 211
+  },
+  {
+   "rxcui": "475968",
+   "name": "liraglutide",
+   "weighted_fills": 2191691.29,
+   "records": 148,
+   "meps_names": [
+    "LIRAGLUTIDE"
+   ],
+   "rank": 212
+  },
+  {
+   "rxcui": "35296",
+   "name": "ramipril",
+   "weighted_fills": 2148133.89,
+   "records": 171,
+   "meps_names": [
+    "RAMIPRIL"
+   ],
+   "rank": 213
+  },
+  {
+   "rxcui": "72302",
+   "name": "ropinirole",
+   "weighted_fills": 2086907.34,
+   "records": 188,
+   "meps_names": [
+    "ROPINIROLE"
+   ],
+   "rank": 214
+  },
+  {
+   "rxcui": "134615",
+   "name": "brimonidine",
+   "weighted_fills": 2061060.81,
+   "records": 137,
+   "meps_names": [
+    "BRIMONIDINE OPHTHALMIC"
+   ],
+   "rank": 215
+  },
+  {
+   "rxcui": "1300786",
+   "name": "mirabegron",
+   "weighted_fills": 2045781.83,
+   "records": 198,
+   "meps_names": [
+    "MIRABEGRON"
+   ],
+   "rank": 216
+  },
+  {
+   "rxcui": "2683",
+   "name": "colchicine",
+   "weighted_fills": 2010102.2,
+   "records": 143,
+   "meps_names": [
+    "COLCHICINE"
+   ],
+   "rank": 217
+  },
+  {
+   "rxcui": "1116632",
+   "name": "ticagrelor",
+   "weighted_fills": 2006287.58,
+   "records": 127,
+   "meps_names": [
+    "TICAGRELOR"
+   ],
+   "rank": 218
+  },
+  {
+   "rxcui": "37798",
+   "name": "terazosin",
+   "weighted_fills": 1989756.07,
+   "records": 141,
+   "meps_names": [
+    "TERAZOSIN"
+   ],
+   "rank": 219
+  },
+  {
+   "rxcui": "703",
+   "name": "amiodarone",
+   "weighted_fills": 1974861.82,
+   "records": 144,
+   "meps_names": [
+    "AMIODARONE"
+   ],
+   "rank": 220
+  },
+  {
+   "rxcui": "10814",
+   "name": "liothyronine",
+   "weighted_fills": 1884613.09,
+   "records": 142,
+   "meps_names": [
+    "LIOTHYRONINE"
+   ],
+   "rank": 221
+  },
+  {
+   "rxcui": "19484",
+   "name": "bisoprolol",
+   "weighted_fills": 1816701.23,
+   "records": 126,
+   "meps_names": [
+    "BISOPROLOL"
+   ],
+   "rank": 222
+  },
+  {
+   "rxcui": "4441",
+   "name": "flecainide",
+   "weighted_fills": 1814466.46,
+   "records": 129,
+   "meps_names": [
+    "FLECAINIDE"
+   ],
+   "rank": 223
+  },
+  {
+   "rxcui": "32624",
+   "name": "oxcarbazepine",
+   "weighted_fills": 1763679.93,
+   "records": 114,
+   "meps_names": [
+    "OXCARBAZEPINE"
+   ],
+   "rank": 224
+  },
+  {
+   "rxcui": "5032",
+   "name": "guaifenesin",
+   "weighted_fills": 1749464.24,
+   "records": 122,
+   "meps_names": [
+    "CODEINE-GUAIFENESIN",
+    "DEXTROMETHORPHAN-GUAIFENESIN",
+    "DEXTROMETHORPHAN/GUAIFENESIN/PHENYLEPHRINE",
+    "DEXTROMETHORPHAN/GUAIFENESIN/PSEUDOEPHEDRINE",
+    "GUAIFENESIN"
+   ],
+   "rank": 225
+  },
+  {
+   "rxcui": "22656",
+   "name": "desogestrel",
+   "weighted_fills": 1722386.73,
+   "records": 77,
+   "meps_names": [
+    "DESOGESTREL-ETHINYL ESTRADIOL"
+   ],
+   "rank": 226
+  },
+  {
+   "rxcui": "35827",
+   "name": "ketorolac",
+   "weighted_fills": 1627126.36,
+   "records": 109,
+   "meps_names": [
+    "KETOROLAC",
+    "KETOROLAC OPHTHALMIC"
+   ],
+   "rank": 227
+  },
+  {
+   "rxcui": "82122",
+   "name": "levofloxacin",
+   "weighted_fills": 1583754.9,
+   "records": 110,
+   "meps_names": [
+    "LEVOFLOXACIN"
+   ],
+   "rank": 228
+  },
+  {
+   "rxcui": "6185",
+   "name": "labetalol",
+   "weighted_fills": 1555592.43,
+   "records": 106,
+   "meps_names": [
+    "LABETALOL"
+   ],
+   "rank": 229
+  },
+  {
+   "rxcui": "7597",
+   "name": "nystatin",
+   "weighted_fills": 1528640.1,
+   "records": 99,
+   "meps_names": [
+    "NYSTATIN TOPICAL"
+   ],
+   "rank": 230
+  },
+  {
+   "rxcui": "139462",
+   "name": "moxifloxacin",
+   "weighted_fills": 1528623.52,
+   "records": 95,
+   "meps_names": [
+    "MOXIFLOXACIN OPHTHALMIC"
+   ],
+   "rank": 231
+  },
+  {
+   "rxcui": "3013",
+   "name": "cyproheptadine",
+   "weighted_fills": 1522003.29,
+   "records": 62,
+   "meps_names": [
+    "CYPROHEPTADINE"
+   ],
+   "rank": 232
+  },
+  {
+   "rxcui": "4053",
+   "name": "erythromycin",
+   "weighted_fills": 1513465.74,
+   "records": 103,
+   "meps_names": [
+    "BENZOYL PEROXIDE-ERYTHROMYCIN TOPICAL",
+    "ERYTHROMYCIN OPHTHALMIC"
+   ],
+   "rank": 233
+  },
+  {
+   "rxcui": "228790",
+   "name": "dutasteride",
+   "weighted_fills": 1505889.48,
+   "records": 88,
+   "meps_names": [
+    "DUTASTERIDE"
+   ],
+   "rank": 234
+  },
+  {
+   "rxcui": "283810",
+   "name": "bimatoprost",
+   "weighted_fills": 1491206.49,
+   "records": 109,
+   "meps_names": [
+    "BIMATOPROST OPHTHALMIC"
+   ],
+   "rank": 235
+  },
+  {
+   "rxcui": "8691",
+   "name": "primidone",
+   "weighted_fills": 1488529.45,
+   "records": 102,
+   "meps_names": [
+    "PRIMIDONE"
+   ],
+   "rank": 236
+  },
+  {
+   "rxcui": "10156",
+   "name": "sucralfate",
+   "weighted_fills": 1487376.44,
+   "records": 134,
+   "meps_names": [
+    "SUCRALFATE"
+   ],
+   "rank": 237
+  },
+  {
+   "rxcui": "3289",
+   "name": "dextromethorphan",
+   "weighted_fills": 1476744.75,
+   "records": 89,
+   "meps_names": [
+    "DEXTROMETHORPHAN",
+    "DEXTROMETHORPHAN-GUAIFENESIN",
+    "DEXTROMETHORPHAN-PROMETHAZINE",
+    "DEXTROMETHORPHAN/GUAIFENESIN/PHENYLEPHRINE",
+    "DEXTROMETHORPHAN/GUAIFENESIN/PSEUDOEPHEDRINE"
+   ],
+   "rank": 238
+  },
+  {
+   "rxcui": "1808",
+   "name": "bumetanide",
+   "weighted_fills": 1419204.71,
+   "records": 126,
+   "meps_names": [
+    "BUMETANIDE"
+   ],
+   "rank": 239
+  },
+  {
+   "rxcui": "8896",
+   "name": "pseudoephedrine",
+   "weighted_fills": 1384523.76,
+   "records": 87,
+   "meps_names": [
+    "DEXTROMETHORPHAN/GUAIFENESIN/PSEUDOEPHEDRINE",
+    "FEXOFENADINE-PSEUDOEPHEDRINE",
+    "LORATADINE-PSEUDOEPHEDRINE",
+    "PSEUDOEPHEDRINE"
+   ],
+   "rank": 240
+  },
+  {
+   "rxcui": "322167",
+   "name": "solifenacin",
+   "weighted_fills": 1292098.64,
+   "records": 92,
+   "meps_names": [
+    "SOLIFENACIN"
+   ],
+   "rank": 241
+  },
+  {
+   "rxcui": "3992",
+   "name": "epinephrine",
+   "weighted_fills": 1248425.65,
+   "records": 88,
+   "meps_names": [
+    "EPINEPHRINE"
+   ],
+   "rank": 242
+  },
+  {
+   "rxcui": "7984",
+   "name": "penicillin v potassium",
+   "weighted_fills": 1240696.17,
+   "records": 77,
+   "meps_names": [
+    "PENICILLIN V POTASSIUM"
+   ],
+   "rank": 243
+  },
+  {
+   "rxcui": "1894",
+   "name": "calcitriol",
+   "weighted_fills": 1217012.63,
+   "records": 91,
+   "meps_names": [
+    "CALCITRIOL"
+   ],
+   "rank": 244
+  },
+  {
+   "rxcui": "260101",
+   "name": "oseltamivir",
+   "weighted_fills": 1207283.03,
+   "records": 58,
+   "meps_names": [
+    "OSELTAMIVIR"
+   ],
+   "rank": 245
+  },
+  {
+   "rxcui": "1151",
+   "name": "ascorbic acid",
+   "weighted_fills": 1187518.67,
+   "records": 92,
+   "meps_names": [
+    "ASCORBIC ACID"
+   ],
+   "rank": 246
+  },
+  {
+   "rxcui": "37801",
+   "name": "terbinafine",
+   "weighted_fills": 1181009.83,
+   "records": 80,
+   "meps_names": [
+    "TERBINAFINE"
+   ],
+   "rank": 247
+  },
+  {
+   "rxcui": "1100699",
+   "name": "linagliptin",
+   "weighted_fills": 1158876.82,
+   "records": 103,
+   "meps_names": [
+    "LINAGLIPTIN"
+   ],
+   "rank": 248
+  },
+  {
+   "rxcui": "6835",
+   "name": "methimazole",
+   "weighted_fills": 1128558.84,
+   "records": 83,
+   "meps_names": [
+    "METHIMAZOLE"
+   ],
+   "rank": 249
+  },
+  {
+   "rxcui": "6915",
+   "name": "metoclopramide",
+   "weighted_fills": 1116507.84,
+   "records": 78,
+   "meps_names": [
+    "METOCLOPRAMIDE"
+   ],
+   "rank": 250
+  },
+  {
+   "rxcui": "36676",
+   "name": "sodium bicarbonate",
+   "weighted_fills": 1112746.66,
+   "records": 74,
+   "meps_names": [
+    "ASPIRIN/CITRIC ACID/SODIUM BICARBONATE",
+    "SODIUM BICARBONATE"
+   ],
+   "rank": 251
+  },
+  {
+   "rxcui": "135391",
+   "name": "olopatadine",
+   "weighted_fills": 1100027.26,
+   "records": 93,
+   "meps_names": [
+    "MOMETASONE-OLOPATADINE NASAL",
+    "OLOPATADINE NASAL",
+    "OLOPATADINE OPHTHALMIC"
+   ],
+   "rank": 252
+  },
+  {
+   "rxcui": "6691",
+   "name": "medroxyprogesterone",
+   "weighted_fills": 1095997.46,
+   "records": 94,
+   "meps_names": [
+    "MEDROXYPROGESTERONE"
+   ],
+   "rank": 253
+  },
+  {
+   "rxcui": "19860",
+   "name": "butalbital",
+   "weighted_fills": 1091791.8,
+   "records": 77,
+   "meps_names": [
+    "ACETAMINOPHEN/BUTALBITAL/CAFFEINE"
+   ],
+   "rank": 254
+  },
+  {
+   "rxcui": "1886",
+   "name": "caffeine",
+   "weighted_fills": 1091791.8,
+   "records": 77,
+   "meps_names": [
+    "ACETAMINOPHEN/BUTALBITAL/CAFFEINE"
+   ],
+   "rank": 255
+  },
+  {
+   "rxcui": "743",
+   "name": "amylase",
+   "weighted_fills": 1076565.0,
+   "records": 56,
+   "meps_names": [
+    "PANCRELIPASE"
+   ],
+   "rank": 256
+  },
+  {
+   "rxcui": "6406",
+   "name": "lipase",
+   "weighted_fills": 1076565.0,
+   "records": 56,
+   "meps_names": [
+    "PANCRELIPASE"
+   ],
+   "rank": 257
+  },
+  {
+   "rxcui": "8031",
+   "name": "protease",
+   "weighted_fills": 1076565.0,
+   "records": 56,
+   "meps_names": [
+    "PANCRELIPASE"
+   ],
+   "rank": 258
+  },
+  {
+   "rxcui": "7299",
+   "name": "neomycin",
+   "weighted_fills": 1070811.17,
+   "records": 75,
+   "meps_names": [
+    "BACITRACIN/NEOMYCIN/POLYMYXIN B TOPICAL",
+    "BACITRACIN/NEOMYCIN/POLYMYXIN B/PRAMOXINE TOP",
+    "DEXAMETHASONE/NEOMYCIN/POLYMYXIN B OPHTHALMIC"
+   ],
+   "rank": 259
+  },
+  {
+   "rxcui": "1895",
+   "name": "calcium",
+   "weighted_fills": 1043667.24,
+   "records": 89,
+   "meps_names": [
+    "CALCIUM-VITAMIN D"
+   ],
+   "rank": 260
+  },
+  {
+   "rxcui": "11253",
+   "name": "vitamin d",
+   "weighted_fills": 1043667.24,
+   "records": 89,
+   "meps_names": [
+    "CALCIUM-VITAMIN D"
+   ],
+   "rank": 261
+  },
+  {
+   "rxcui": "40114",
+   "name": "guanfacine",
+   "weighted_fills": 1039054.55,
+   "records": 66,
+   "meps_names": [
+    "GUANFACINE"
+   ],
+   "rank": 262
+  },
+  {
+   "rxcui": "108118",
+   "name": "mometasone",
+   "weighted_fills": 1035048.8,
+   "records": 79,
+   "meps_names": [
+    "MOMETASONE NASAL",
+    "MOMETASONE TOPICAL",
+    "MOMETASONE-OLOPATADINE NASAL"
+   ],
+   "rank": 263
+  },
+  {
+   "rxcui": "6218",
+   "name": "lactulose",
+   "weighted_fills": 966210.23,
+   "records": 53,
+   "meps_names": [
+    "LACTULOSE"
+   ],
+   "rank": 264
+  },
+  {
+   "rxcui": "4492",
+   "name": "fluorouracil",
+   "weighted_fills": 964215.48,
+   "records": 65,
+   "meps_names": [
+    "FLUOROURACIL TOPICAL"
+   ],
+   "rank": 265
+  },
+  {
+   "rxcui": "1418",
+   "name": "benzoyl peroxide",
+   "weighted_fills": 923917.53,
+   "records": 48,
+   "meps_names": [
+    "ADAPALENE-BENZOYL PEROXIDE TOPICAL",
+    "BENZOYL PEROXIDE TOPICAL",
+    "BENZOYL PEROXIDE-CLINDAMYCIN TOPICAL",
+    "BENZOYL PEROXIDE-ERYTHROMYCIN TOPICAL"
+   ],
+   "rank": 266
+  },
+  {
+   "rxcui": "2358",
+   "name": "chlorhexidine",
+   "weighted_fills": 912485.17,
+   "records": 54,
+   "meps_names": [
+    "CHLORHEXIDINE TOPICAL"
+   ],
+   "rank": 267
+  },
+  {
+   "rxcui": "31448",
+   "name": "nabumetone",
+   "weighted_fills": 869463.5,
+   "records": 57,
+   "meps_names": [
+    "NABUMETONE"
+   ],
+   "rank": 268
+  },
+  {
+   "rxcui": "5509",
+   "name": "hydroquinone",
+   "weighted_fills": 835288.44,
+   "records": 45,
+   "meps_names": [
+    "HYDROQUINONE TOPICAL"
+   ],
+   "rank": 269
+  },
+  {
+   "rxcui": "8120",
+   "name": "phenazopyridine",
+   "weighted_fills": 827433.54,
+   "records": 50,
+   "meps_names": [
+    "PHENAZOPYRIDINE"
+   ],
+   "rank": 270
+  },
+  {
+   "rxcui": "6468",
+   "name": "loperamide",
+   "weighted_fills": 822307.26,
+   "records": 39,
+   "meps_names": [
+    "LOPERAMIDE"
+   ],
+   "rank": 271
+  },
+  {
+   "rxcui": "6387",
+   "name": "lidocaine",
+   "weighted_fills": 810186.71,
+   "records": 68,
+   "meps_names": [
+    "LIDOCAINE TOPICAL"
+   ],
+   "rank": 272
+  },
+  {
+   "rxcui": "21090",
+   "name": "ciclopirox",
+   "weighted_fills": 787556.01,
+   "records": 68,
+   "meps_names": [
+    "CICLOPIROX TOPICAL"
+   ],
+   "rank": 273
+  },
+  {
+   "rxcui": "2194",
+   "name": "cefuroxime",
+   "weighted_fills": 783926.89,
+   "records": 46,
+   "meps_names": [
+    "CEFUROXIME"
+   ],
+   "rank": 274
+  },
+  {
+   "rxcui": "3498",
+   "name": "diphenhydramine",
+   "weighted_fills": 753385.66,
+   "records": 47,
+   "meps_names": [
+    "DIPHENHYDRAMINE",
+    "DIPHENHYDRAMINE-ZINC ACETATE TOPICAL"
+   ],
+   "rank": 275
+  },
+  {
+   "rxcui": "7518",
+   "name": "norgestrel",
+   "weighted_fills": 726740.73,
+   "records": 34,
+   "meps_names": [
+    "ETHINYL ESTRADIOL-NORGESTREL"
+   ],
+   "rank": 276
+  },
+  {
+   "rxcui": "326374",
+   "name": "norelgestromin",
+   "weighted_fills": 658000.08,
+   "records": 31,
+   "meps_names": [
+    "ETHINYL ESTRADIOL-NORELGESTROMIN"
+   ],
+   "rank": 277
+  },
+  {
+   "rxcui": "1223",
+   "name": "atropine",
+   "weighted_fills": 614352.92,
+   "records": 42,
+   "meps_names": [
+    "ATROPINE-DIPHENOXYLATE"
+   ],
+   "rank": 278
+  },
+  {
+   "rxcui": "3500",
+   "name": "diphenoxylate",
+   "weighted_fills": 614352.92,
+   "records": 42,
+   "meps_names": [
+    "ATROPINE-DIPHENOXYLATE"
+   ],
+   "rank": 279
+  },
+  {
+   "rxcui": "9863",
+   "name": "sodium chloride",
+   "weighted_fills": 595764.87,
+   "records": 48,
+   "meps_names": [
+    "SODIUM CHLORIDE",
+    "SODIUM CHLORIDE NASAL"
+   ],
+   "rank": 280
+  },
+  {
+   "rxcui": "5781",
+   "name": "indomethacin",
+   "weighted_fills": 593608.77,
+   "records": 45,
+   "meps_names": [
+    "INDOMETHACIN"
+   ],
+   "rank": 281
+  },
+  {
+   "rxcui": "7393",
+   "name": "niacin",
+   "weighted_fills": 534979.27,
+   "records": 35,
+   "meps_names": [
+    "NIACIN"
+   ],
+   "rank": 282
+  },
+  {
+   "rxcui": "114202",
+   "name": "ammonium lactate",
+   "weighted_fills": 533902.2,
+   "records": 47,
+   "meps_names": [
+    "AMMONIUM LACTATE TOPICAL"
+   ],
+   "rank": 283
+  },
+  {
+   "rxcui": "11256",
+   "name": "vitamin e",
+   "weighted_fills": 519661.76,
+   "records": 30,
+   "meps_names": [
+    "VITAMIN E"
+   ],
+   "rank": 284
+  },
+  {
+   "rxcui": "1596",
+   "name": "bisacodyl",
+   "weighted_fills": 481188.9,
+   "records": 42,
+   "meps_names": [
+    "BISACODYL"
+   ],
+   "rank": 285
+  },
+  {
+   "rxcui": "9346",
+   "name": "riboflavin",
+   "weighted_fills": 451739.73,
+   "records": 17,
+   "meps_names": [
+    "RIBOFLAVIN"
+   ],
+   "rank": 286
+  },
+  {
+   "rxcui": "6069",
+   "name": "ivermectin",
+   "weighted_fills": 450417.27,
+   "records": 16,
+   "meps_names": [
+    "IVERMECTIN TOPICAL"
+   ],
+   "rank": 287
+  },
+  {
+   "rxcui": "24605",
+   "name": "etodolac",
+   "weighted_fills": 450221.18,
+   "records": 33,
+   "meps_names": [
+    "ETODOLAC"
+   ],
+   "rank": 288
+  },
+  {
+   "rxcui": "6205",
+   "name": "lactobacillus acidophilus",
+   "weighted_fills": 445216.51,
+   "records": 20,
+   "meps_names": [
+    "LACTOBACILLUS ACIDOPHILUS"
+   ],
+   "rank": 289
+  },
+  {
+   "rxcui": "10627",
+   "name": "tobramycin",
+   "weighted_fills": 424144.83,
+   "records": 25,
+   "meps_names": [
+    "TOBRAMYCIN OPHTHALMIC"
+   ],
+   "rank": 290
+  },
+  {
+   "rxcui": "6146",
+   "name": "ketotifen",
+   "weighted_fills": 409520.42,
+   "records": 39,
+   "meps_names": [
+    "KETOTIFEN OPHTHALMIC"
+   ],
+   "rank": 291
+  },
+  {
+   "rxcui": "8928",
+   "name": "psyllium",
+   "weighted_fills": 407079.96,
+   "records": 25,
+   "meps_names": [
+    "PSYLLIUM"
+   ],
+   "rank": 292
+  },
+  {
+   "rxcui": "10454",
+   "name": "thiamine",
+   "weighted_fills": 345053.98,
+   "records": 26,
+   "meps_names": [
+    "THIAMINE"
+   ],
+   "rank": 293
+  },
+  {
+   "rxcui": "39954",
+   "name": "zinc sulfate",
+   "weighted_fills": 323574.46,
+   "records": 18,
+   "meps_names": [
+    "ZINC SULFATE"
+   ],
+   "rank": 294
+  },
+  {
+   "rxcui": "2400",
+   "name": "chlorpheniramine",
+   "weighted_fills": 295117.82,
+   "records": 17,
+   "meps_names": [
+    "CHLORPHENIRAMINE",
+    "CHLORPHENIRAMINE-HYDROCODONE",
+    "CHLORPHENIRAMINE-PHENYLEPHRINE"
+   ],
+   "rank": 295
+  },
+  {
+   "rxcui": "1592257",
+   "name": "levomefolate",
+   "weighted_fills": 289749.8,
+   "records": 13,
+   "meps_names": [
+    "L-METHYLFOLATE"
+   ],
+   "rank": 296
+  },
+  {
+   "rxcui": "60223",
+   "name": "adapalene",
+   "weighted_fills": 278702.53,
+   "records": 12,
+   "meps_names": [
+    "ADAPALENE TOPICAL",
+    "ADAPALENE-BENZOYL PEROXIDE TOPICAL"
+   ],
+   "rank": 297
+  },
+  {
+   "rxcui": "618278",
+   "name": "azelaic acid",
+   "weighted_fills": 262201.27,
+   "records": 14,
+   "meps_names": [
+    "AZELAIC ACID TOPICAL"
+   ],
+   "rank": 298
+  },
+  {
+   "rxcui": "2019",
+   "name": "carbidopa",
+   "weighted_fills": 258032.09,
+   "records": 23,
+   "meps_names": [
+    "CARBIDOPA-LEVODOPA"
+   ],
+   "rank": 299
+  },
+  {
+   "rxcui": "6375",
+   "name": "levodopa",
+   "weighted_fills": 258032.09,
+   "records": 23,
+   "meps_names": [
+    "CARBIDOPA-LEVODOPA"
+   ],
+   "rank": 300
+  }
+ ],
+ "unmapped": [
+  {
+   "name": "CENTRAL NERVOUS SYSTEM AGENTS",
+   "weighted_fills": 14078748.42,
+   "records": 1002
+  },
+  {
+   "name": "PSYCHOTHERAPEUTIC AGENTS",
+   "weighted_fills": 10104334.26,
+   "records": 547
+  },
+  {
+   "name": "IMMUNOLOGIC AGENTS",
+   "weighted_fills": 10056584.14,
+   "records": 566
+  },
+  {
+   "name": "MISCELLANEOUS AGENTS",
+   "weighted_fills": 9742490.85,
+   "records": 574
+  },
+  {
+   "name": "ANTIDIABETIC AGENTS",
+   "weighted_fills": 9527027.27,
+   "records": 663
+  },
+  {
+   "name": "CARDIOVASCULAR AGENTS",
+   "weighted_fills": 8880135.46,
+   "records": 623
+  },
+  {
+   "name": "ATYPICAL ANTIPSYCHOTICS",
+   "weighted_fills": 7005899.36,
+   "records": 491
+  },
+  {
+   "name": "HORMONES/HORMONE MODIFIERS",
+   "weighted_fills": 6656321.47,
+   "records": 353
+  },
+  {
+   "name": "ANTICONVULSANTS",
+   "weighted_fills": 6047281.92,
+   "records": 349
+  },
+  {
+   "name": "ANTI-INFECTIVES",
+   "weighted_fills": 5676173.47,
+   "records": 318
+  },
+  {
+   "name": "NARCOTIC ANALGESICS",
+   "weighted_fills": 5549061.66,
+   "records": 342
+  },
+  {
+   "name": "BRONCHODILATOR COMBINATIONS",
+   "weighted_fills": 5359939.64,
+   "records": 402
+  },
+  {
+   "name": "ANTINEOPLASTIC HORMONES",
+   "weighted_fills": 5075954.93,
+   "records": 303
+  },
+  {
+   "name": "CGRP INHIBITORS",
+   "weighted_fills": 4781187.5,
+   "records": 258
+  },
+  {
+   "name": "TOPICAL AGENTS",
+   "weighted_fills": 4453417.72,
+   "records": 302
+  },
+  {
+   "name": "NARCOTIC ANALGESIC COMBINATIONS",
+   "weighted_fills": 4348231.88,
+   "records": 337
+  },
+  {
+   "name": "MISCELLANEOUS ANXIOLYTICS, SEDATIVES AND HYPNOT",
+   "weighted_fills": 4220295.89,
+   "records": 279
+  },
+  {
+   "name": "THYROID DESICCATED",
+   "weighted_fills": 3945403.77,
+   "records": 205
+  },
+  {
+   "name": "ANTINEOPLASTICS",
+   "weighted_fills": 3925367.56,
+   "records": 305
+  },
+  {
+   "name": "CNS STIMULANTS",
+   "weighted_fills": 3691051.19,
+   "records": 204
+  },
+  {
+   "name": "INSULIN",
+   "weighted_fills": 3638968.06,
+   "records": 241
+  },
+  {
+   "name": "BENZODIAZEPINES",
+   "weighted_fills": 3549160.81,
+   "records": 250
+  },
+  {
+   "name": "INSULIN ISOPHANE-INSULIN REGULAR",
+   "weighted_fills": 3487065.12,
+   "records": 214
+  },
+  {
+   "name": "PROTON PUMP INHIBITORS",
+   "weighted_fills": 3331507.81,
+   "records": 250
+  },
+  {
+   "name": "OPHTHALMIC GLAUCOMA AGENTS",
+   "weighted_fills": 3325481.77,
+   "records": 224
+  },
+  {
+   "name": "DERMATOLOGICAL AGENTS",
+   "weighted_fills": 3017925.5,
+   "records": 184
+  },
+  {
+   "name": "OMEGA-3 POLYUNSATURATED FATTY ACIDS",
+   "weighted_fills": 2675684.48,
+   "records": 190
+  },
+  {
+   "name": "ANTIHYPERTENSIVE COMBINATIONS",
+   "weighted_fills": 2670808.31,
+   "records": 138
+  },
+  {
+   "name": "ANGIOTENSIN II INHIBITORS WITH THIAZIDES",
+   "weighted_fills": 2531842.84,
+   "records": 206
+  },
+  {
+   "name": "URINARY ANTISPASMODICS",
+   "weighted_fills": 2517365.97,
+   "records": 176
+  },
+  {
+   "name": "SKELETAL MUSCLE RELAXANTS",
+   "weighted_fills": 2424923.59,
+   "records": 133
+  },
+  {
+   "name": "SEX HORMONES",
+   "weighted_fills": 2424352.69,
+   "records": 139
+  },
+  {
+   "name": "ANTIHYPERLIPIDEMIC AGENTS",
+   "weighted_fills": 2392028.28,
+   "records": 157
+  },
+  {
+   "name": "MULTIVITAMIN",
+   "weighted_fills": 2351019.02,
+   "records": 123
+  },
+  {
+   "name": "EMTRICITABINE-TENOFOVIR",
+   "weighted_fills": 2273387.18,
+   "records": 114
+  },
+  {
+   "name": "METABOLIC AGENTS",
+   "weighted_fills": 2205352.75,
+   "records": 147
+  },
+  {
+   "name": "ANTIVIRAL AGENTS",
+   "weighted_fills": 2090571.88,
+   "records": 130
+  },
+  {
+   "name": "GASTROINTESTINAL AGENTS",
+   "weighted_fills": 2089073.23,
+   "records": 115
+  },
+  {
+   "name": "GROUP III ANTIARRHYTHMICS",
+   "weighted_fills": 2080146.58,
+   "records": 156
+  },
+  {
+   "name": "MISCELLANEOUS ANTINEOPLASTICS",
+   "weighted_fills": 2045024.62,
+   "records": 131
+  },
+  {
+   "name": "COAGULATION MODIFIERS",
+   "weighted_fills": 1987928.65,
+   "records": 131
+  },
+  {
+   "name": "GENITOURINARY TRACT AGENTS",
+   "weighted_fills": 1968983.65,
+   "records": 117
+  },
+  {
+   "name": "ANTIVIRAL COMBINATIONS",
+   "weighted_fills": 1960621.72,
+   "records": 119
+  },
+  {
+   "name": "MULTIVITAMIN, PRENATAL",
+   "weighted_fills": 1882148.41,
+   "records": 116
+  },
+  {
+   "name": "INHALED CORTICOSTEROIDS",
+   "weighted_fills": 1866740.74,
+   "records": 121
+  },
+  {
+   "name": "TOPICAL STEROIDS",
+   "weighted_fills": 1759569.51,
+   "records": 121
+  },
+  {
+   "name": "5-AMINOSALICYLATES",
+   "weighted_fills": 1714981.48,
+   "records": 129
+  },
+  {
+   "name": "OPHTHALMIC STEROIDS",
+   "weighted_fills": 1647976.8,
+   "records": 133
+  },
+  {
+   "name": "ANTIANGINAL AGENTS",
+   "weighted_fills": 1608680.79,
+   "records": 112
+  },
+  {
+   "name": "OPHTHALMIC ANTI-INFLAMMATORY AGENTS",
+   "weighted_fills": 1500989.54,
+   "records": 120
+  },
+  {
+   "name": "DOCUSATE-SENNA",
+   "weighted_fills": 1440174.02,
+   "records": 106
+  },
+  {
+   "name": "ANGIOTENSIN CONVERTING ENZYME (ACE) INHIBITORS",
+   "weighted_fills": 1428703.73,
+   "records": 76
+  },
+  {
+   "name": "ICOSAPENT",
+   "weighted_fills": 1378688.91,
+   "records": 112
+  },
+  {
+   "name": "ALPHA-ADRENORECEPTOR ANTAGONISTS",
+   "weighted_fills": 1352452.79,
+   "records": 93
+  },
+  {
+   "name": "GROUP I ANTIARRHYTHMICS",
+   "weighted_fills": 1334882.3,
+   "records": 101
+  },
+  {
+   "name": "SGLT-2 INHIBITORS",
+   "weighted_fills": 1329345.07,
+   "records": 88
+  },
+  {
+   "name": "PHENOTHIAZINE ANTIEMETICS",
+   "weighted_fills": 1232828.29,
+   "records": 62
+  },
+  {
+   "name": "TRICYCLIC ANTIDEPRESSANTS",
+   "weighted_fills": 1192073.3,
+   "records": 74
+  },
+  {
+   "name": "FUNCTIONAL BOWEL DISORDER AGENTS",
+   "weighted_fills": 1181915.52,
+   "records": 95
+  },
+  {
+   "name": "BISPHOSPHONATES",
+   "weighted_fills": 1111686.55,
+   "records": 78
+  },
+  {
+   "name": "FIBRIC ACID DERIVATIVES",
+   "weighted_fills": 1108776.39,
+   "records": 80
+  },
+  {
+   "name": "CHOLINESTERASE INHIBITORS",
+   "weighted_fills": 1103158.88,
+   "records": 80
+  },
+  {
+   "name": "GROUP V ANTIARRHYTHMICS",
+   "weighted_fills": 1080817.79,
+   "records": 79
+  },
+  {
+   "name": "GLUCOCORTICOIDS",
+   "weighted_fills": 1076640.24,
+   "records": 81
+  },
+  {
+   "name": "ANTIMIGRAINE AGENTS",
+   "weighted_fills": 1056145.06,
+   "records": 60
+  },
+  {
+   "name": "OCULAR LUBRICANT",
+   "weighted_fills": 1042128.23,
+   "records": 91
+  },
+  {
+   "name": "MULTIVITAMIN WITH MINERALS",
+   "weighted_fills": 1029545.65,
+   "records": 95
+  },
+  {
+   "name": "MULTIVITAMIN WITH IRON",
+   "weighted_fills": 1026493.75,
+   "records": 59
+  },
+  {
+   "name": "URINARY ANTI-INFECTIVES",
+   "weighted_fills": 971873.49,
+   "records": 54
+  },
+  {
+   "name": "ADRENERGIC BRONCHODILATORS",
+   "weighted_fills": 956511.17,
+   "records": 85
+  },
+  {
+   "name": "BENZODIAZEPINE ANTICONVULSANTS",
+   "weighted_fills": 950367.76,
+   "records": 44
+  },
+  {
+   "name": "OPHTHALMIC ANTI-INFECTIVES",
+   "weighted_fills": 911667.07,
+   "records": 58
+  },
+  {
+   "name": "POLYENES",
+   "weighted_fills": 890101.7,
+   "records": 65
+  },
+  {
+   "name": "PLATELET AGGREGATION INHIBITORS",
+   "weighted_fills": 866845.48,
+   "records": 61
+  },
+  {
+   "name": "FLUORIDE TOPICAL",
+   "weighted_fills": 861064.18,
+   "records": 50
+  },
+  {
+   "name": "POLYETHYLENE GLYCOL 3350 WITH ELECTROLYTES",
+   "weighted_fills": 842997.92,
+   "records": 53
+  },
+  {
+   "name": "TOPICAL ANTIFUNGALS",
+   "weighted_fills": 837689.57,
+   "records": 49
+  },
+  {
+   "name": "DIURETICS",
+   "weighted_fills": 802331.79,
+   "records": 46
+  },
+  {
+   "name": "VASOPRESSORS",
+   "weighted_fills": 768273.33,
+   "records": 41
+  },
+  {
+   "name": "BROMPHENIRAMINE/DEXTROMETHORPHAN/PSE",
+   "weighted_fills": 748649.89,
+   "records": 43
+  },
+  {
+   "name": "RESPIRATORY AGENTS",
+   "weighted_fills": 718395.91,
+   "records": 55
+  },
+  {
+   "name": "ANGIOTENSIN II INHIBITORS",
+   "weighted_fills": 690267.5,
+   "records": 42
+  },
+  {
+   "name": "HMG-COA REDUCTASE INHIBITORS (STATINS)",
+   "weighted_fills": 620071.25,
+   "records": 39
+  },
+  {
+   "name": "DOPAMINERGIC ANTIPARKINSONISM AGENTS",
+   "weighted_fills": 605996.6,
+   "records": 43
+  },
+  {
+   "name": "MISCELLANEOUS CARDIOVASCULAR AGENTS",
+   "weighted_fills": 594496.98,
+   "records": 48
+  },
+  {
+   "name": "BETA BLOCKERS, NON-CARDIOSELECTIVE",
+   "weighted_fills": 585037.76,
+   "records": 38
+  },
+  {
+   "name": "ANTICHOLINERGIC BRONCHODILATORS",
+   "weighted_fills": 578469.05,
+   "records": 58
+  },
+  {
+   "name": "ASCORBIC ACID-CARBONYL IRON",
+   "weighted_fills": 572358.43,
+   "records": 25
+  },
+  {
+   "name": "SMOKING CESSATION AGENTS",
+   "weighted_fills": 547330.71,
+   "records": 41
+  },
+  {
+   "name": "MTOR INHIBITORS",
+   "weighted_fills": 542049.48,
+   "records": 21
+  },
+  {
+   "name": "CHOLINERGIC AGONISTS",
+   "weighted_fills": 520948.07,
+   "records": 46
+  },
+  {
+   "name": "OPHTHALMIC STEROIDS WITH ANTI-INFECTIVES",
+   "weighted_fills": 519103.43,
+   "records": 36
+  },
+  {
+   "name": "THIAZIDE AND THIAZIDE-LIKE DIURETICS",
+   "weighted_fills": 500978.02,
+   "records": 58
+  },
+  {
+   "name": "SSRI ANTIDEPRESSANTS",
+   "weighted_fills": 491776.14,
+   "records": 29
+  },
+  {
+   "name": "ACE INHIBITORS WITH THIAZIDES",
+   "weighted_fills": 485659.99,
+   "records": 37
+  },
+  {
+   "name": "CARBONIC ANHYDRASE INHIBITORS",
+   "weighted_fills": 435624.48,
+   "records": 33
+  },
+  {
+   "name": "IRON PRODUCTS",
+   "weighted_fills": 407292.61,
+   "records": 44
+  },
+  {
+   "name": "SENNA",
+   "weighted_fills": 385649.92,
+   "records": 29
+  },
+  {
+   "name": "ANTICHOLINERGIC ANTIEMETICS",
+   "weighted_fills": 374631.01,
+   "records": 17
+  },
+  {
+   "name": "UBIQUINONE",
+   "weighted_fills": 366430.78,
+   "records": 19
+  },
+  {
+   "name": "AZOLE ANTIFUNGALS",
+   "weighted_fills": 357816.59,
+   "records": 21
+  },
+  {
+   "name": "OTIC STEROIDS WITH ANTI-INFECTIVES",
+   "weighted_fills": 356868.22,
+   "records": 21
+  },
+  {
+   "name": "CD20 MONOCLONAL ANTIBODIES",
+   "weighted_fills": 335649.91,
+   "records": 31
+  },
+  {
+   "name": "MULTIVITAMIN WITH FLUORIDE",
+   "weighted_fills": 319592.2,
+   "records": 11
+  },
+  {
+   "name": "EMOLLIENTS, TOPICAL",
+   "weighted_fills": 303612.0,
+   "records": 17
+  },
+  {
+   "name": "MISCELLANEOUS GI AGENTS",
+   "weighted_fills": 279955.4,
+   "records": 17
+  },
+  {
+   "name": "ANTICHOLINERGICS/ANTISPASMODICS",
+   "weighted_fills": 279377.22,
+   "records": 24
+  },
+  {
+   "name": "MAGNESIUM SULFATE/POTASS CL/SODIUM SULF",
+   "weighted_fills": 275416.73,
+   "records": 16
+  },
+  {
+   "name": "ESTROGENS",
+   "weighted_fills": 272434.62,
+   "records": 23
+  },
+  {
+   "name": "MOUTH AND THROAT PRODUCTS",
+   "weighted_fills": 271683.75,
+   "records": 20
+  },
+  {
+   "name": "OPHTHALMIC PREPARATIONS",
+   "weighted_fills": 256116.54,
+   "records": 18
+  },
+  {
+   "name": "THIRD GENERATION CEPHALOSPORINS",
+   "weighted_fills": 251602.22,
+   "records": 20
+  },
+  {
+   "name": "GLP-1 RECEPTOR AGONISTS",
+   "weighted_fills": 247983.63,
+   "records": 36
+  },
+  {
+   "name": "GROUP II ANTIARRHYTHMICS",
+   "weighted_fills": 243005.76,
+   "records": 22
+  },
+  {
+   "name": "TOPICAL ANESTHETICS",
+   "weighted_fills": 242910.96,
+   "records": 25
+  },
+  {
+   "name": "FLUORIDE",
+   "weighted_fills": 233136.55,
+   "records": 19
+  },
+  {
+   "name": "SACCHAROMYCES BOULARDII LYO",
+   "weighted_fills": 225645.84,
+   "records": 14
+  },
+  {
+   "name": "MACROLIDES",
+   "weighted_fills": 219584.5,
+   "records": 16
+  },
+  {
+   "name": "PURINE NUCLEOSIDES",
+   "weighted_fills": 214252.54,
+   "records": 20
+  },
+  {
+   "name": "CEPHALOSPORINS",
+   "weighted_fills": 193795.47,
+   "records": 13
+  },
+  {
+   "name": "ANTIMALARIAL AGENTS",
+   "weighted_fills": 173880.62,
+   "records": 6
+  },
+  {
+   "name": "NONSTEROIDAL ANTI-INFLAMMATORY AGENTS",
+   "weighted_fills": 155564.16,
+   "records": 3
+  },
+  {
+   "name": "CHOLECALCIFEROL-OMEGA-3 POLYUNSATURATED FATTY ACIDS",
+   "weighted_fills": 144060.83,
+   "records": 7
+  },
+  {
+   "name": "MISCELLANEOUS ANTIBIOTICS",
+   "weighted_fills": 136477.18,
+   "records": 8
+  },
+  {
+   "name": "ANTIDOTES",
+   "weighted_fills": 123390.25,
+   "records": 10
+  },
+  {
+   "name": "TOPICAL ANTINEOPLASTICS",
+   "weighted_fills": 109057.66,
+   "records": 13
+  },
+  {
+   "name": "ACETAMINOPHEN/CHLORPHENIRAMINE/DM",
+   "weighted_fills": 104211.63,
+   "records": 10
+  },
+  {
+   "name": "ANALGESIC COMBINATIONS",
+   "weighted_fills": 99795.61,
+   "records": 10
+  },
+  {
+   "name": "VAGINAL PREPARATIONS",
+   "weighted_fills": 98669.44,
+   "records": 4
+  },
+  {
+   "name": "SALICYLATES",
+   "weighted_fills": 95382.98,
+   "records": 3
+  },
+  {
+   "name": "OTIC ANTI-INFECTIVES",
+   "weighted_fills": 89531.52,
+   "records": 5
+  },
+  {
+   "name": "ANTIFUNGALS",
+   "weighted_fills": 89099.97,
+   "records": 8
+  },
+  {
+   "name": "MULTIKINASE INHIBITORS",
+   "weighted_fills": 79865.29,
+   "records": 7
+  },
+  {
+   "name": "ALPHA-LIPOIC ACID",
+   "weighted_fills": 78720.35,
+   "records": 6
+  },
+  {
+   "name": "BARBITURATE ANTICONVULSANTS",
+   "weighted_fills": 78254.73,
+   "records": 13
+  },
+  {
+   "name": "ANALGESICS",
+   "weighted_fills": 77589.08,
+   "records": 5
+  },
+  {
+   "name": "ELECTROLYTE REPLACEMENT SOLUTIONS, ORAL",
+   "weighted_fills": 77309.66,
+   "records": 3
+  },
+  {
+   "name": "SULFONYLUREAS",
+   "weighted_fills": 74838.74,
+   "records": 3
+  },
+  {
+   "name": "NUTRACEUTICAL PRODUCTS",
+   "weighted_fills": 72027.78,
+   "records": 6
+  },
+  {
+   "name": "MISCELLANEOUS CENTRAL NERVOUS SYSTEM AGENTS",
+   "weighted_fills": 69844.07,
+   "records": 6
+  },
+  {
+   "name": "ANTIEMETIC/ANTIVERTIGO AGENTS",
+   "weighted_fills": 63199.57,
+   "records": 5
+  },
+  {
+   "name": "AMEBICIDES",
+   "weighted_fills": 57942.73,
+   "records": 8
+  },
+  {
+   "name": "CHONDROITIN-GLUCOSAMINE",
+   "weighted_fills": 34582.16,
+   "records": 2
+  },
+  {
+   "name": "CHLORPHENIRAMINE/DEXTROMETHORP/PHENYLEPHRINE",
+   "weighted_fills": 34304.06,
+   "records": 7
+  },
+  {
+   "name": "BROMPHENIRAMINE/DEXTROMETHORPH/PHENYLEPHRINE",
+   "weighted_fills": 29387.31,
+   "records": 1
+  },
+  {
+   "name": "AGENTS FOR PULMONARY HYPERTENSION",
+   "weighted_fills": 28319.8,
+   "records": 1
+  },
+  {
+   "name": "VASODILATORS",
+   "weighted_fills": 26909.52,
+   "records": 3
+  },
+  {
+   "name": "POVIDONE IODINE TOPICAL",
+   "weighted_fills": 24313.76,
+   "records": 3
+  },
+  {
+   "name": "ANTIMETABOLITES",
+   "weighted_fills": 19151.2,
+   "records": 1
+  },
+  {
+   "name": "AL HYDROXIDE/MG HYDROXIDE/SIMETHICONE",
+   "weighted_fills": 13532.96,
+   "records": 2
+  },
+  {
+   "name": "POLYCARBOPHIL",
+   "weighted_fills": 9735.45,
+   "records": 1
+  },
+  {
+   "name": "CITRIC ACID/MG OXIDE/NA PICOSULFATE",
+   "weighted_fills": 9110.58,
+   "records": 1
+  },
+  {
+   "name": "MISCELLANEOUS ANTIHYPERTENSIVE COMBINATIONS",
+   "weighted_fills": 7722.48,
+   "records": 2
+  },
+  {
+   "name": "VITAMIN A AND D TOPICAL",
+   "weighted_fills": 3697.97,
+   "records": 1
+  }
+ ]
+}

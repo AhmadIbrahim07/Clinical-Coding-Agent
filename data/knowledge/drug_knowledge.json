@@ -1,0 +1,459 @@
+{
+  "_meta": {
+    "description": "Clinical knowledge per ingredient set used by dose, renal and indication checks, plus local ATC codes (RxNorm Prescribable has no ATC). Keyed by RxNorm ingredient names.",
+    "source": "Carried over from the project's original 25-drug demo catalog. Dose limits, renal thresholds and indication lists are NOT verified against a licensed compendium; risk_classes carry their own citations.",
+    "verification_status": "unverified_demo_values",
+    "version": "2026.11-1"
+  },
+  "entries": [
+    {
+      "ingredients": [
+        "metformin"
+      ],
+      "atc_code": "A10BA02",
+      "drug_class": "Biguanides",
+      "approved_indications": [
+        "Type 2 diabetes mellitus",
+        "t2dm",
+        "diabetes mellitus type 2",
+        "polycystic ovary syndrome"
+      ],
+      "max_daily_dose_mg": 2550,
+      "renal_contraindication_egfr": 30,
+      "renal_warning_egfr": 45,
+      "default_route": "oral"
+    },
+    {
+      "ingredients": [
+        "atorvastatin"
+      ],
+      "atc_code": "C10AA05",
+      "drug_class": "HMG-CoA Reductase Inhibitors (Statins)",
+      "approved_indications": [
+        "Hyperlipidemia",
+        "dyslipidemia",
+        "hypercholesterolemia",
+        "coronary artery disease",
+        "atherosclerosis",
+        "prevention of cardiovascular events"
+      ],
+      "max_daily_dose_mg": 80,
+      "renal_contraindication_egfr": null,
+      "renal_warning_egfr": null,
+      "default_route": "oral"
+    },
+    {
+      "ingredients": [
+        "simvastatin"
+      ],
+      "atc_code": "C10AA01",
+      "drug_class": "HMG-CoA Reductase Inhibitors (Statins)",
+      "approved_indications": [
+        "Hyperlipidemia",
+        "hypercholesterolemia",
+        "coronary artery disease"
+      ],
+      "max_daily_dose_mg": 40,
+      "renal_contraindication_egfr": null,
+      "renal_warning_egfr": null,
+      "default_route": "oral"
+    },
+    {
+      "ingredients": [
+        "lisinopril"
+      ],
+      "atc_code": "C09AA03",
+      "drug_class": "ACE Inhibitors",
+      "approved_indications": [
+        "Hypertension",
+        "heart failure",
+        "diabetic nephropathy",
+        "post-myocardial infarction"
+      ],
+      "max_daily_dose_mg": 40,
+      "renal_contraindication_egfr": null,
+      "renal_warning_egfr": 30,
+      "default_route": "oral"
+    },
+    {
+      "ingredients": [
+        "losartan"
+      ],
+      "atc_code": "C09CA01",
+      "drug_class": "Angiotensin II Receptor Blockers (ARBs)",
+      "approved_indications": [
+        "Hypertension",
+        "diabetic nephropathy",
+        "heart failure"
+      ],
+      "max_daily_dose_mg": 100,
+      "renal_contraindication_egfr": null,
+      "renal_warning_egfr": 30,
+      "default_route": "oral"
+    },
+    {
+      "ingredients": [
+        "amlodipine"
+      ],
+      "atc_code": "C08CA01",
+      "drug_class": "Dihydropyridine Calcium Channel Blockers",
+      "approved_indications": [
+        "Hypertension",
+        "coronary artery disease",
+        "angina pectoris"
+      ],
+      "max_daily_dose_mg": 10,
+      "renal_contraindication_egfr": null,
+      "renal_warning_egfr": null,
+      "default_route": "oral"
+    },
+    {
+      "ingredients": [
+        "metoprolol"
+      ],
+      "atc_code": "C07AB02",
+      "drug_class": "Beta-1 Selective Blockers",
+      "approved_indications": [
+        "Hypertension",
+        "angina pectoris",
+        "heart failure",
+        "atrial fibrillation"
+      ],
+      "max_daily_dose_mg": 200,
+      "renal_contraindication_egfr": null,
+      "renal_warning_egfr": null,
+      "default_route": "oral"
+    },
+    {
+      "ingredients": [
+        "propranolol"
+      ],
+      "atc_code": "C07AA05",
+      "drug_class": "Non-Selective Beta Blockers",
+      "approved_indications": [
+        "Hypertension",
+        "migraine prophylaxis",
+        "essential tremor",
+        "angina",
+        "anxiety",
+        "arrhythmia"
+      ],
+      "max_daily_dose_mg": 320,
+      "renal_contraindication_egfr": null,
+      "renal_warning_egfr": null,
+      "default_route": "oral"
+    },
+    {
+      "ingredients": [
+        "spironolactone"
+      ],
+      "atc_code": "C03DA01",
+      "drug_class": "Aldosterone Antagonists / Potassium-Sparing Diuretics",
+      "approved_indications": [
+        "Heart failure",
+        "resistant hypertension",
+        "cirrhotic ascites",
+        "primary aldosteronism"
+      ],
+      "max_daily_dose_mg": 100,
+      "renal_contraindication_egfr": 30,
+      "renal_warning_egfr": 45,
+      "default_route": "oral"
+    },
+    {
+      "ingredients": [
+        "furosemide"
+      ],
+      "atc_code": "C03CA01",
+      "drug_class": "Loop Diuretics",
+      "approved_indications": [
+        "Heart failure",
+        "edema",
+        "chronic kidney disease",
+        "hypertension"
+      ],
+      "max_daily_dose_mg": 600,
+      "renal_contraindication_egfr": null,
+      "renal_warning_egfr": null,
+      "default_route": "oral"
+    },
+    {
+      "ingredients": [
+        "amoxicillin"
+      ],
+      "atc_code": "J01CA04",
+      "drug_class": "Penicillins",
+      "approved_indications": [
+        "Bacterial infection",
+        "pneumonia",
+        "otitis media",
+        "pharyngitis",
+        "urinary tract infection",
+        "UTI",
+        "genitourinary tract infection"
+      ],
+      "max_daily_dose_mg": 3000,
+      "renal_contraindication_egfr": null,
+      "renal_warning_egfr": 30,
+      "default_route": "oral",
+      "indication_source": "Amoxicillin US prescribing information, Indications: infections of the genitourinary tract"
+    },
+    {
+      "ingredients": [
+        "amoxicillin",
+        "clavulanate"
+      ],
+      "atc_code": "J01CR02",
+      "drug_class": "Beta-Lactam / Beta-Lactamase Inhibitor Combinations",
+      "approved_indications": [
+        "Bacterial infection",
+        "community acquired pneumonia",
+        "sinusitis",
+        "uti",
+        "skin and soft tissue infection"
+      ],
+      "max_daily_dose_mg": 3000,
+      "renal_contraindication_egfr": null,
+      "renal_warning_egfr": 30,
+      "default_route": "oral"
+    },
+    {
+      "ingredients": [
+        "clarithromycin"
+      ],
+      "atc_code": "J01FA09",
+      "drug_class": "Macrolides",
+      "approved_indications": [
+        "Bacterial infection",
+        "pneumonia",
+        "pharyngitis",
+        "h. pylori eradication",
+        "bronchitis"
+      ],
+      "max_daily_dose_mg": 1000,
+      "renal_contraindication_egfr": null,
+      "renal_warning_egfr": 30,
+      "default_route": "oral"
+    },
+    {
+      "ingredients": [
+        "ciprofloxacin"
+      ],
+      "atc_code": "J01MA02",
+      "drug_class": "Fluoroquinolones",
+      "approved_indications": [
+        "Urinary tract infection",
+        "infectious diarrhea",
+        "bone and joint infection",
+        "prostatitis"
+      ],
+      "max_daily_dose_mg": 1500,
+      "renal_contraindication_egfr": null,
+      "renal_warning_egfr": 30,
+      "default_route": "oral"
+    },
+    {
+      "ingredients": [
+        "warfarin"
+      ],
+      "atc_code": "B01AA03",
+      "drug_class": "Vitamin K Antagonists / Anticoagulants",
+      "approved_indications": [
+        "Atrial fibrillation",
+        "deep vein thrombosis",
+        "pulmonary embolism",
+        "prosthetic heart valve"
+      ],
+      "max_daily_dose_mg": 15,
+      "renal_contraindication_egfr": null,
+      "renal_warning_egfr": null,
+      "default_route": "oral",
+      "risk_classes": [
+        {
+          "class": "high_alert",
+          "jurisdiction": "any",
+          "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): anticoagulants (warfarin)"
+        }
+      ]
+    },
+    {
+      "ingredients": [
+        "ibuprofen"
+      ],
+      "atc_code": "M01AE01",
+      "drug_class": "Nonsteroidal Anti-inflammatory Drugs (NSAIDs)",
+      "approved_indications": [
+        "Pain",
+        "inflammation",
+        "osteoarthritis",
+        "rheumatoid arthritis",
+        "fever",
+        "dysmenorrhea"
+      ],
+      "max_daily_dose_mg": 2400,
+      "renal_contraindication_egfr": 30,
+      "renal_warning_egfr": 60,
+      "default_route": "oral"
+    },
+    {
+      "ingredients": [
+        "naproxen"
+      ],
+      "atc_code": "M01AE02",
+      "drug_class": "Nonsteroidal Anti-inflammatory Drugs (NSAIDs)",
+      "approved_indications": [
+        "Pain",
+        "osteoarthritis",
+        "rheumatoid arthritis",
+        "ankylosing spondylitis",
+        "gout"
+      ],
+      "max_daily_dose_mg": 1250,
+      "renal_contraindication_egfr": 30,
+      "renal_warning_egfr": 60,
+      "default_route": "oral"
+    },
+    {
+      "ingredients": [
+        "acetaminophen"
+      ],
+      "atc_code": "N02BE01",
+      "drug_class": "Analgesics and Antipyretics",
+      "approved_indications": [
+        "Mild to moderate pain",
+        "fever",
+        "osteoarthritis"
+      ],
+      "max_daily_dose_mg": 4000,
+      "renal_contraindication_egfr": null,
+      "renal_warning_egfr": null,
+      "default_route": "oral"
+    },
+    {
+      "ingredients": [
+        "omeprazole"
+      ],
+      "atc_code": "A02BC01",
+      "drug_class": "Proton Pump Inhibitors (PPIs)",
+      "approved_indications": [
+        "GERD",
+        "gastroesophageal reflux",
+        "peptic ulcer disease",
+        "duodenal ulcer",
+        "erosive esophagitis"
+      ],
+      "max_daily_dose_mg": 80,
+      "renal_contraindication_egfr": null,
+      "renal_warning_egfr": null,
+      "default_route": "oral"
+    },
+    {
+      "ingredients": [
+        "levothyroxine"
+      ],
+      "atc_code": "H03AA01",
+      "drug_class": "Thyroid Hormones",
+      "approved_indications": [
+        "Hypothyroidism",
+        "thyroid hormone replacement",
+        "goiter"
+      ],
+      "max_daily_dose_mg": 0.3,
+      "renal_contraindication_egfr": null,
+      "renal_warning_egfr": null,
+      "default_route": "oral"
+    },
+    {
+      "ingredients": [
+        "sertraline"
+      ],
+      "atc_code": "N06AB06",
+      "drug_class": "Selective Serotonin Reuptake Inhibitors (SSRIs)",
+      "approved_indications": [
+        "Major depressive disorder",
+        "panic disorder",
+        "obsessive-compulsive disorder",
+        "generalized anxiety disorder",
+        "ptsd"
+      ],
+      "max_daily_dose_mg": 200,
+      "renal_contraindication_egfr": null,
+      "renal_warning_egfr": null,
+      "default_route": "oral"
+    },
+    {
+      "ingredients": [
+        "tramadol"
+      ],
+      "atc_code": "N02AX02",
+      "drug_class": "Opioid Analgesics",
+      "approved_indications": [
+        "Moderate to severe pain"
+      ],
+      "max_daily_dose_mg": 400,
+      "renal_contraindication_egfr": null,
+      "renal_warning_egfr": 30,
+      "default_route": "oral",
+      "risk_classes": [
+        {
+          "class": "controlled",
+          "jurisdiction": "US",
+          "source_reference": "DEA Schedule IV, 21 CFR 1308.14; final rule 79 FR 37623 (2 Jul 2014)"
+        },
+        {
+          "class": "high_alert",
+          "jurisdiction": "any",
+          "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): opioids"
+        }
+      ]
+    },
+    {
+      "ingredients": [
+        "sildenafil"
+      ],
+      "atc_code": "G04BE03",
+      "drug_class": "PDE-5 Inhibitors",
+      "approved_indications": [
+        "Erectile dysfunction",
+        "pulmonary arterial hypertension"
+      ],
+      "max_daily_dose_mg": 100,
+      "renal_contraindication_egfr": null,
+      "renal_warning_egfr": null,
+      "default_route": "oral"
+    },
+    {
+      "ingredients": [
+        "nitroglycerin"
+      ],
+      "atc_code": "C01DA02",
+      "drug_class": "Vasodilators / Nitrates",
+      "approved_indications": [
+        "Angina pectoris",
+        "coronary artery disease",
+        "acute coronary syndrome"
+      ],
+      "max_daily_dose_mg": 5,
+      "renal_contraindication_egfr": null,
+      "renal_warning_egfr": null,
+      "default_route": "sublingual"
+    },
+    {
+      "ingredients": [
+        "cephalexin"
+      ],
+      "atc_code": "J01DB01",
+      "drug_class": "First-Generation Cephalosporins",
+      "approved_indications": [
+        "Bacterial infection",
+        "skin and soft tissue infection",
+        "streptococcal pharyngitis",
+        "uti"
+      ],
+      "max_daily_dose_mg": 4000,
+      "renal_contraindication_egfr": null,
+      "renal_warning_egfr": 30,
+      "default_route": "oral"
+    }
+  ]
+}

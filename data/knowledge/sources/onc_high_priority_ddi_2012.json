@@ -1,0 +1,44 @@
+{
+  "_meta": {
+    "title": "ONC high-priority drug-drug interactions (contraindicated for concurrent use)",
+    "citation": "Phansalkar S, van der Sijs H, Tucker AD, et al. High-priority drug-drug interactions for use in electronic health records. J Am Med Inform Assoc. 2012;19(5):735-743. doi:10.1136/amiajnl-2011-000612. PMID 22539083. Table 2 (rows marked Accepted).",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3422823/",
+    "transcribed": "2026-11-26 from the PMC full text; pairs and class members as printed. The article states membership is suggested, not complete, and that the list is not a complete list of contraindicated pairs.",
+    "use": "Each expanded ingredient pair becomes a CANDIDATE rule. Nothing here fires until a pharmacist approves it.",
+    "spelling_corrections": {"Esmoprazole": "esomeprazole", "Voreconazole": "voriconazole", "Lisdexamefetamine": "lisdexamfetamine", "St John's wort": "st. john's wort", "Moclobamide": "moclobemide"},
+    "not_encoded": [
+      {"row": 21, "pair": "QT prolonging agents + QT prolonging agents", "reason": "Members come from the torsades.org (CredibleMeds) list, which is licensed; not approximated."},
+      {"row": 20, "pair": "Tricyclic antidepressants + MAO inhibitors", "reason_partial": "The table names the TCA class without members; members are listed below from the class name only where RxNorm resolves them, marked members_source=class_name_expansion for the pharmacist."}
+    ]
+  },
+  "pairs": [
+    {"row": 3, "object": "Amphetamine derivatives", "object_members": ["Dexmethylphenidate", "Dextroamphetamine", "Methylphenidate", "Lisdexamefetamine", "Methamphetamine", "Phendimetrazine", "Pseudoephedrine", "Amphetamine", "Benzphetamine", "Diethylpropion", "Phentermine", "Atomoxetine"],
+     "precipitant": "MAO inhibitors", "precipitant_members": ["Tranylcypromine", "Phenelzine", "Isocarboxazid", "Procarbazine", "Selegiline"]},
+    {"row": 4, "object": "Atazanavir", "object_members": ["Atazanavir"],
+     "precipitant": "Proton pump inhibitors", "precipitant_members": ["Omeprazole", "Lansoprazole", "Pantoprazole", "Rabeprazole", "Esmoprazole"]},
+    {"row": 6, "object": "Febuxostat", "object_members": ["Febuxostat"],
+     "precipitant": "Azathioprine and mercaptopurine", "precipitant_members": ["Azathioprine", "Mercaptopurine"]},
+    {"row": 8, "object": "Selective serotonin reuptake inhibitors", "object_members": ["Fluoxetine", "Paroxetine", "Citalopram", "Escitalopram", "Sertraline", "Fluvoxamine", "Duloxetine", "Nefazodone", "Desvenlafaxine", "Milnacipran", "Venlafaxine"],
+     "precipitant": "MAO inhibitors", "precipitant_members": ["Tranylcypromine", "Phenelzine", "Isocarboxazid", "Procarbazine", "Selegiline"]},
+    {"row": 11, "object": "Irinotecan", "object_members": ["Irinotecan"],
+     "precipitant": "CYP3A4 inhibitors", "precipitant_members": ["Ritonavir", "Nelfinavir", "Atazanavir", "Indinavir", "Saquinavir", "Amprenavir", "Darunavir", "Lopinavir", "Tipranavir", "Fosamprenavir", "Clarithromycin", "Erythromycin", "Telithromycin", "Amiodarone", "Verapamil", "Diltiazem", "Ketoconazole", "Itraconazole", "Fluconazole", "Voriconazole", "Nefazodone", "Aprepitant", "Cimetidine"]},
+    {"row": 16, "object": "Narcotic analgesics", "object_members": ["Meperidine", "Methadone", "Tapentadol", "Fentanyl", "Tramadol", "Dextromethorphan"],
+     "precipitant": "MAO inhibitors", "precipitant_members": ["Tranylcypromine", "Phenelzine", "Isocarboxazid", "Selegiline", "Procarbazine"]},
+    {"row": 20, "object": "Tricyclic antidepressants", "object_members": ["Amitriptyline", "Nortriptyline", "Imipramine", "Desipramine", "Doxepin", "Clomipramine", "Protriptyline", "Trimipramine"], "members_source": "class_name_expansion",
+     "precipitant": "MAO inhibitors", "precipitant_members": ["Tranylcypromine", "Phenelzine", "Isocarboxazid", "Selegiline", "Procarbazine"]},
+    {"row": 22, "object": "Ramelteon", "object_members": ["Ramelteon"],
+     "precipitant": "CYP1A2 inhibitors", "precipitant_members": ["Fluvoxamine", "Amiodarone", "Ticlopidine", "Ciprofloxacin"]},
+    {"row": 23, "object": "Strong CYP3A4 inducers", "object_members": ["Bosentan", "Rifapentine", "Carbamazepine", "Rifabutin", "Rifampin", "St John's wort"],
+     "precipitant": "Protease inhibitors", "precipitant_members": ["Ritonavir", "Amprenavir", "Atazanavir", "Darunavir", "Fosamprenavir", "Indinavir", "Lopinavir", "Nelfinavir", "Saquinavir", "Tipranavir"]},
+    {"row": 25, "object": "HMG-CoA reductase inhibitors", "object_members": ["Simvastatin", "Lovastatin"],
+     "precipitant": "CYP3A4 inhibitors", "precipitant_members": ["Indinavir", "Saquinavir", "Tipranavir", "Ritonavir", "Nelfinavir", "Atazanavir", "Amprenavir", "Darunavir", "Lopinavir", "Clarithromycin", "Erythromycin", "Telithromycin", "Amiodarone", "Verapamil", "Diltiazem", "Ketoconazole", "Itraconazole", "Fluconazole", "Voreconazole", "Nefazodone"]},
+    {"row": 27, "object": "CYP3A4 inhibitors", "object_members": ["Indinavir", "Saquinavir", "Tipranavir", "Ritonavir", "Nelfinavir", "Atazanavir", "Amprenavir", "Darunavir", "Lopinavir", "Clarithromycin", "Erythromycin", "Telithromycin", "Ketoconazole", "Itraconazole", "Voreconazole"],
+     "precipitant": "Ergot alkaloids and derivatives", "precipitant_members": ["Ergotamine", "Methylergonovine", "Dihydroergotamine", "Ergonovine"]},
+    {"row": 28, "object": "Tizanidine", "object_members": ["Tizanidine"],
+     "precipitant": "CYP1A2 inhibitors", "precipitant_members": ["Ciprofloxacin", "Fluvoxamine", "Mexiletine", "Propafenone", "Zileuton", "Amiodarone", "Ticlopidine"]},
+    {"row": 30, "object": "Tranylcypromine", "object_members": ["Tranylcypromine"],
+     "precipitant": "Procarbazine", "precipitant_members": ["Procarbazine"]},
+    {"row": 31, "object": "Triptans", "object_members": ["Sumatriptan", "Zolmitriptan", "Rizatriptan"],
+     "precipitant": "MAO inhibitors", "precipitant_members": ["Tranylcypromine", "Phenelzine", "Isocarboxazid", "Moclobamide", "Methylene blue"]}
+  ]
+}

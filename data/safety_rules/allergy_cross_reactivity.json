@@ -1,0 +1,93 @@
+[
+  {
+    "allergen_group": "penicillin",
+    "aliases": [
+      "penicillin",
+      "amoxicillin",
+      "ampicillin",
+      "penicillin g",
+      "penicillin v"
+    ],
+    "direct_members": [
+      "Amoxicillin",
+      "Amoxicillin-Clavulanate",
+      "Ampicillin",
+      "Penicillin"
+    ],
+    "cross_reactive_groups": [
+      {
+        "class_name": "First-Generation Cephalosporins",
+        "drugs": [
+          "Cephalexin",
+          "Cefazolin",
+          "Cefadroxil"
+        ],
+        "severity": "major",
+        "cross_reactivity_rate": "3-5%",
+        "message": "Patient has documented Penicillin allergy. First-generation cephalosporins share similar beta-lactam side chains; assess for IgE-mediated anaphylaxis history before administering."
+      }
+    ],
+    "version": "2026.10",
+    "source_reference": "ISMP / AAAAI Practice Parameters for Drug Allergy",
+    "verification_status": "curated_unverified"
+  },
+  {
+    "allergen_group": "nsaid",
+    "aliases": [
+      "nsaid",
+      "nsaids",
+      "ibuprofen",
+      "aspirin",
+      "naproxen"
+    ],
+    "direct_members": [
+      "Ibuprofen",
+      "Naproxen",
+      "Aspirin",
+      "Diclofenac",
+      "Ketorolac",
+      "Indomethacin"
+    ],
+    "cross_reactive_groups": [],
+    "version": "2026.10",
+    "source_reference": "ISMP / AAAAI Practice Parameters for Drug Allergy",
+    "verification_status": "curated_unverified"
+  },
+  {
+    "allergen_group": "sulfa",
+    "aliases": [
+      "sulfa",
+      "sulfonamides",
+      "bactrim",
+      "septra"
+    ],
+    "direct_members": [
+      "Sulfamethoxazole",
+      "Trimethoprim-Sulfamethoxazole"
+    ],
+    "cross_reactive_groups": [],
+    "version": "2026.10",
+    "source_reference": "ISMP / AAAAI Practice Parameters for Drug Allergy",
+    "verification_status": "curated_unverified"
+  },
+  {
+    "allergen_group": "opioid",
+    "aliases": [
+      "opioid",
+      "codeine",
+      "morphine",
+      "tramadol"
+    ],
+    "direct_members": [
+      "Tramadol",
+      "Codeine",
+      "Morphine",
+      "Oxycodone",
+      "Hydrocodone"
+    ],
+    "cross_reactive_groups": [],
+    "version": "2026.10",
+    "source_reference": "ISMP / AAAAI Practice Parameters for Drug Allergy",
+    "verification_status": "curated_unverified"
+  }
+]

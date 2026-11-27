@@ -1,0 +1,26 @@
+{
+  "_meta": {
+    "purpose": "LOINC codes and UCUM units for vitals / labs exported as FHIR Observation (Phase F3, FSD 5.2).",
+    "sources": {
+      "fhir_vital_signs": "HL7 FHIR R4 Vital Signs profile, http://hl7.org/fhir/R4/observation-vitalsigns.html (table of LOINC codes and UCUM units)",
+      "loinc": "LOINC, Regenstrief Institute, https://loinc.org (code pages for 4548-4, 2160-0, 14682-9)"
+    },
+    "review_status": "vital-sign codes are taken from the FHIR R4 Vital Signs profile; laboratory codes pending_terminologist_review",
+    "not_coded": "eGFR: LOINC codes are equation-specific and the documented equation is usually not stated, so a documented eGFR is exported with code.text only."
+  },
+  "observations": {
+    "bp": {"loinc": "85354-9", "display": "Blood pressure panel with all children optional", "category": "vital-signs", "source": "fhir_vital_signs",
+           "components": {"bp_systolic": {"loinc": "8480-6", "display": "Systolic blood pressure", "unit": "mm[Hg]", "unit_display": "mmHg"},
+                          "bp_diastolic": {"loinc": "8462-4", "display": "Diastolic blood pressure", "unit": "mm[Hg]", "unit_display": "mmHg"}}},
+    "heart_rate": {"loinc": "8867-4", "display": "Heart rate", "unit": "/min", "unit_display": "/min", "category": "vital-signs", "source": "fhir_vital_signs"},
+    "respiratory_rate": {"loinc": "9279-1", "display": "Respiratory rate", "unit": "/min", "unit_display": "/min", "category": "vital-signs", "source": "fhir_vital_signs"},
+    "temperature_c": {"loinc": "8310-5", "display": "Body temperature", "unit": "Cel", "unit_display": "C", "category": "vital-signs", "source": "fhir_vital_signs"},
+    "spo2": {"loinc": "2708-6", "display": "Oxygen saturation in Arterial blood", "unit": "%", "unit_display": "%", "category": "vital-signs", "source": "fhir_vital_signs"},
+    "weight_kg": {"loinc": "29463-7", "display": "Body weight", "unit": "kg", "unit_display": "kg", "category": "vital-signs", "source": "fhir_vital_signs"},
+    "height_cm": {"loinc": "8302-2", "display": "Body height", "unit": "cm", "unit_display": "cm", "category": "vital-signs", "source": "fhir_vital_signs"},
+    "hba1c": {"loinc": "4548-4", "display": "Hemoglobin A1c/Hemoglobin.total in Blood", "unit": "%", "unit_display": "%", "category": "laboratory", "source": "loinc"},
+    "creatinine_mg_dl": {"loinc": "2160-0", "display": "Creatinine [Mass/volume] in Serum or Plasma", "unit": "mg/dL", "unit_display": "mg/dL", "category": "laboratory", "source": "loinc"},
+    "creatinine_umol_l": {"loinc": "14682-9", "display": "Creatinine [Moles/volume] in Serum or Plasma", "unit": "umol/L", "unit_display": "umol/L", "category": "laboratory", "source": "loinc"},
+    "egfr": {"loinc": null, "display": "eGFR", "unit": "mL/min/{1.73_m2}", "unit_display": "mL/min/1.73m2", "category": "laboratory", "source": null}
+  }
+}

@@ -1,0 +1,335 @@
+"""
+Master Clinical Pipeline Orchestrator
+Complies with FSD §2 (Pipeline architecture) and BRD §5.1, §8.
+Coordinates Ingestion -> Clinical NLP -> ICD Hybrid Coder -> Medication Safety -> Guideline RAG -> Audit -> Routing.
+"""
+
+import hashlib
+import json
+import uuid
+from typing import Optional, Dict, Any, List
+from datetime import datetime, timezone
+
+from src.schemas.canonical import (
+    PipelineResult, OverallStatus, AlertSeverity, CodingStatus
+)
+from src.nlp.document_checks import multiple_patients, other_scripts
+from src.nlp.ner import ClinicalNER
+from src.coding.retriever import ICDRetriever
+from src.coding.reranker import ICDReranker
+from src.coding.selector import CandidateSelector
+from src.coding import calibration, plausibility
+from src.coding.rule_engine import ICDRuleEngine
+from src.safety.indication_checker import IndicationChecker
+from src.safety.ddi_checker import DDIChecker
+from src.safety.interaction_sources import SEVERITY_RANK
+from src.safety.allergy_checker import AllergyChecker
+from src.safety.dose_checker import DoseAndContraindicationChecker
+from src.safety.guideline_rag import GuidelineRAGEngine
+from src.safety.clinical_checks import ClinicalChecks
+from src.knowledge import runtime as kb_runtime
+from src.nlp.service_date import extract_service_date
+from src.terminology.crosswalk import Crosswalk
+from src.audit.logger import get_audit_logger
+from src.terminology.loader import get_icd_catalog
+from src.config import settings
+from src.nlp.text_utils import drug_ingredients
+
+# Medication parse flags that put the whole document on hold (FSD §3.8, FR-204, BR-034).
+HOLD_MED_FLAGS = ("unresolved_drug", "missing_dose", "missing_frequency", "dose_unit_unverifiable", "ocr_uncertain_token")
+# Document flags that make the whole output unreliable (F7): medications / allergies may belong to different people.
+HOLD_DOCUMENT_FLAGS = ("multiple_patients_suspected",)
+
+
+KB_NOTICE = ("Development knowledge base (open sources, partly curated, pending pharmacist review): "
+             "NOT FOR CLINICAL USE.")
+
+
+def knowledge_base_label() -> str:
+    if settings.KNOWLEDGE_BASE_CLASS == "licensed":
+        return f"licensed: {settings.KNOWLEDGE_BASE_NAME}"
+    if settings.KNOWLEDGE_BASE_CLASS == "pharmacist_reviewed":
+        return f"pharmacist-reviewed: {settings.KNOWLEDGE_BASE_NAME} (US public sources; approved rules only)"
+    return "development (open sources, not for clinical use)"
+
+
+def knowledge_base_notice() -> Optional[str]:
+    return None if settings.KNOWLEDGE_BASE_CLASS in ("licensed", "pharmacist_reviewed") else KB_NOTICE
+
+
+def code_confidence_threshold(code: str, tenant=None) -> float:
+    """Per-chapter threshold (BRU-5): longest matching prefix; tenant settings override globals."""
+    table = tenant.code_confidence_thresholds if tenant is not None else settings.CODE_CONFIDENCE_THRESHOLDS
+    best_len, best = -1, (tenant.confidence_high if tenant is not None else settings.CONFIDENCE_HIGH)
+    for prefix, thr in table.items():
+        if code.upper().startswith(prefix.upper()) and len(prefix) > best_len:
+            best_len, best = len(prefix), thr
+    return best
+
+
+def route(result: PipelineResult, ocr_uncertain_tokens: Optional[List[Any]] = None, tenant=None) -> List[str]:
+    """
+    Decide overall_status (FSD §3.8). Returns the list of reasons and sets result.overall_status.
+    hold_verify_prescriber > mandatory_review > ready_for_quick_approval.
+    """
+    hold: List[str] = []
+    review: List[str] = []
+
+    for m in result.medications:
+        for flag in HOLD_MED_FLAGS:
+            if flag in m.parse_flags:
+                hold.append(f"{flag}:{m.generic_name}")
+        if m.confidence < settings.MED_PARSE_CONFIDENCE_MIN:
+            hold.append(f"low_parse_confidence:{m.generic_name}")
+        if "daily_dose_not_computable" in m.parse_flags and "missing_frequency" not in m.parse_flags:
+            review.append(f"daily_dose_not_computable:{m.generic_name}")
+        for rc in m.risk_class:
+            if rc in settings.MANDATORY_REVIEW_RISK_CLASSES:
+                review.append(f"risk_class_{rc}:{m.generic_name}")
+        if m.indication_check.value == "unsupported":    # "unknown" adds no review reason by itself
+            review.append(f"indication_unsupported:{m.generic_name}")
+
+    if tenant is not None and tenant.formulary is not None:
+        allowed = {f.lower() for f in tenant.formulary}
+        for m in result.medications:
+            if m.rxnorm_cui and not (drug_ingredients(m.generic_name) <= allowed):
+                review.append(f"non_formulary:{m.generic_name}")
+
+    if ocr_uncertain_tokens:
+        hold.append(f"ocr_uncertain_tokens:{len(ocr_uncertain_tokens)}")
+
+    for a in result.safety_alerts:
+        if a.severity in (AlertSeverity.CONTRAINDICATED, AlertSeverity.MAJOR):
+            review.append(f"severe_alert:{a.alert_type.value}")
+
+    for d in result.diagnoses:
+        if d.codes and d.assertion.value != "absent":
+            top = d.codes[0]
+            if top.confidence < code_confidence_threshold(top.code, tenant):
+                review.append(f"low_code_confidence:{top.code}")
+        if d.status == CodingStatus.SUGGESTED_NOT_DOCUMENTED:
+            review.append("suggested_not_documented_diagnosis")
+        for f in d.rule_flags:
+            if f.startswith(("ADVISORY", "QUERY_", "extracted_from_narrative", "combination_code")):
+                continue  # informational, or a clinician query was raised instead; no review by itself
+            review.append(f"rule_flag:{f.split(':')[0]}")
+
+    for f in result.review_flags:
+        (hold if f.split(":")[0] in HOLD_DOCUMENT_FLAGS else review).append(f)
+
+    if hold:
+        result.overall_status = OverallStatus.HOLD_VERIFY_PRESCRIBER
+    elif review:
+        result.overall_status = OverallStatus.MANDATORY_REVIEW
+    else:
+        result.overall_status = OverallStatus.READY_FOR_QUICK_APPROVAL
+    # de-duplicate, keep order
+    return list(dict.fromkeys(hold + review))
+
+
+class ClinicalPipelineOrchestrator:
+    def __init__(self):
+        self.ner = ClinicalNER()
+        self.icd_service = get_icd_catalog()
+        self.icd_retriever = ICDRetriever()
+        self.icd_reranker = ICDReranker()
+        self.selector = CandidateSelector()
+        self.icd_rule_engine = ICDRuleEngine()
+        self.indication_checker = IndicationChecker()
+        self.ddi_checker = DDIChecker()
+        self.allergy_checker = AllergyChecker()
+        self.dose_checker = DoseAndContraindicationChecker()
+        self.guideline_rag = GuidelineRAGEngine()
+        self.clinical_checks = ClinicalChecks()
+        self.crosswalk = Crosswalk()
+        self.audit_logger = get_audit_logger()
+
+    @staticmethod
+    def _fingerprint_versions() -> Dict[str, str]:
+        """What produced this result, so a duplicate is reused only by the same version (versioning.py)."""
+        from src.pipeline import versioning
+        v = versioning.current_versions()
+        return {"build": v["build"], "kb_revision": v["kb_revision"], "fingerprint": versioning.fingerprint(v)}
+
+    def process_document(
+        self,
+        text: str,
+        document_id: Optional[str] = None,
+        patient_id: Optional[str] = "P-101",
+        encounter_id: Optional[str] = "ENC-501",
+        ocr_uncertain_tokens: Optional[List[Any]] = None,
+        date_of_service: Optional[Any] = None,
+        jurisdiction: Optional[str] = None,
+        ocr_confidence: Optional[float] = None,
+        tenant=None,
+        ocr_tokens: Optional[List[Any]] = None,
+    ) -> PipelineResult:
+        doc_id = document_id or f"doc-{uuid.uuid4().hex[:8]}"
+
+        # 0. Code-system edition in force for the date of service / jurisdiction (BRU-7)
+        if jurisdiction is None and tenant is not None:
+            jurisdiction = tenant.jurisdiction
+        # The submitted date wins; otherwise a clearly labelled, unambiguous date line in the note.
+        dos_source, dos_flags = ("submitted" if date_of_service else None), []
+        if not date_of_service:
+            date_of_service, dos_flags = extract_service_date(text)
+            dos_source = "document_text" if date_of_service else None
+        selection = self.icd_service.select(date_of_service, jurisdiction)
+        icd = selection.catalog
+
+        # 1. Clinical Extraction & Assertion
+        entities = self.ner.extract_entities(text)
+        diagnoses = entities["diagnoses"]
+        medications = entities["medications"]
+        allergies = entities["allergies"]
+        allergy_records = entities["allergy_records"]
+        allergy_status = entities["allergy_status"]
+        review_flags = (list(entities["allergy_flags"]) + list(entities.get("document_flags", []))
+                        + dos_flags + list(selection.flags))
+        # F7 (FSD §12): one page holding several patients; text in a script the extractor cannot read
+        mp = multiple_patients(text)
+        if mp:
+            review_flags.append(f"multiple_patients_suspected:{mp}")
+        review_flags.extend(f"language_not_supported:{s}" for s in other_scripts(text))
+        investigations = entities["investigations"]
+        advice = entities["advice"]
+        vitals_labs = entities["vitals_labs"]
+
+        # 2. ICD Coding - Candidate Retrieval
+        # No edition in force -> abstain from coding entirely (flagged above).
+        clinician_queries: List[str] = []
+        if icd is not None:
+            for diag in diagnoses:
+                diag.codes = self.icd_retriever.retrieve_for_diagnosis(diag, catalog=icd)
+
+            # Inferred Diagnoses from medications (BR-015, FR-601)
+            inferred_diags = self.icd_retriever.infer_from_medications(medications, diagnoses, catalog=icd)
+            diagnoses.extend(inferred_diags)
+
+            # Age/sex plausibility (documented age / sex only) and minimum score for alternatives,
+            # before selection so no implausible code can be chosen (src/coding/plausibility.py).
+            plausibility.apply(diagnoses, vitals_labs.get("age_years"), vitals_labs.get("gender"))
+            plausibility.apply_qualifiers(diagnoses, text)   # alternatives with undocumented qualifiers
+
+            # C2: constrained selection among retrieved candidates (deterministic unless LLM enabled)
+            for diag in diagnoses:
+                if diag.codes:
+                    self.selector.apply(diag, text)
+
+            # Symptoms vs diagnoses: ICD-10(-CM) chapter 18 (R00-R99) codes are symptoms/signs
+            for diag in diagnoses:
+                if diag.codes and diag.codes[0].code.upper().startswith("R"):
+                    diag.entity_type = "symptom"
+
+            # 3. ICD Combination Code Resolution & Re-ranking
+            diagnoses = self.icd_reranker.rerank_and_resolve_combinations(diagnoses, catalog=icd)
+            plausibility.apply(diagnoses, vitals_labs.get("age_years"), vitals_labs.get("gender"))
+            plausibility.apply_qualifiers(diagnoses, text)   # alternatives with undocumented qualifiers
+
+            # C5: combine confidence features and apply the fitted calibrator (if any)
+            extra = {"ocr_mean_confidence": ocr_confidence} if ocr_confidence is not None else None
+            for diag in diagnoses:
+                calibration.apply(diag.codes + diag.additional_codes, extra)
+
+            # 4. Deterministic Rule Validation & Clinician Queries
+            diagnoses, clinician_queries = self.icd_rule_engine.validate_diagnoses(diagnoses, catalog=icd)
+            plausibility.finalize_statuses(diagnoses)     # only the selected code can be "confirmed"
+
+        # 4b. Crosswalks for coded diagnoses (C6, BR-014) - always marked for review
+        for diag in diagnoses:
+            if diag.codes and icd is not None:
+                m11 = self.crosswalk.to_icd11(diag.codes[0].code, getattr(icd, "code_system", "ICD-10-CM"))
+                if m11:
+                    diag.crosswalks["icd11"] = m11
+                sct = self.crosswalk.to_snomed(icd, diag.codes[0].code)
+                if sct:
+                    diag.crosswalks["snomed_ct"] = sct
+
+        # 5. Indication Consistency Checking
+        medications = self.indication_checker.check_indications(medications, diagnoses)
+
+        # 6. Safety Checks (deterministic rule / DB lookups only)
+        review_flags.extend(self.clinical_checks.enrich_vitals(vitals_labs))  # eGFR (CKD-EPI 2021) before renal checks
+        review_flags.extend(f"implausible_vital:{n}" for n in vitals_labs.get("implausible_values", []))  # FR-404
+        all_safety_alerts = []
+        all_safety_alerts.extend(self.ddi_checker.check_interactions(medications))
+        all_safety_alerts.extend(self.allergy_checker.check_allergies(medications, allergies))
+        all_safety_alerts.extend(self.dose_checker.check_all(medications, diagnoses, vitals_labs))
+        c4_alerts, c4_flags = self.clinical_checks.run(medications, diagnoses, vitals_labs, all_safety_alerts)
+        all_safety_alerts.extend(c4_alerts)
+        review_flags.extend(f for f in c4_flags if f not in review_flags)
+        # Phase I: in pharmacist_reviewed mode, unsigned curated files and drugs without a completed
+        # pharmacist review are flagged (client decision 2026-11-26: flag + pharmacist review).
+        review_flags.extend(f for f in kb_runtime.document_flags(medications) if f not in review_flags)
+        # Most severe first, so reviewers see contraindicated/major alerts at the top (stable sort).
+        all_safety_alerts.sort(key=lambda a: -SEVERITY_RANK[a.severity])
+
+        # 7. Guideline Concordance & Treatment Plan Assembly
+        treatment_plan = self.guideline_rag.evaluate_treatment_concordance(
+            diagnoses=diagnoses,
+            medications=medications,
+            investigations=investigations,
+            advice=advice
+        )
+
+        result = PipelineResult(
+            document_id=doc_id,
+            encounter_id=encounter_id,
+            patient_id=patient_id,
+            created_at=datetime.now(timezone.utc),
+            date_of_service=(str(date_of_service)[:10] if date_of_service else None),
+            date_of_service_source=dos_source,
+            versions={
+                "pipeline": settings.PIPELINE_VERSION,
+                "icd": selection.label,
+                "rxnorm": self.ner.rx_catalog.version_label,
+                "rules": settings.RULES_VERSION,
+                "calibration": calibration.calibration_label(),
+                "knowledge_base": knowledge_base_label(),
+                **self._fingerprint_versions(),
+                **{f"ddi_{k}": v for k, v in self.ddi_checker.versions.items()},
+            },
+            diagnoses=diagnoses,
+            medications=medications,
+            allergies=allergies,
+            allergy_records=allergy_records,
+            allergy_status=allergy_status,
+            vitals_labs=vitals_labs,
+            treatment=treatment_plan,
+            safety_alerts=all_safety_alerts,
+            clinician_queries=clinician_queries,
+            review_flags=review_flags,
+            excluded_text_spans=entities.get("excluded_spans", []),
+            raw_text=text,
+            normalized_text=text,
+            knowledge_base_notice=knowledge_base_notice(),
+        )
+
+        # 7b. OCR: evidence -> page/bbox, and items touching a flagged OCR token are marked (E1)
+        if ocr_tokens:
+            from src.ocr.evidence import link_ocr_evidence
+            link_ocr_evidence(result, ocr_tokens)
+
+        # 8. Confidence, Risk & Routing Triage (FSD §3.8)
+        result.routing_reasons = route(result, ocr_uncertain_tokens, tenant)
+
+        # 9. Append to Immutable Audit Log (BR-032) - hashes only, no PHI
+        output_json = result.model_dump_json()
+        self.audit_logger.log_event(
+            event_type="PIPELINE_EXECUTION",
+            document_id=doc_id,
+            payload={
+                "input_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
+                "output_sha256": hashlib.sha256(output_json.encode("utf-8")).hexdigest(),
+                "overall_status": result.overall_status.value,
+                "routing_reasons": [r.split(":")[0] for r in result.routing_reasons],
+                "diagnosis_count": len(diagnoses),
+                "medication_count": len(medications),
+                "alert_count": len(all_safety_alerts),
+                "alert_ids": [a.id for a in all_safety_alerts],
+                "severe_alert_count": sum(1 for a in all_safety_alerts if a.severity in [AlertSeverity.CONTRAINDICATED, AlertSeverity.MAJOR]),
+                "versions": result.versions
+            }
+        )
+
+        return result

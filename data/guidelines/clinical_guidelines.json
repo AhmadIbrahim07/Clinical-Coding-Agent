@@ -1,0 +1,42 @@
+[
+  {
+    "condition": "Type 2 diabetes mellitus",
+    "icd_prefixes": ["E11"],
+    "guideline_title": "ADA Standards of Medical Care in Diabetes (2026)",
+    "first_line_therapy": ["Metformin", "Lifestyle modification", "Medical nutrition therapy"],
+    "second_line_therapy": ["SGLT2 inhibitors", "GLP-1 receptor agonists", "DPP-4 inhibitors"],
+    "investigations_recommended": ["HbA1c every 3-6 months", "Serum creatinine and eGFR", "Urine albumin-to-creatinine ratio (uACR) annually", "Lipid panel", "Dilated eye exam"],
+    "lifestyle_advice": ["Structured aerobic and resistance exercise (≥ 150 min/week)", "Weight management", "Carbohydrate awareness and dietary counseling"],
+    "citation": "American Diabetes Association (ADA). Standards of Care in Diabetes—2026. Diabetes Care 2026; 49(Suppl. 1)."
+  },
+  {
+    "condition": "Essential (primary) hypertension",
+    "icd_prefixes": ["I10"],
+    "guideline_title": "ACC/AHA Guideline for the Prevention, Detection, Evaluation, and Management of High Blood Pressure",
+    "first_line_therapy": ["ACE inhibitors", "Angiotensin receptor blockers (ARBs)", "Dihydropyridine calcium channel blockers", "Thiazide diuretics"],
+    "second_line_therapy": ["Beta-blockers (compelling indications: CAD, HFrEF)", "Mineralocorticoid receptor antagonists"],
+    "investigations_recommended": ["Basic metabolic panel (BMP)", "Serum potassium and eGFR", "Urinalysis", "Lipid profile", "12-lead ECG"],
+    "lifestyle_advice": ["DASH dietary pattern", "Sodium restriction (< 2,300 mg/day, ideal < 1,500 mg/day)", "Physical activity", "Moderation of alcohol consumption"],
+    "citation": "Whelton PK, et al. 2018 ACC/AHA/AAPA/ABC/ACPM/AGS/APhA/ASH/ASPC/NMA/PCNA Guideline for the Evaluation and Management of High Blood Pressure in Adults. J Am Coll Cardiol."
+  },
+  {
+    "condition": "Chronic kidney disease",
+    "icd_prefixes": ["N18"],
+    "guideline_title": "KDIGO 2024 Clinical Practice Guideline for the Evaluation and Management of Chronic Kidney Disease",
+    "first_line_therapy": ["ACE inhibitor or ARB (for albuminuria/hypertension)", "SGLT2 inhibitor (for eGFR ≥ 20 with albuminuria or T2DM)", "Statin therapy"],
+    "second_line_therapy": ["Nonsteroidal mineralocorticoid receptor antagonists (Finerenone)"],
+    "investigations_recommended": ["eGFR and serum creatinine monitoring", "Urine albumin-to-creatinine ratio (uACR)", "Serum potassium", "Serum bicarbonate", "Calcium, phosphate, PTH"],
+    "lifestyle_advice": ["Dietary protein intake ~ 0.8 g/kg/day", "Sodium restriction < 2 g/day", "Avoid nephrotoxic agents (NSAIDs, aminoglycosides)"],
+    "citation": "Kidney Disease: Improving Global Outcomes (KDIGO) CKD Work Group. KDIGO 2024 Clinical Practice Guideline for the Evaluation and Management of Chronic Kidney Disease. Kidney Int 2024."
+  },
+  {
+    "condition": "Chronic obstructive pulmonary disease",
+    "icd_prefixes": ["J44"],
+    "guideline_title": "Global Initiative for Chronic Obstructive Lung Disease (GOLD) Report 2026",
+    "first_line_therapy": ["Short-acting bronchodilators (SABA/SAMA) for rescue", "Long-acting muscarinic antagonist (LAMA)", "Long-acting beta-2 agonist (LABA)"],
+    "second_line_therapy": ["Inhaled corticosteroids (ICS) for high blood eosinophils (≥ 300 cells/µL) or frequent exacerbations"],
+    "investigations_recommended": ["Post-bronchodilator spirometry", "Pulse oximetry", "Chest radiography for acute exacerbations", "Alpha-1 antitrypsin screening"],
+    "lifestyle_advice": ["Immediate and sustained smoking cessation", "Pulmonary rehabilitation", "Annual influenza, pneumococcal, and COVID-19 vaccinations"],
+    "citation": "Global Strategy for the Diagnosis, Management, and Prevention of Chronic Obstructive Pulmonary Disease (2026 Report)."
+  }
+]

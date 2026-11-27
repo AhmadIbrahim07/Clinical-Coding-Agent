@@ -1,0 +1,75 @@
+"""
+Compound diagnosis-line splitter (A1, BRU-2 / BR-006).
+
+Splits "no diabetes and no hypertension" / "HTN, DM; asthma" / "HTN/DM" into parts
+that are each asserted with their own scope, while keeping single diagnoses whose
+right-hand side is a qualifier intact ("T2DM with CKD", "Diabetes mellitus, type 2",
+"Pneumonia, left lower lobe", "CKD stage 3").
+"""
+
+import re
+from dataclasses import dataclass
+from typing import List, Optional
+
+# Separators. "/" only splits between two tokens of 2+ letters so h/o, r/o, s/p, f/h/o,
+# c/o and w/ stay intact.
+_SPLIT = re.compile(
+    r"\s*;\s*"
+    r"|\s*,\s*"
+    r"|\s+(?:and/or|and|or|nor)\s+"
+    r"|(?<=[A-Za-z]{2})\s*/\s*(?=[A-Za-z]{2})",
+    re.IGNORECASE,
+)
+
+# A right-hand part starting with one of these is a qualifier of the left part, not a
+# new diagnosis.
+_QUALIFIER_START = re.compile(
+    r"^(?:type|stage|grade|class|unspecified|nos|left|right|bilateral|unilateral|with|without|"
+    r"w/o?|due|secondary|in|of|on|controlled|uncontrolled|not\s+otherwise|initial|subsequent|"
+    r"sequela|\d)\b",
+    re.IGNORECASE,
+)
+
+
+@dataclass
+class Part:
+    text: str
+    start: int                 # offset within the line
+    separator: Optional[str]   # separator that preceded this part (None for the first)
+
+
+def _sep_kind(sep: str) -> str:
+    s = sep.strip().lower()
+    if s == ";":
+        return ";"
+    if s == ",":
+        return ","
+    if s == "/":
+        return "/"
+    return s  # and / or / nor / and/or
+
+
+def split_compound(line: str) -> List[Part]:
+    parts: List[Part] = []
+    pos = 0
+    pending_sep: Optional[str] = None
+    for m in _SPLIT.finditer(line):
+        seg = line[pos:m.start()]
+        if seg.strip():
+            parts.append(Part(seg.strip(), pos + (len(seg) - len(seg.lstrip())), pending_sep))
+        pending_sep = _sep_kind(m.group(0))
+        pos = m.end()
+    tail = line[pos:]
+    if tail.strip():
+        parts.append(Part(tail.strip(), pos + (len(tail) - len(tail.lstrip())), pending_sep))
+
+    # Merge qualifier fragments back into the preceding part.
+    merged: List[Part] = []
+    for p in parts:
+        if merged and p.separator in (",", "/") and _QUALIFIER_START.match(p.text):
+            prev = merged[-1]
+            end = p.start + len(p.text)
+            merged[-1] = Part(line[prev.start:end].strip(), prev.start, prev.separator)
+        else:
+            merged.append(p)
+    return merged or [Part(line.strip(), 0, None)]

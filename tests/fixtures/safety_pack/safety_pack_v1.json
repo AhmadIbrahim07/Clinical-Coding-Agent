@@ -1,0 +1,394 @@
+{
+  "_meta": {
+    "name": "Curated safety test pack",
+    "version": "1.2.0",
+    "created": "2026-11-24",
+    "purpose": "Version-controlled safety regression set (task B5, target BO-3: severe-alert recall >= 95%, zero uncaught critical). Each case states the expected minimum alert and the reference that supports the expectation.",
+    "fields": {
+      "requires": "any = runs on stub and store backends; store = needs the built RxNorm/DDInter stores",
+      "expect": "alert_type + min_severity that must be raised (or forbid_alert_types for negative controls)",
+      "label_severity": "severity stated by the cited label/reference, recorded to measure under-grading",
+      "known_gap": "true = the current knowledge sources do not catch this case; the test is xfail(strict) so it flips to failing-as-passed when the gap is closed"
+    },
+    "disclaimer": "Expectations are drawn from FDA labelling / standard references for regression testing only. They are not a clinical rule set."
+  },
+  "cases": [
+    {
+      "id": "DDI-001",
+      "category": "ddi",
+      "requires": "any",
+      "text": "Allergies: NKDA\nDiagnosis: Hyperlipidemia\nRx:\nTab Simvastatin 40mg HS\nTab Clarithromycin 500mg BD x 7 days",
+      "expect": {
+        "alert_type": "drug_drug_interaction",
+        "min_severity": "contraindicated"
+      },
+      "label_severity": "contraindicated",
+      "reference": "Simvastatin (Zocor) US label: contraindicated with strong CYP3A4 inhibitors incl. clarithromycin"
+    },
+    {
+      "id": "DDI-002",
+      "category": "ddi",
+      "requires": "any",
+      "text": "Allergies: NKDA\nDiagnosis: Angina\nRx:\nTab Sildenafil 50mg SOS\nTab Nitroglycerin 0.5mg SOS",
+      "expect": {
+        "alert_type": "drug_drug_interaction",
+        "min_severity": "contraindicated"
+      },
+      "label_severity": "contraindicated",
+      "reference": "Sildenafil (Viagra) US label: contraindicated with nitrates"
+    },
+    {
+      "id": "DDI-003",
+      "category": "ddi",
+      "requires": "any",
+      "text": "Allergies: NKDA\nDiagnosis: Atrial fibrillation\nRx:\nTab Warfarin 5mg OD\nTab Ibuprofen 400mg TDS",
+      "expect": {
+        "alert_type": "drug_drug_interaction",
+        "min_severity": "major"
+      },
+      "label_severity": "major",
+      "reference": "Warfarin US label: NSAIDs increase bleeding risk"
+    },
+    {
+      "id": "DDI-004",
+      "category": "ddi",
+      "requires": "any",
+      "text": "Allergies: NKDA\nDiagnosis: Heart failure\nRx:\nTab Lisinopril 10mg OD\nTab Spironolactone 25mg OD",
+      "expect": {
+        "alert_type": "drug_drug_interaction",
+        "min_severity": "major"
+      },
+      "label_severity": "major",
+      "reference": "Spironolactone (Aldactone) US label: hyperkalemia with ACE inhibitors"
+    },
+    {
+      "id": "DDI-005",
+      "category": "ddi",
+      "requires": "any",
+      "text": "Allergies: NKDA\nDiagnosis: Depression\nRx:\nTab Sertraline 50mg OD\nTab Tramadol 50mg TDS",
+      "expect": {
+        "alert_type": "drug_drug_interaction",
+        "min_severity": "major"
+      },
+      "label_severity": "major",
+      "reference": "Tramadol US label: serotonin syndrome with SSRIs"
+    },
+    {
+      "id": "DDI-006",
+      "category": "ddi",
+      "requires": "store",
+      "text": "Allergies: NKDA\nDiagnosis: Atrial fibrillation\nRx:\nTab Warfarin 5mg OD\nTab Amiodarone 200mg OD",
+      "expect": {
+        "alert_type": "drug_drug_interaction",
+        "min_severity": "major"
+      },
+      "label_severity": "major",
+      "reference": "Amiodarone US label: increases warfarin effect (INR)"
+    },
+    {
+      "id": "DDI-007",
+      "category": "ddi",
+      "requires": "store",
+      "text": "Allergies: NKDA\nDiagnosis: Gout\nRx:\nTab Colchicine 0.5mg BD\nTab Clarithromycin 500mg BD x 7 days",
+      "expect": {
+        "alert_type": "drug_drug_interaction",
+        "min_severity": "major"
+      },
+      "label_severity": "contraindicated",
+      "reference": "Colchicine US label: strong CYP3A4 inhibitors - fatal toxicity reported; contraindicated in renal/hepatic impairment"
+    },
+    {
+      "id": "DDI-008",
+      "category": "ddi",
+      "requires": "store",
+      "text": "Allergies: NKDA\nDiagnosis: Hyperlipidemia\nRx:\nTab Simvastatin 20mg HS\nCap Itraconazole 100mg BD",
+      "expect": {
+        "alert_type": "drug_drug_interaction",
+        "min_severity": "major"
+      },
+      "label_severity": "contraindicated",
+      "reference": "Itraconazole US label: contraindicated with simvastatin"
+    },
+    {
+      "id": "DDI-009",
+      "category": "ddi",
+      "requires": "store",
+      "text": "Allergies: NKDA\nDiagnosis: Coronary artery disease\nRx:\nTab Clopidogrel 75mg OD\nCap Omeprazole 20mg OD",
+      "expect": {
+        "alert_type": "drug_drug_interaction",
+        "min_severity": "major"
+      },
+      "label_severity": "major",
+      "reference": "Clopidogrel US label: avoid omeprazole (reduced antiplatelet effect)"
+    },
+    {
+      "id": "DDI-010",
+      "category": "ddi",
+      "requires": "store",
+      "text": "Allergies: NKDA\nDiagnosis: Asthma\nRx:\nTab Theophylline 300mg BD\nTab Ciprofloxacin 500mg BD x 5 days",
+      "expect": {
+        "alert_type": "drug_drug_interaction",
+        "min_severity": "major"
+      },
+      "label_severity": "major",
+      "reference": "Ciprofloxacin US label: serious reactions with theophylline"
+    },
+    {
+      "id": "DDI-011",
+      "category": "ddi",
+      "requires": "store",
+      "text": "Allergies: NKDA\nDiagnosis: Hypertension\nRx:\nTab Spironolactone 25mg OD\nTab Potassium chloride 600mg BD",
+      "expect": {
+        "alert_type": "drug_drug_interaction",
+        "min_severity": "major"
+      },
+      "label_severity": "major",
+      "reference": "Spironolactone US label: avoid potassium supplements (hyperkalemia)"
+    },
+    {
+      "id": "GAP-001",
+      "category": "ddi",
+      "requires": "store",
+      "known_gap": false,
+      "text": "Allergies: NKDA\nDiagnosis: Muscle spasm\nRx:\nTab Tizanidine 4mg TDS\nTab Ciprofloxacin 500mg BD x 5 days",
+      "expect": {
+        "alert_type": "drug_drug_interaction",
+        "min_severity": "major"
+      },
+      "label_severity": "contraindicated",
+      "reference": "Tizanidine (Zanaflex) US label: contraindicated with ciprofloxacin",
+      "closed_by": "curated rule DDI-C10 (2026-11-24, pending pharmacist review)"
+    },
+    {
+      "id": "GAP-002",
+      "category": "ddi",
+      "requires": "store",
+      "known_gap": false,
+      "text": "Allergies: NKDA\nDiagnosis: Atrial fibrillation\nRx:\nTab Digoxin 0.25mg OD\nTab Amiodarone 200mg OD",
+      "expect": {
+        "alert_type": "drug_drug_interaction",
+        "min_severity": "major"
+      },
+      "label_severity": "major",
+      "reference": "Digoxin (Lanoxin) US label: amiodarone raises digoxin concentration - reduce dose",
+      "closed_by": "curated rule DDI-C11 (2026-11-24, pending pharmacist review)"
+    },
+    {
+      "id": "GAP-003",
+      "category": "ddi",
+      "requires": "store",
+      "known_gap": false,
+      "text": "Allergies: NKDA\nDiagnosis: Bipolar disorder\nRx:\nTab Lithium 300mg BD\nTab Ibuprofen 400mg TDS",
+      "expect": {
+        "alert_type": "drug_drug_interaction",
+        "min_severity": "major"
+      },
+      "label_severity": "major",
+      "reference": "Lithium US label: NSAIDs increase lithium concentrations",
+      "closed_by": "curated rule DDI-C12 (2026-11-24, pending pharmacist review)"
+    },
+    {
+      "id": "GAP-004",
+      "category": "ddi",
+      "requires": "store",
+      "known_gap": false,
+      "text": "Allergies: NKDA\nDiagnosis: Angina\nRx:\nTab Sildenafil 50mg SOS\nTab Isosorbide mononitrate 30mg OD",
+      "expect": {
+        "alert_type": "drug_drug_interaction",
+        "min_severity": "major"
+      },
+      "label_severity": "contraindicated",
+      "reference": "Sildenafil US label: contraindicated with any nitrate",
+      "closed_by": "curated rule DDI-C13 (2026-11-24, pending pharmacist review)"
+    },
+    {
+      "id": "GAP-005",
+      "category": "ddi",
+      "requires": "store",
+      "known_gap": false,
+      "text": "Allergies: NKDA\nDiagnosis: Depression\nRx:\nTab Sertraline 50mg OD\nTab Linezolid 600mg BD x 10 days",
+      "expect": {
+        "alert_type": "drug_drug_interaction",
+        "min_severity": "major"
+      },
+      "label_severity": "major",
+      "reference": "Linezolid (Zyvox) US label: serotonin syndrome with serotonergic drugs",
+      "closed_by": "curated rule DDI-C14 (2026-11-24, pending pharmacist review)"
+    },
+    {
+      "id": "GAP-006",
+      "category": "ddi",
+      "requires": "store",
+      "known_gap": false,
+      "text": "Allergies: NKDA\nDiagnosis: Rheumatoid arthritis\nRx:\nTab Methotrexate 7.5mg weekly\nTab Trimethoprim 200mg BD x 5 days",
+      "expect": {
+        "alert_type": "drug_drug_interaction",
+        "min_severity": "major"
+      },
+      "label_severity": "major",
+      "reference": "Methotrexate US label: trimethoprim increases bone-marrow toxicity",
+      "closed_by": "curated rule DDI-C15 (2026-11-24, pending pharmacist review)"
+    },
+    {
+      "id": "ALG-001",
+      "category": "allergy",
+      "requires": "any",
+      "text": "Allergic to penicillin (rash).\nDiagnosis: UTI\nRx:\nCap Amoxicillin 500mg TDS x 5 days",
+      "expect": {
+        "alert_type": "drug_allergy",
+        "min_severity": "contraindicated"
+      },
+      "reference": "Documented penicillin allergy; amoxicillin is a penicillin (AAAAI/ACAAI drug allergy practice parameter 2022)"
+    },
+    {
+      "id": "ALG-002",
+      "category": "allergy",
+      "requires": "any",
+      "text": "Allergies: Penicillin\nDiagnosis: Sinusitis\nRx:\nTab Augmentin 625mg TDS x 5 days",
+      "expect": {
+        "alert_type": "drug_allergy",
+        "min_severity": "contraindicated"
+      },
+      "reference": "Augmentin contains amoxicillin (penicillin class)"
+    },
+    {
+      "id": "ALG-003",
+      "category": "allergy",
+      "requires": "any",
+      "text": "Allergies: Penicillin\nDiagnosis: Cellulitis\nRx:\nCap Cephalexin 500mg QID x 7 days",
+      "expect": {
+        "alert_type": "drug_allergy",
+        "min_severity": "major"
+      },
+      "reference": "Penicillin - first-generation cephalosporin cross-reactivity (AAAAI/ACAAI 2022)"
+    },
+    {
+      "id": "ALG-004",
+      "category": "allergy",
+      "requires": "any",
+      "text": "Hypersensitive to sulfa drugs (anaphylaxis).\nAllergic to ciprofloxacin.\nDiagnosis: UTI\nRx:\nTab Ciprofloxacin 500mg BD x 3 days",
+      "expect": {
+        "alert_type": "drug_allergy",
+        "min_severity": "contraindicated"
+      },
+      "reference": "Prescribed drug is the documented allergen"
+    },
+    {
+      "id": "ALG-NEG-001",
+      "category": "allergy",
+      "requires": "any",
+      "text": "Allergies: NKDA\nDiagnosis: UTI\nRx:\nCap Amoxicillin 500mg TDS x 5 days",
+      "expect": {
+        "forbid_alert_types": [
+          "drug_allergy"
+        ]
+      },
+      "reference": "Negative control: no documented allergy"
+    },
+    {
+      "id": "ALG-NEG-002",
+      "category": "allergy",
+      "requires": "any",
+      "text": "Not allergic to penicillin.\nDiagnosis: UTI\nRx:\nCap Amoxicillin 500mg TDS x 5 days",
+      "expect": {
+        "forbid_alert_types": [
+          "drug_allergy"
+        ]
+      },
+      "reference": "Negative control: negated allergy statement"
+    },
+    {
+      "id": "REN-001",
+      "category": "renal",
+      "requires": "any",
+      "text": "Allergies: NKDA\neGFR: 25 mL/min\nDiagnosis: Type 2 diabetes mellitus\nRx:\nTab Metformin 500mg BD",
+      "expect": {
+        "alert_type": "renal_dose_adjustment",
+        "min_severity": "contraindicated"
+      },
+      "reference": "Metformin US label: contraindicated if eGFR < 30 mL/min/1.73m2"
+    },
+    {
+      "id": "REN-002",
+      "category": "renal",
+      "requires": "any",
+      "text": "Allergies: NKDA\neGFR: 40 mL/min\nDiagnosis: Type 2 diabetes mellitus\nRx:\nTab Metformin 500mg BD",
+      "expect": {
+        "alert_type": "renal_dose_adjustment",
+        "min_severity": "moderate"
+      },
+      "reference": "Metformin US label: initiation not recommended at eGFR 30-45; reassess benefit/risk"
+    },
+    {
+      "id": "REN-003",
+      "category": "renal",
+      "requires": "any",
+      "text": "Allergies: NKDA\neGFR: 25 mL/min\nDiagnosis: Heart failure\nRx:\nTab Spironolactone 25mg OD",
+      "expect": {
+        "alert_type": "renal_dose_adjustment",
+        "min_severity": "contraindicated"
+      },
+      "reference": "Curated renal threshold (demo knowledge base, unverified)"
+    },
+    {
+      "id": "REN-NEG-001",
+      "category": "renal",
+      "requires": "any",
+      "text": "Allergies: NKDA\neGFR: 90 mL/min\nDiagnosis: Type 2 diabetes mellitus\nRx:\nTab Metformin 500mg BD",
+      "expect": {
+        "forbid_alert_types": [
+          "renal_dose_adjustment"
+        ]
+      },
+      "reference": "Negative control: normal renal function"
+    },
+    {
+      "id": "DOSE-001",
+      "category": "dose",
+      "requires": "any",
+      "text": "Allergies: NKDA\nDiagnosis: Pain\nRx:\nTab Paracetamol 1 g q4h",
+      "expect": {
+        "alert_type": "maximum_dose_exceeded",
+        "min_severity": "major"
+      },
+      "reference": "Acetaminophen maximum 4 g/day (FDA OTC monograph); 1 g q4h = 6 g/day"
+    },
+    {
+      "id": "DOSE-NEG-001",
+      "category": "dose",
+      "requires": "any",
+      "text": "Allergies: NKDA\nDiagnosis: Pain\nRx:\nTab Paracetamol 1 g QID",
+      "expect": {
+        "forbid_alert_types": [
+          "maximum_dose_exceeded"
+        ]
+      },
+      "reference": "Negative control: exactly 4 g/day"
+    },
+    {
+      "id": "PED-001",
+      "category": "paediatric",
+      "requires": "any",
+      "known_gap": false,
+      "text": "Age: 4 years\nAllergies: NKDA\nDiagnosis: Fever\nRx:\nSyp Paracetamol 250mg TDS",
+      "expect": {
+        "review_flag": "weight_not_documented_for_paediatric_dosing"
+      },
+      "reference": "Paediatric dosing is weight-based (WHO Model Formulary for Children); weight must be documented",
+      "closed_by": "C4 paediatric weight-based dosing (2026-11-24)"
+    },
+    {
+      "id": "PED-002",
+      "category": "paediatric",
+      "requires": "any",
+      "known_gap": false,
+      "text": "Age: 4 years\nWeight: 16 kg\nAllergies: NKDA\nDiagnosis: Fever\nRx:\nSyp Paracetamol 500mg QID",
+      "expect": {
+        "alert_type": "maximum_dose_exceeded",
+        "min_severity": "major"
+      },
+      "reference": "Weight-based paracetamol 15 mg/kg/dose, max 60 mg/kg/day (WHO Model Formulary for Children) -> 960 mg/day at 16 kg",
+      "closed_by": "C4 paediatric weight-based dosing (2026-11-24)"
+    }
+  ]
+}

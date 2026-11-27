@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clinical Coding &amp; Medication Intelligence - Reviewer Workspace</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a href="#resultsContainer" class="skip-link">Skip to results</a>
+  <!-- Login (D2): no default users are shipped; create one with `python -m src.auth.manage create-user` -->
+  <div class="login-backdrop" id="loginScreen">
+    <form class="login-card" id="loginForm" autocomplete="off" aria-labelledby="loginTitle">
+      <h2 id="loginTitle">Reviewer sign-in</h2>
+      <p class="login-sub">Clinical decision support. Every action is audited.</p>
+      <label for="loginUser">Username</label>
+      <input type="text" id="loginUser" required autocomplete="username">
+      <label for="loginPass">Password</label>
+      <input type="password" id="loginPass" required autocomplete="current-password">
+      <label for="loginOtp">One-time code (if MFA is enrolled)</label>
+      <input type="text" id="loginOtp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="123456">
+      <div class="login-error" id="loginError" role="alert"></div>
+      <button type="submit" class="btn btn-primary" id="loginBtn">Sign in</button>
+    </form>
+  </div>
+
+  <header class="navbar">
+    <div class="nav-brand">
+      <div class="brand-logo">CDS</div>
+      <div>
+        <div class="brand-title">Clinical Coding &amp; Medication Intelligence</div>
+        <div class="brand-subtitle">Decision support only &bull; Human-in-the-loop review</div>
+      </div>
+    </div>
+
+    <div class="nav-controls">
+      <div class="role-selector">
+        <span id="whoami" class="whoami"></span>
+        <label for="reviewerRole">Acting as:</label>
+        <select id="reviewerRole"></select>
+      </div>
+      <button class="btn btn-secondary" id="worklistBtn" type="button" aria-keyshortcuts="w">Worklist</button>
+      <button class="btn btn-secondary" id="kbBtn" type="button" hidden>Knowledge review</button>
+      <button class="btn btn-secondary" id="deidBtn" type="button">De-identify PHI</button>
+      <button class="btn btn-secondary" id="cdsBtn" type="button">CDS Hooks</button>
+      <button class="btn btn-secondary" id="rxnavBtn" type="button">RxNav lookup</button>
+      <button class="btn btn-secondary" id="viewFhirBtn" type="button">View FHIR R4</button>
+      <button class="btn btn-secondary" id="viewAuditBtn" type="button">Audit trail</button>
+      <button class="btn btn-secondary" id="helpBtn" type="button" aria-keyshortcuts="?" aria-label="Keyboard shortcuts">?</button>
+      <button class="btn btn-secondary" id="logoutBtn" type="button">Sign out</button>
+    </div>
+  </header>
+
+  <div id="routingBanner" class="routing-banner banner-neutral" role="status" aria-live="polite">
+    <div class="banner-content">
+      <span class="banner-text">Ready. Load a sample or paste a prescription / clinical note.</span>
+    </div>
+    <div class="banner-meta" id="bannerMeta" aria-live="polite"></div>
+  </div>
+
+  <main class="main-container">
+    <section class="pane left-pane">
+      <div class="pane-header">
+        <h2>Source document</h2>
+        <div class="sample-actions">
+          <span>Samples:</span>
+          <button class="btn btn-xs" type="button" data-sample="1">T2DM + CKD</button>
+          <button class="btn btn-xs" type="button" data-sample="2">Warfarin + NSAID</button>
+          <button class="btn btn-xs" type="button" data-sample="3">Penicillin allergy</button>
+          <input type="file" id="fileUploadInput" accept=".txt,.png,.jpg,.jpeg,.tif,.tiff,.pdf,.hl7,.json,.docx" hidden>
+          <button class="btn btn-xs btn-upload" type="button" id="uploadBtn">Upload file</button>
+        </div>
+      </div>
+
+      <div class="input-container">
+        <label for="documentInput" class="sr-only">Source document text</label>
+        <textarea id="documentInput" placeholder="Paste a prescription or clinical note (synthetic data only in this environment)..."></textarea>
+      </div>
+
+      <div class="pane-footer">
+        <div class="patient-fields">
+          <label for="patientId" class="sr-only">Patient reference</label>
+          <input type="text" id="patientId" placeholder="Patient reference" value="P-101">
+          <label for="encounterId" class="sr-only">Encounter reference</label>
+          <input type="text" id="encounterId" placeholder="Encounter reference" value="ENC-501">
+        </div>
+        <button class="btn btn-secondary" id="reanalyzeBtn" type="button" hidden
+                title="Development only: run the current pipeline again on this stored document">Re-analyze</button>
+        <button class="btn btn-primary" id="runPipelineBtn" type="button">Analyze document</button>
+      </div>
+
+      <div class="source-evidence-viewer" id="evidenceBox" hidden>
+        <h3>Source with evidence highlighted</h3>
+        <div class="legend">
+          <span class="evidence-tag ev-dx">diagnosis</span>
+          <span class="evidence-tag ev-med">medication</span>
+          <span class="evidence-tag ev-excluded">excluded (instruction-like)</span>
+        </div>
+        <div id="highlightedSource" class="highlighted-text"></div>
+      </div>
+    </section>
+
+    <section class="pane right-pane">
+      <div class="pane-header">
+        <h2>Structured output for review</h2>
+        <div id="statusBadge" class="status-badge badge-neutral" role="status">Awaiting input</div>
+      </div>
+
+      <div class="results-scroll" id="resultsContainer" tabindex="-1" aria-label="Structured output">
+        <div class="empty-state">
+          <h3>No document analyzed yet</h3>
+          <p>Load a sample or paste text, then click <strong>Analyze document</strong>.</p>
+        </div>
+      </div>
+
+      <div class="review-actions-bar" id="reviewBar" hidden>
+        <div class="action-inputs">
+          <label for="reviewComments" class="sr-only">General review comments</label>
+          <input type="text" id="reviewComments" placeholder="General comments (do not replace per-alert override reasons)">
+        </div>
+        <div class="action-buttons">
+          <button class="btn btn-secondary" type="button" id="exportCsvBtn">CSV</button>
+          <button class="btn btn-secondary" type="button" id="reportBtn">Printable report</button>
+          <button class="btn btn-danger" type="button" data-review="reject" aria-keyshortcuts="r">Reject</button>
+          <button class="btn btn-warning" type="button" data-review="hold" aria-keyshortcuts="h">Hold / clarify with prescriber</button>
+          <button class="btn btn-success" type="button" data-review="accept" aria-keyshortcuts="a">Approve</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="fhirModal" role="dialog" aria-modal="true" aria-labelledby="fhirModalTitle">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="fhirModalTitle">HL7 FHIR R4 Bundle</h3>
+        <button class="modal-close" type="button" aria-label="Close" data-close="fhirModal">&times;</button>
+      </div>
+      <div class="modal-body"><pre><code id="fhirJsonDisplay"></code></pre></div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" type="button" id="copyFhirBtn">Copy JSON</button>
+        <button class="btn btn-primary" type="button" data-close="fhirModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="auditModal" role="dialog" aria-modal="true" aria-labelledby="auditModalTitle">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3 id="auditModalTitle">Hash-chained audit trail</h3>
+        <button class="modal-close" type="button" aria-label="Close" data-close="auditModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="auditChainStatus" class="audit-status"></div>
+        <div id="auditLogEntries"></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-primary" type="button" data-close="auditModal">Close</button></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="rxnavModal" role="dialog" aria-modal="true" aria-labelledby="rxnavModalTitle">
+    <div class="modal-content modal-narrow">
+      <div class="modal-header">
+        <h3 id="rxnavModalTitle">RxNav drug lookup</h3>
+        <button class="modal-close" type="button" aria-label="Close" data-close="rxnavModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-note">Sends only the drug name you type to the configured RxNorm service.</p>
+        <div class="inline-form">
+          <input type="text" id="rxnavQueryInput" placeholder="Brand or generic name (e.g. Lipitor)">
+          <button class="btn btn-primary" type="button" id="rxnavSearchBtn">Look up</button>
+        </div>
+        <div id="rxnavOutput" class="mono-box">Enter a drug name above.</div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-primary" type="button" data-close="rxnavModal">Close</button></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="cdsModal" role="dialog" aria-modal="true" aria-labelledby="cdsModalTitle">
+    <div class="modal-content modal-wide">
+      <div class="modal-header">
+        <h3 id="cdsModalTitle">CDS Hooks order-select simulator</h3>
+        <button class="modal-close" type="button" aria-label="Close" data-close="cdsModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-note">Calls <code>POST /cds-services/medication-prescribe</code> with a draft order and one active medication.</p>
+        <div class="inline-form">
+          <input type="text" id="cdsMedInput" value="Simvastatin 40mg" placeholder="Draft order">
+          <input type="text" id="cdsExistingInput" value="Clarithromycin 500mg" placeholder="Active medication">
+          <button class="btn btn-primary" type="button" id="cdsTriggerBtn">Trigger hook</button>
+        </div>
+        <div id="cdsCardsOutput" class="cds-cards"></div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-primary" type="button" data-close="cdsModal">Close</button></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="worklistModal" role="dialog" aria-modal="true" aria-labelledby="worklistModalTitle">
+    <div class="modal-content modal-wide">
+      <div class="modal-header">
+        <h3 id="worklistModalTitle">Worklist</h3>
+        <button class="modal-close" type="button" aria-label="Close" data-close="worklistModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="tabs" role="tablist" aria-label="Queues">
+          <button class="tab" type="button" role="tab" data-queue="to_review" aria-selected="true">To review</button>
+          <button class="tab" type="button" role="tab" data-queue="reviewed" aria-selected="false">Reviewed</button>
+          <button class="tab" type="button" role="tab" data-queue="audit" aria-selected="false">Audit samples</button>
+        </div>
+        <div id="worklistStatus" class="muted" aria-live="polite"></div>
+        <ul id="worklistItems" class="worklist" aria-label="Documents"></ul>
+      </div>
+      <div class="modal-footer"><button class="btn btn-primary" type="button" data-close="worklistModal">Close</button></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="kbModal" role="dialog" aria-modal="true" aria-labelledby="kbModalTitle">
+    <div class="modal-content modal-xwide">
+      <div class="modal-header">
+        <h3 id="kbModalTitle">Drug knowledge review</h3>
+        <button class="modal-close" type="button" aria-label="Close" data-close="kbModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-note">Candidate rules extracted from FDA labels, MED-RT and the ONC high-priority list.
+          Nothing here affects a patient result until a registered pharmacist approves it. Check every value
+          against the linked source; when the source gave no single value you must enter it or reject.</p>
+        <div id="kbSummary" class="kb-summary" aria-live="polite"></div>
+        <div id="kbFiles" class="kb-files"></div>
+        <div class="kb-filters">
+          <label for="kbDrug">Drug</label>
+          <input id="kbDrug" type="text" placeholder="e.g. metformin" maxlength="100">
+          <label for="kbKind">Kind</label>
+          <select id="kbKind">
+            <option value="">all</option>
+            <option value="max_daily_dose">max daily dose</option>
+            <option value="renal">renal</option>
+            <option value="ddi">drug interaction</option>
+            <option value="contraindication">contraindication</option>
+            <option value="indication">indication</option>
+            <option value="pregnancy">pregnancy</option>
+            <option value="lactation">lactation</option>
+          </select>
+          <label for="kbStatus">Status</label>
+          <select id="kbStatus">
+            <option value="pending">pending</option>
+            <option value="approved">approved</option>
+            <option value="rejected">rejected</option>
+            <option value="superseded">superseded</option>
+          </select>
+          <button class="btn btn-secondary" type="button" id="kbSearchBtn">Show</button>
+          <button class="btn btn-secondary" type="button" id="kbCompleteBtn" hidden>Mark drug review complete</button>
+        </div>
+        <div id="kbListStatus" class="muted" aria-live="polite"></div>
+        <ul id="kbItems" class="kb-items" aria-label="Knowledge candidates"></ul>
+        <div class="kb-pager">
+          <button class="btn btn-secondary" type="button" id="kbPrevBtn">Previous</button>
+          <button class="btn btn-secondary" type="button" id="kbNextBtn">Next</button>
+        </div>
+      </div>
+      <div class="modal-footer"><button class="btn btn-primary" type="button" data-close="kbModal">Close</button></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+    <div class="modal-content modal-narrow">
+      <div class="modal-header">
+        <h3 id="helpModalTitle">Keyboard shortcuts</h3>
+        <button class="modal-close" type="button" aria-label="Close" data-close="helpModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-note">Shortcuts work when the cursor is not in a text field.</p>
+        <table class="shortcut-table">
+          <tbody>
+            <tr><td><kbd>w</kbd></td><td>Open the worklist</td></tr>
+            <tr><td><kbd>n</kbd></td><td>Open the next document to review</td></tr>
+            <tr><td><kbd>a</kbd></td><td>Approve (asks for confirmation; severe alerts still need their override reasons)</td></tr>
+            <tr><td><kbd>h</kbd></td><td>Hold / clarify with prescriber</td></tr>
+            <tr><td><kbd>r</kbd></td><td>Reject</td></tr>
+            <tr><td><kbd>/</kbd></td><td>Jump to the results</td></tr>
+            <tr><td><kbd>?</kbd></td><td>This help</td></tr>
+            <tr><td><kbd>Esc</kbd></td><td>Close a dialog</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-footer"><button class="btn btn-primary" type="button" data-close="helpModal">Close</button></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="breakGlassModal" role="dialog" aria-modal="true" aria-labelledby="breakGlassModalTitle">
+    <div class="modal-content modal-narrow">
+      <div class="modal-header">
+        <h3 id="breakGlassModalTitle">Restricted record: emergency access</h3>
+        <button class="modal-close" type="button" aria-label="Close" data-close="breakGlassModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-note">This record is restricted. Break-glass access opens this one document for a limited
+          time, is recorded in the audit trail and raises a compliance alert that an auditor will review.</p>
+        <label for="bgReason">Reason</label>
+        <select id="bgReason">
+          <option value="emergency_treatment">Emergency treatment</option>
+          <option value="patient_safety">Patient safety</option>
+          <option value="continuity_of_care">Continuity of care</option>
+          <option value="other">Other</option>
+        </select>
+        <label for="bgJustification">Justification (at least 20 characters)</label>
+        <textarea id="bgJustification" rows="3" maxlength="1000"></textarea>
+        <div id="bgError" class="login-error" role="alert"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" type="button" data-close="breakGlassModal">Cancel</button>
+        <button class="btn btn-danger" type="button" id="bgConfirmBtn">Open with break-glass</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
