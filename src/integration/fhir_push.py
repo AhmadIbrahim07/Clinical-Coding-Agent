@@ -156,6 +156,8 @@ class FhirPushService:
 
     # ------------------------------------------------------------------ queue
     def enqueue(self, document_id: str, tenant_id: str, review_id: Optional[int] = None) -> None:
+        if settings.DEMO_MODE:                       # public demo: nothing ever leaves for an EHR
+            return
         with session() as s:
             row = s.get(FhirPush, document_id)
             if row is None:
@@ -204,6 +206,8 @@ class FhirPushService:
         return {}
 
     def process(self, document_id: str) -> str:
+        if settings.DEMO_MODE:
+            return "disabled_in_demo"
         import httpx
         from src.audit.logger import get_audit_logger
         from src.schemas.canonical import PipelineResult

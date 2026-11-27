@@ -813,3 +813,8 @@ kbd { display: inline-block; min-width: 18px; text-align: center; padding: 1px 6
 .kb-decided { font-size: 13px; }
 .kb-pager { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
 .btn-small { padding: 2px 8px; font-size: 12px; }
+
+/* Public demo banner (DEMO_MODE). In the body's flex column, so the workspace shrinks to fit;
+   above the sign-in backdrop (z-index 2000) so it is visible on every screen. */
+.demo-banner { flex-shrink: 0; position: relative; z-index: 2500; background: #92400e; color: #ffffff; text-align: center; font-size: 13px; font-weight: 600; padding: 6px 12px; }
+#guestBtn { margin-top: 4px; }

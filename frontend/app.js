@@ -79,6 +79,7 @@ let deidMapId = null;
 let pendingCodeEdits = {};     // diagnosis id -> {code, title} chosen by the reviewer (F8)
 let worklistQueue = "to_review";
 let serverEnvironment = "production";   // until /health says otherwise: Re-analyze stays hidden
+let demoMode = false;                    // public demo (server DEMO_MODE): banner, guest sign-in, no upload
 let worklistItems = [];
 let lastFocus = null;
 
@@ -172,6 +173,36 @@ async function doLogin(ev) {
     $("loginError").textContent = err.message || "Sign-in failed.";
   } finally {
     $("loginBtn").disabled = false;
+  }
+}
+
+// Public demo: /health reports demo_mode only when the server runs with DEMO_MODE on.
+async function loadServerInfo() {
+  try {
+    const info = await (await fetch("/health")).json();
+    serverEnvironment = info.environment;
+    demoMode = info.demo_mode === true;
+  } catch (_) { demoMode = false; }
+  if (demoMode) applyDemoMode();
+}
+
+function applyDemoMode() {
+  show("demoBanner", true);
+  show("guestBtn", true);
+  show("guestNote", true);
+  show("uploadBtn", false);                // uploads are refused by the demo server
+}
+
+async function doGuestLogin() {
+  $("guestBtn").disabled = true;
+  try {
+    const { data } = await api("/v1/auth/guest", { method: "POST" });
+    sessionStorage.setItem(TOKEN_KEY, data.access_token);
+    await loadMe();
+  } catch (err) {
+    $("loginError").textContent = err.message || "Guest sign-in failed.";
+  } finally {
+    $("guestBtn").disabled = false;
   }
 }
 
@@ -1196,6 +1227,7 @@ function openKb() { openModal("kbModal"); loadKbSummary(); loadKb(0); }
 // ------------------------------------------------------------------ wiring
 document.addEventListener("DOMContentLoaded", async () => {
   $("loginForm").addEventListener("submit", doLogin);
+  $("guestBtn").addEventListener("click", doGuestLogin);
   $("logoutBtn").addEventListener("click", doLogout);
   $("runPipelineBtn").addEventListener("click", runPipeline);
   $("reanalyzeBtn").addEventListener("click", reanalyzeDocument);
@@ -1227,6 +1259,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("reviewerRole").addEventListener("change", () => { if (currentResult) renderResults(currentResult); });
   document.addEventListener("keydown", onKey);
 
+  await loadServerInfo();
   if (sessionStorage.getItem(TOKEN_KEY)) {
     try { await loadMe(); return; } catch (_) { /* fall through to login */ }
   }

@@ -17,6 +17,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _DEFAULT_BASE = Path(__file__).resolve().parent.parent
 
+# Shown on every page of the public demo (DEMO_MODE).
+DEMO_BANNER = "Demo with synthetic data. Do not enter real patient information."
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="CLINICAL_AGENT_", extra="ignore")
@@ -172,6 +175,17 @@ class Settings(BaseSettings):
     DEFAULT_JURISDICTION: str = "US"
     UNCERTAIN_DIAGNOSIS_POLICY: str = "do_not_code"  # do_not_code (outpatient, OCG IV.H) | code_as_confirmed (inpatient, II.H)
 
+    # ------------------------------------------------------------------ public demo (portfolio; off by default)
+    # On: guest sign-in (coder role, own tenant), demo banner, upload / FHIR push / break-glass / admin
+    # refused, per-IP analysis rate limit, note length cap, documents and guests deleted after
+    # DEMO_RETENTION_HOURS. Synthetic data only; refused in production (src/api/demo.py).
+    DEMO_MODE: bool = False
+    DEMO_RATE_LIMIT_PER_MINUTE: int = 20       # analyses per client IP
+    DEMO_GUEST_SIGNINS_PER_MINUTE: int = 10    # new guest sessions per client IP
+    DEMO_MAX_NOTE_CHARS: int = 5000
+    DEMO_RETENTION_HOURS: int = 24
+    DEMO_CLEANUP_INTERVAL_MINUTES: int = 60
+
     # ------------------------------------------------------------------ feature flags
     FEATURE_NARRATIVE_NER: bool = True
     FEATURE_CLINICAL_CHECKS: bool = True
@@ -193,6 +207,16 @@ class Settings(BaseSettings):
         self.CALIBRATION_PATH = Path(self.CALIBRATION_PATH or self.BUILD_DIR / "calibration.json")
         if not self.DATABASE_URL:
             self.DATABASE_URL = f"sqlite:///{(self.RUNTIME_DIR / 'app.db').as_posix()}"
+        if self.DEMO_MODE:
+            if self.ENVIRONMENT == "production":
+                raise ValueError("DEMO_MODE is a public demo on synthetic data and is not allowed in production")
+            if not self.AUTH_ENABLED:
+                raise ValueError("DEMO_MODE needs AUTH_ENABLED (guests get their own coder session)")
+            if self.FHIR_PUSH_ENABLED:
+                raise ValueError("FHIR_PUSH_ENABLED is not allowed in DEMO_MODE")
+            if self.EXTERNAL_APIS_ENABLED:
+                raise ValueError("EXTERNAL_APIS_ENABLED is not allowed in DEMO_MODE: visitors' text must not "
+                                 "leave the server")
         if self.ENVIRONMENT == "production":
             if not self.JWT_SECRET or len(self.JWT_SECRET) < 32:
                 raise ValueError("CLINICAL_AGENT_JWT_SECRET (>= 32 chars) is required in production")

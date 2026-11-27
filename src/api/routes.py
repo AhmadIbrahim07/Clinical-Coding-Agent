@@ -172,6 +172,9 @@ def submit_document(req: DocumentSubmissionRequest, response: Response, p: Princ
     """Ingest a note / prescription. Sync mode returns the result; async mode returns 202 (poll /status)."""
     if not req.text.strip():
         raise HTTPException(status_code=400, detail="Document text cannot be empty.")
+    if settings.DEMO_MODE and len(req.text) > settings.DEMO_MAX_NOTE_CHARS:
+        raise HTTPException(status_code=413, detail=f"Notes are limited to {settings.DEMO_MAX_NOTE_CHARS:,} "
+                                                    "characters in the public demo.")
     data = req.text.encode("utf-8")
     kind = sniff_file_type(data)                 # pasted HL7 v2 / FHIR JSON is parsed, not read as prose
     doc, created, info = _submit(data, p, content_type=kind if kind in ("hl7v2", "fhir") else "text",
@@ -524,7 +527,7 @@ def submit_human_review(doc_id: str, review: ReviewAction, p: Principal = Depend
     rate = get_tenant_settings(p.tenant_id).audit_sample_rate
     if audit_sampling.maybe_sample(doc_id, p.tenant_id, doc.overall_status.value, review.action, p.username, rate):
         audit_logger.log_event("AUDIT_SAMPLE_SELECTED", doc_id, {"sample_rate": rate}, user_id="system")
-    if review.action == "accept" and settings.FHIR_PUSH_ENABLED:        # G4: approved results only (BR-030)
+    if review.action == "accept" and settings.FHIR_PUSH_ENABLED and not settings.DEMO_MODE:   # G4: approved only (BR-030)
         fhir_push.service().enqueue(doc_id, p.tenant_id)
         audit_logger.log_event("FHIR_PUSH_QUEUED", doc_id, {}, user_id="system:fhir-push")
         if settings.PROCESSING_MODE == "sync":

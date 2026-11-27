@@ -17,16 +17,18 @@ from fastapi.responses import PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select
 
+from src.api import demo
 from src.api.observability import METRICS, log_event, observability_middleware
 from src.api.knowledge_routes import router as knowledge_router
 from src.api.routes import cds_router, documents, router
-from src.config import settings
+from src.config import DEMO_BANNER, settings
 from src.storage.db import Job, get_engine, session
 from src.storage.documents import Worker
 from src.terminology.loader import get_icd_catalog, get_rxnorm_catalog
 
 _worker = None
 _anchor_stop = threading.Event()
+_demo_stop = threading.Event()
 
 
 @asynccontextmanager
@@ -42,10 +44,16 @@ async def lifespan(app: FastAPI):
     from src.audit import anchor
     _anchor_stop.clear()
     anchor.start_scheduler(_anchor_stop)               # H3: no-op unless an anchor destination is set
+    if settings.DEMO_MODE:                             # public demo: delete data older than 24 h, hourly
+        _demo_stop.clear()
+        demo.start_cleanup_scheduler(_demo_stop)
+        log_event("demo_mode", retention_hours=settings.DEMO_RETENTION_HOURS,
+                  rate_limit_per_minute=settings.DEMO_RATE_LIMIT_PER_MINUTE)
     log_event("startup", environment=settings.ENVIRONMENT, auth_enabled=settings.AUTH_ENABLED,
               processing_mode=settings.PROCESSING_MODE, database=settings.DATABASE_URL.split(":")[0])
     yield
     _anchor_stop.set()
+    _demo_stop.set()
     if _worker:
         _worker.stop()
 
@@ -53,7 +61,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="AI Clinical Coding & Medication Intelligence Agent",
     description="Clinical decision support for ICD coding, medication normalization, safety checking and FHIR R4 output. "
-                "All outputs require human review.",
+                "All outputs require human review." + (f" {DEMO_BANNER}" if settings.DEMO_MODE else ""),
     version=settings.VERSION,
     lifespan=lifespan,
 )
@@ -65,6 +73,7 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PUT"],
     allow_headers=["Authorization", "Content-Type"],
 )
+app.middleware("http")(demo.demo_middleware)       # pass-through unless DEMO_MODE; inside observability
 app.middleware("http")(observability_middleware)
 
 
@@ -112,7 +121,7 @@ def favicon():
 
 @app.get("/health")
 def health_check():
-    return {
+    out = {
         "status": "healthy",
         "service": settings.APP_NAME,
         "version": settings.VERSION,
@@ -124,6 +133,9 @@ def health_check():
         "rules_version": settings.RULES_VERSION,
         "processing_mode": settings.PROCESSING_MODE,
     }
+    if settings.DEMO_MODE:                              # the UI shows the banner and guest sign-in
+        out["demo_mode"] = True
+    return out
 
 
 @app.get("/metrics", include_in_schema=False)

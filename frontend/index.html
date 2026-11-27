@@ -9,6 +9,8 @@
 </head>
 <body>
   <a href="#resultsContainer" class="skip-link">Skip to results</a>
+  <!-- Public demo only (DEMO_MODE): shown when /health reports demo_mode -->
+  <div class="demo-banner" id="demoBanner" role="note" hidden>Demo with synthetic data. Do not enter real patient information.</div>
   <!-- Login (D2): no default users are shipped; create one with `python -m src.auth.manage create-user` -->
   <div class="login-backdrop" id="loginScreen">
     <form class="login-card" id="loginForm" autocomplete="off" aria-labelledby="loginTitle">
@@ -22,6 +24,8 @@
       <input type="text" id="loginOtp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="123456">
       <div class="login-error" id="loginError" role="alert"></div>
       <button type="submit" class="btn btn-primary" id="loginBtn">Sign in</button>
+      <button type="button" class="btn btn-secondary" id="guestBtn" hidden>Continue as guest</button>
+      <p class="login-sub" id="guestNote" hidden>Guests get the coder role and see only their own documents. Demo data is deleted after 24 hours.</p>
     </form>
   </div>
 

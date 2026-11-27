@@ -18,6 +18,7 @@ import io
 from html import escape
 from typing import Any, Dict, Iterable, List, Optional
 
+from src.config import DEMO_BANNER, settings
 from src.schemas.canonical import PipelineResult
 
 COLUMNS = ["document_id", "patient_ref", "encounter_ref", "review_status", "overall_status", "item_type",
@@ -129,6 +130,7 @@ def html_report(r: PipelineResult, review: Optional[Dict[str, Any]]) -> str:
     parts = [
         "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">",
         f"<title>Review report {escape(r.document_id)}</title><style>{_CSS}</style></head><body>",
+        f'<div class="banner">{escape(DEMO_BANNER)}</div>' if settings.DEMO_MODE else "",
         "<h1>Clinical coding &amp; medication review report</h1>",
         f'<div class="muted">Document {escape(r.document_id)} &middot; patient ref {escape(r.patient_id or "-")} '
         f'&middot; encounter ref {escape(r.encounter_id or "-")} &middot; generated {escape(r.created_at.isoformat())}</div>',
