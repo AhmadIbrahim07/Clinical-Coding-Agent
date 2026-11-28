@@ -210,7 +210,8 @@ async function loadMe() {
   const { data } = await api("/v1/auth/me");
   me = data;
   $("loginScreen").style.display = "none";
-  $("whoami").textContent = `${me.username} (${me.roles.join(", ")}) - ${me.tenant_id}`;
+  $("whoami").textContent = me.username;
+  $("whoami").title = `${me.roles.join(", ")} - ${me.tenant_id}`;
   const sel = clear($("reviewerRole"));
   (me.reviewer_roles || []).forEach(r => sel.appendChild(el("option", { value: r, text: r })));
   if (!sel.options.length) sel.appendChild(el("option", { value: "", text: "no reviewer role" }));
@@ -234,12 +235,21 @@ function resetWorkspace() {
   pendingCodeEdits = {};
   show("reanalyzeBtn", false);
   $("documentInput").value = "";
-  clear($("resultsContainer")).appendChild(el("div", { class: "empty-state" },
+  clear($("noteChips"));
+  clear($("documentChecks"));
+  clear($("ocrReviewSlot"));
+  clear($("diagnosesList")).appendChild(el("div", { class: "empty-state" },
     el("h3", { text: "No document analyzed yet" }),
     el("p", { text: "Load a sample or paste text, then click Analyze document." })));
-  show("reviewBar", false);
-  show("evidenceBox", false);
+  clear($("medicationsTable")).appendChild(el("p", { class: "muted", text: "Appears after analysis." }));
+  clear($("alertsList")).appendChild(el("p", { class: "muted", text: "Deterministic checks appear here after analysis." }));
+  ["codesCount", "medsCount", "alertsCount"].forEach(id => setCount(id, null));
+  $("guidelineBox").hidden = true;
+  showNoteView(false);
   updateRoutingBanner(null, []);
+  updateTabLabels(null);
+  setPanel("note");
+  updateApproveState();
   setMeta("");
 }
 
@@ -247,6 +257,8 @@ function resetWorkspace() {
 function loadSample(num) {
   if (!SAMPLES[num]) return;
   $("documentInput").value = SAMPLES[num];
+  showNoteView(false);
+  setPanel("note");
   deidMapId = null;
   $("deidBtn").textContent = "De-identify PHI";
   setMeta(`Loaded sample #${num} (synthetic)`);
@@ -276,10 +288,11 @@ async function handleDocResponse(status, data) {
   pendingCodeEdits = {};
   const result = (status === 202 || !data.result) ? await waitForResult(data.document_id) : data.result;
   currentResult = result;
+  clear($("ocrReviewSlot"));
   renderResults(result);
-  updateRoutingBanner(result.overall_status, result.routing_reasons || []);
+  updateRoutingBanner(result.overall_status, result.routing_reasons || [], result.knowledge_base_notice);
   showEvidenceSpans(result);
-  show("reviewBar", true);
+  showPanelsFor(result);
   if (data.reprocessed && data.duplicate) setMeta(`Duplicate of ${data.document_id}, produced by an older version: re-analyzed with the current pipeline (old result kept in history).`);
   else if (data.reprocessed) setMeta(`Re-analyzed ${data.document_id} with the current pipeline (old result kept in history).`);
   else if (data.reprocess_blocked === "reviewed") setMeta(`Duplicate of ${data.document_id}: its result is from an older version but has a human review, so it was not re-analyzed.`);
@@ -359,27 +372,81 @@ async function handleFileUpload(ev) {
 }
 
 // ------------------------------------------------------------------ rendering
+// Routing banner: status in words + a plain-language summary; raw reason codes behind "Details".
 const STATUS_UI = {
-  ready_for_quick_approval: ["banner-approved", "badge-approved", "Quick approval", "High confidence - ready for clinical sign-off (still requires review)."],
-  mandatory_review: ["banner-review", "badge-review", "Mandatory review", "MANDATORY REVIEW: see the reasons listed below."],
-  hold_verify_prescriber: ["banner-hold", "badge-hold", "Hold - verify with prescriber", "HOLD: something could not be read or verified. Clarify with the prescriber before use."]
+  ready_for_quick_approval: ["banner-approved", "badge-approved", "Ready for quick approval", "High confidence. A reviewer still signs off."],
+  mandatory_review: ["banner-review", "badge-review", "Mandatory review", ""],
+  hold_verify_prescriber: ["banner-hold", "badge-hold", "Hold for prescriber", "Clarify with the prescriber before use."]
 };
 
-function updateRoutingBanner(status, reasons) {
+const humanize = s => String(s).replace(/[_:]+/g, " ").trim();
+const ALERT_TYPE_TEXT = {
+  drug_drug_interaction: "drug-drug interaction", drug_allergy: "drug-allergy", renal_dose_adjustment: "kidney dosing",
+  drug_disease_contraindication: "drug-disease contraindication", dose_range: "dose range", duplicate_therapy: "duplicate therapy",
+};
+const REASON_TEXT = {
+  missing_dose: v => `dose not written for ${v}`,
+  missing_frequency: v => `frequency not written for ${v}`,
+  missing_route: v => `route not written for ${v}`,
+  daily_dose_not_computable: v => `daily dose of ${v} could not be calculated`,
+  risk_class_high_alert: v => `${v} is a high-alert medication`,
+  risk_class_controlled: v => `${v} is a controlled medication`,
+  severe_alert: v => `severe ${ALERT_TYPE_TEXT[v] || humanize(v)} alert`,
+  rule_flag: v => v === "specificity_gap_query_recommended" ? "a diagnosis needs more specific documentation" : humanize(v),
+};
+
+function reasonSummary(reasons) {
+  const seen = new Set();
+  const parts = [];
+  reasons.forEach(r => {
+    const i = r.indexOf(":");
+    const key = i < 0 ? r : r.slice(0, i);
+    const val = i < 0 ? "" : r.slice(i + 1);
+    const text = REASON_TEXT[key] ? REASON_TEXT[key](val) : humanize(r);
+    if (!seen.has(text)) { seen.add(text); parts.push(text); }
+  });
+  if (!parts.length) return "";
+  const s = parts.join("; ");
+  return s.charAt(0).toUpperCase() + s.slice(1) + ".";
+}
+
+function updateRoutingBanner(status, reasons, kbNotice) {
   const banner = $("routingBanner");
   const badge = $("statusBadge");
+  const codes = clear($("reasonCodes"));
+  const toggle = $("reasonsToggle");
   const ui = STATUS_UI[status];
+  codes.hidden = true;
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.textContent = "Details";
+  const kb = $("kbBannerNote");
+  kb.hidden = !kbNotice;
+  if (kbNotice) {
+    kb.textContent = /^development/i.test(kbNotice) ? "Development knowledge base · not for clinical use" : kbNotice;
+    kb.title = kbNotice;
+  }
   if (!ui) {
     banner.className = "routing-banner banner-neutral";
-    banner.querySelector(".banner-text").textContent = "Ready. Load a sample or paste a prescription / clinical note.";
     badge.className = "status-badge badge-neutral";
     badge.textContent = "Awaiting input";
+    banner.querySelector(".banner-text").textContent = "Load a sample or paste a prescription or clinical note, then analyze it.";
+    toggle.hidden = true;
     return;
   }
   banner.className = `routing-banner ${ui[0]}`;
-  banner.querySelector(".banner-text").textContent = ui[3] + (reasons.length ? ` Reasons: ${reasons.join("; ")}` : "");
   badge.className = `status-badge ${ui[1]}`;
   badge.textContent = ui[2];
+  banner.querySelector(".banner-text").textContent = reasonSummary(reasons) || ui[3];
+  reasons.forEach(r => codes.appendChild(el("li", { text: r })));
+  toggle.hidden = !reasons.length;
+}
+
+function toggleReasonCodes() {
+  const codes = $("reasonCodes");
+  const open = codes.hidden;
+  codes.hidden = !open;
+  $("reasonsToggle").setAttribute("aria-expanded", String(open));
+  $("reasonsToggle").textContent = open ? "Hide details" : "Details";
 }
 
 function section(title, meta, headerClass) {
@@ -396,142 +463,197 @@ function pills(list, cls) {
   return (list || []).map(t => el("span", { class: cls || "rule-flag-pill", text: t }));
 }
 
-function renderCode(c, label) {
-  return el("div", { class: "code-row" },
-    el("span", { class: "code-badge-pill", text: `${label ? label + " " : ""}${c.code}` }),
-    el("span", { class: "code-title", text: ` ${c.title}` }),
-    el("div", { class: "diag-meta-row" },
-      el("span", { text: `Confidence: ${(c.confidence * 100).toFixed(0)}% ${c.confidence_calibrated ? "(calibrated)" : "(uncalibrated score)"}` }),
-      el("span", { text: `Status: ${c.status}` }),
-      c.code_system_version ? el("span", { text: `${c.code_system} ${c.code_system_version}` }) : null,
-      ...pills(c.rule_flags)),
-    c.rationale ? el("div", { class: "code-rationale", text: c.rationale }) : null);
+function setCount(id, text) {
+  const n = $(id);
+  n.hidden = text === null || text === undefined;
+  n.textContent = n.hidden ? "" : String(text);
 }
 
-function renderDiagnoses(result, container) {
-  const { card, body } = section("Diagnoses & ICD coding", `${result.diagnoses.length} documented`);
-  if (!result.diagnoses.length) body.appendChild(el("div", { class: "muted", text: "No diagnoses extracted." }));
-  result.diagnoses.forEach(d => {
-    const active = d.assertion === "present";
-    const item = el("div", { class: `diag-card ${active ? "" : "diag-inactive"}` },
-      el("div", { class: "diag-title-row" },
-        el("span", { class: "diag-name", text: d.documented_text }),
-        d.sequence ? el("span", { class: "seq-pill", text: d.sequence === 1 ? "Principal / first-listed" : `Seq ${d.sequence}` }) : null),
-      el("div", { class: "diag-meta-row" },
-        el("span", { text: `Assertion: ${d.assertion}${d.assertion_trigger ? ` ("${d.assertion_trigger}")` : ""}` }),
-        el("span", { text: `Status: ${d.status}` }),
-        ...pills(d.rule_flags)),
-      !active ? el("div", { class: "inactive-note", text: "Not coded as active (negated / historical / family / uncertain)." }) : null);
-    if (d.codes && d.codes.length) {
-      item.appendChild(renderCode(d.codes[0]));
-      d.codes.slice(1, 3).forEach(c => item.appendChild(renderCode(c, "alt")));
-    } else if (active) {
-      item.appendChild(el("div", { class: "code-title", text: "No code assigned (abstained) - coder review required." }));
-    }
-    if (active) item.appendChild(codeEditControl(d));
-    (d.additional_codes || []).forEach(c => item.appendChild(renderCode(c, "+ use additional")));
-    if (d.query && d.query.question) {
-      item.appendChild(el("div", { class: "query-box" },
-        el("strong", { text: "Clinician query (non-leading): " }), d.query.question));
-    } else if (d.codes && d.codes[0] && d.codes[0].clinician_query) {
-      item.appendChild(el("div", { class: "query-box" }, el("strong", { text: "Clinician query: " }), d.codes[0].clinician_query));
-    }
-    body.appendChild(item);
-  });
-  container.appendChild(card);
+function scoreLabel(c) {
+  return `${c.confidence_calibrated ? "Confidence" : "Match"} ${(c.confidence * 100).toFixed(0)}%`;
 }
 
-function renderMedications(result, container) {
-  const { card, body } = section("Medications (RxNorm normalized)", `${result.medications.length} prescribed`);
-  if (!result.medications.length) body.appendChild(el("div", { class: "muted", text: "No medications extracted." }));
-  result.medications.forEach(m => {
-    const dose = m.dose && m.dose.value !== null && m.dose.value !== undefined ? `${m.dose.value} ${m.dose.unit || ""}`.trim() : NOT_WRITTEN;
+// Source-note chips: sex/age, patient and encounter refs, date of service, allergy status.
+function renderChips(result) {
+  const box = clear($("noteChips"));
+  const chip = (label, value, warn) => box.appendChild(el("span", { class: `chip${warn ? " chip-warn" : ""}` },
+    el("strong", { text: `${label}: ` }), value));
+  const v = result.vitals_labs || {};
+  const sexAge = [v.gender, v.age !== undefined && v.age !== null ? `${v.age} y` : null].filter(Boolean).join(" · ");
+  chip("Sex / age", sexAge || NOT_WRITTEN, !sexAge);
+  chip("Patient", result.patient_id || "not given", !result.patient_id);
+  chip("Encounter", result.encounter_id || "not given", !result.encounter_id);
+  if (!result.date_of_service) chip("Date of service", NOT_WRITTEN, true);
+  else chip("Date of service", `${result.date_of_service}${result.date_of_service_source === "document_text" ? " (from the note, confirm)" : ""}`,
+            result.date_of_service_source === "document_text");
+  const st = result.allergy_status;
+  const allergies = result.allergies || [];
+  if (st === "nkda") chip("Allergies", "none known (NKDA)");
+  else if (allergies.length) chip("Allergies", allergies.join(", "));
+  else chip("Allergies", st ? humanize(st) : NOT_WRITTEN, true);
+}
+
+// Diagnoses: one card each; alternatives and coding notes are collapsed.
+function fold(title, items) {
+  if (!items.length) return null;
+  return el("details", { class: "fold" }, el("summary", { text: `${title} (${items.length})` }), el("div", { class: "fold-body" }, ...items));
+}
+
+function renderDiagnosisCard(d) {
+  const active = d.assertion === "present";
+  const codes = d.codes || [];
+  const top = codes[0];
+  const card = el("article", { class: `dx-card${active ? "" : " dx-inactive"}` });
+  const badgeText = !active ? "Not coded" : top ? top.code : "No code";
+  card.appendChild(el("div", { class: "dx-head" },
+    el("span", { class: `code-badge${active && top ? "" : " code-badge-none"}`, text: badgeText }),
+    el("span", { class: "dx-title", text: active && top ? top.title : d.documented_text }),
+    d.sequence ? el("span", { class: "pill pill-seq", text: d.sequence === 1 ? "Principal" : `Seq ${d.sequence}` }) : null));
+  card.appendChild(el("div", { class: "dx-sub" },
+    el("span", { text: `Assertion: ${d.assertion}${d.assertion_trigger ? ` ("${d.assertion_trigger}")` : ""}` }),
+    el("span", { text: `Status: ${humanize(d.status)}` }),
+    active && top ? el("span", { class: "score", text: scoreLabel(top) }) : null));
+  const ev = (d.evidence || [])[0];
+  card.appendChild(el("div", { class: "evidence-line" }, "Evidence: ", el("q", { text: ev ? ev.text : d.documented_text })));
+  if (!active) card.appendChild(el("div", { class: "inactive-note", text: "Not coded as active (negated, historical, family or uncertain)." }));
+  else if (!top) card.appendChild(el("div", { class: "inactive-note", text: "No code assigned (abstained). Coder review required." }));
+  (d.additional_codes || []).forEach(c => card.appendChild(el("div", { class: "addl-code" },
+    el("span", { class: "code-badge", text: `+ ${c.code}` }), el("span", { text: `Use additional code: ${c.title}` }))));
+  const q = (d.query && d.query.question) || (top && top.clinician_query) ||
+            (d.companion_query && (d.companion_query.question || d.companion_query));
+  if (q && typeof q === "string") card.appendChild(el("div", { class: "query-box" }, el("strong", { text: "Clinician query: " }), q));
+  if (active) card.appendChild(codeEditControl(d));
+  const alts = codes.slice(1).map(c => el("div", { class: "alt-row" },
+    el("span", { class: "code-badge", text: c.code }), el("span", { text: c.title }), el("span", { class: "score", text: scoreLabel(c) })));
+  const notes = [];
+  if (top && top.rationale) notes.push(el("div", { class: "note-line", text: top.rationale }));
+  if (top && top.code_system_version) notes.push(el("div", { class: "note-line", text: `${top.code_system} ${top.code_system_version}${top.billable === false ? " (not billable)" : ""}` }));
+  const flags = [...(d.rule_flags || []), ...((top && top.rule_flags) || [])];
+  if (flags.length) notes.push(el("div", { class: "diag-meta-row" }, ...pills([...new Set(flags)])));
+  [fold("Alternatives", alts), fold("Coding notes", notes)].forEach(f => { if (f) card.appendChild(f); });
+  return card;
+}
+
+function renderDiagnoses(result) {
+  const list = clear($("diagnosesList"));
+  setCount("codesCount", result.diagnoses.length);
+  if (!result.diagnoses.length) list.appendChild(el("p", { class: "muted", text: "No diagnoses extracted." }));
+  result.diagnoses.forEach(d => list.appendChild(renderDiagnosisCard(d)));
+}
+
+// Medications: a table that scrolls inside its own box. Missing values say "not written".
+function renderMedications(result) {
+  const box = clear($("medicationsTable"));
+  setCount("medsCount", result.medications.length);
+  if (!result.medications.length) { box.appendChild(el("p", { class: "muted", text: "No medications extracted." })); return; }
+  const cell = (text, cls) => el("td", { class: cls || null, text });
+  const rows = result.medications.map(m => {
+    const hasDose = m.dose && m.dose.value !== null && m.dose.value !== undefined;
     const freq = m.frequency_standardized || m.frequency;
-    const item = el("div", { class: "med-card" },
-      el("div", { class: "med-header-row" },
-        el("div", {},
-          el("span", { class: "med-generic", text: m.generic_name }),
-          m.extracted_brand ? el("span", { class: "med-brand-tag", text: ` (brand: ${m.extracted_brand})` }) : null),
-        el("div", { class: "med-codes-pill", text: `RxCUI: ${m.rxnorm_cui || "unresolved"} | ATC: ${m.atc_code || "n/a"}` })),
-      el("div", { class: "med-raw", text: `As written: "${m.raw_text}"` }),
-      el("div", { class: "med-sig" },
-        el("span", { text: `Dose: ${dose}` }), " | ",
-        el("span", { class: freq ? "" : "missing", text: `Frequency: ${orNotWritten(freq)}` }), " | ",
-        el("span", { class: m.route ? "" : "missing", text: `Route: ${orNotWritten(m.route)}` }),
-        m.duration_days ? ` | Duration: ${m.duration_days} days` : null,
-        m.is_prn ? " | PRN" : null,
-        m.instructions ? ` | ${m.instructions}` : null),
-      el("div", { class: "diag-meta-row" },
-        el("span", { class: `indication-tag ${m.indication_check === "unsupported" ? "ind-unsupported" : "ind-supported"}`,
-                     text: `Indication: ${m.indication_check}${m.matched_indication ? ` (${m.matched_indication})` : ""}` }),
-        ...pills(m.parse_flags, "rule-flag-pill flag-warn"),
-        ...pills(m.risk_class, "rule-flag-pill flag-risk")));
-    if (m.normalization_candidates && m.normalization_candidates.length) {
-      item.appendChild(el("div", { class: "query-box",
-        text: `Unconfirmed spelling matches (not applied): ${m.normalization_candidates.map(c => c.name || c.generic_name || c.rxcui).join(", ")}` }));
-    }
-    body.appendChild(item);
+    const drug = el("td", {},
+      el("span", { class: "med-name", text: m.generic_name }),
+      m.extracted_brand ? el("span", { class: "muted", text: ` (${m.extracted_brand})` }) : null,
+      ...pills(m.risk_class, "rule-flag-pill flag-risk"),
+      ...pills(m.parse_flags, "rule-flag-pill flag-warn"),
+      el("span", { class: "med-raw", text: m.raw_text }),
+      m.normalization_candidates && m.normalization_candidates.length
+        ? el("span", { class: "muted", text: `Unconfirmed spelling matches (not applied): ${m.normalization_candidates.map(c => c.name || c.generic_name || c.rxcui).join(", ")}` })
+        : null);
+    const dose = el("td", {},
+      el("div", { class: hasDose ? null : "missing", text: hasDose ? `${m.dose.value} ${m.dose.unit || ""}`.trim() : NOT_WRITTEN }),
+      el("div", { class: m.route ? "muted" : "missing", text: m.route ? m.route : `route ${NOT_WRITTEN}` }));
+    const frequency = el("td", {},
+      el("div", { class: freq ? null : "missing", text: orNotWritten(freq) }),
+      m.is_prn ? el("div", { class: "muted", text: "as needed (PRN)" }) : null,
+      m.instructions ? el("div", { class: "muted", text: m.instructions }) : null);
+    const ind = m.indication_check;
+    return el("tr", {}, drug, dose, frequency,
+      cell(m.duration_days ? `${m.duration_days} days` : NOT_WRITTEN, m.duration_days ? null : "muted"),
+      cell(m.rxnorm_cui || "unresolved", m.rxnorm_cui ? "med-mono" : "missing"),
+      cell(m.atc_code || "n/a", "med-mono"),
+      cell(`${ind}${m.matched_indication ? ` (${m.matched_indication})` : ""}`,
+           ind === "unsupported" ? "ind-unsupported" : ind === "supported" ? "ind-supported" : "muted"));
   });
-  container.appendChild(card);
+  box.appendChild(el("table", { class: "med-table" },
+    el("thead", {}, el("tr", {}, ...["Drug", "Dose", "Frequency", "Duration", "RxCUI", "ATC", "Indication"].map(h => el("th", { scope: "col", text: h })))),
+    el("tbody", {}, ...rows)));
+}
+
+// Safety alerts: most severe first; severe ones carry their BRU-4 override inside the card.
+const SEV_RANK = { contraindicated: 0, major: 1, moderate: 2, minor: 3 };
+
+function severityLabel(a) {
+  if (a.alert_type === "high_alert_medication") return ["HIGH-ALERT", "sev-minor"];
+  return [a.severity.toUpperCase(), `sev-${SEV_RANK[a.severity] === undefined ? "minor" : a.severity}`];
 }
 
 function overrideControls(alert) {
-  const sel = el("select", { class: "override-code", "data-alert-id": alert.id, "aria-label": "Override reason code" },
-    el("option", { value: "", text: "Override reason code (required to approve)..." }),
+  const codeId = `ovr-code-${alert.id}`;
+  const justId = `ovr-just-${alert.id}`;
+  const sel = el("select", { id: codeId, class: "override-code", "data-alert-id": alert.id },
+    el("option", { value: "", text: "Choose a reason..." }),
     ...OVERRIDE_REASONS.map(([v, t]) => el("option", { value: v, text: t })));
-  const just = el("input", { type: "text", class: "override-just", "data-alert-id": alert.id,
+  const just = el("input", { id: justId, type: "text", class: "override-just", "data-alert-id": alert.id,
                              placeholder: "Clinical justification for this alert", maxlength: "500" });
-  return el("div", { class: "override-row" }, el("span", { class: "override-label", text: "BRU-4 override:" }), sel, just);
+  const state = el("div", { class: "override-state todo", "data-alert-id": alert.id, text: "Needed before approval" });
+  [sel, just].forEach(n => n.addEventListener("input", updateApproveState));
+  sel.addEventListener("change", updateApproveState);
+  return el("div", { class: "override-box" },
+    el("div", { class: "override-title", text: "BRU-4 override" }), state,
+    el("div", { class: "override-row" }, el("label", { for: codeId, text: "Reason" }), sel,
+      el("label", { for: justId, text: "Justification" }), just));
 }
 
-function renderAlerts(result, container) {
-  if (!result.safety_alerts.length) return;
-  const severe = result.safety_alerts.filter(a => SEVERE.includes(a.severity)).length;
-  const { card, body } = section("Safety alerts (deterministic checks)",
-    `${result.safety_alerts.length} alert(s), ${severe} needing a per-alert override to approve`, "header-danger");
-  result.safety_alerts.forEach(a => {
-    const cls = a.severity === "contraindicated" ? "alert-contraindicated" : a.severity === "moderate" || a.severity === "minor" ? "alert-moderate" : "alert-major";
-    const item = el("div", { class: `alert-card ${cls}` },
-      el("div", { class: "alert-header" }, el("span", { text: a.title }), el("span", { text: `[${a.severity.toUpperCase()}]` })),
+function renderAlerts(result) {
+  const list = clear($("alertsList"));
+  const alerts = result.safety_alerts.slice().sort((a, b) => (SEV_RANK[a.severity] ?? 9) - (SEV_RANK[b.severity] ?? 9));
+  const severe = alerts.filter(a => SEVERE.includes(a.severity)).length;
+  setCount("alertsCount", alerts.length ? `${alerts.length}${severe ? ` · ${severe} severe` : ""}` : "0");
+  if (!alerts.length) { list.appendChild(el("p", { class: "muted", text: "No safety alerts from the deterministic checks." })); return; }
+  alerts.forEach(a => {
+    const [label, cls] = severityLabel(a);
+    const cardCls = a.severity === "contraindicated" ? "alert-contraindicated" : a.severity === "major" ? "alert-major"
+                  : a.severity === "moderate" ? "alert-moderate" : "";
+    const drugs = (a.implicated_drugs || []).join(" + ");
+    const card = el("article", { class: `alert-card ${cardCls}`, "aria-label": `${label} alert: ${drugs || a.title}` },
+      el("div", { class: "alert-top" }, el("span", { class: `sev-label ${cls}`, text: label }),
+        el("span", { class: "alert-drugs", text: drugs || a.title })),
+      drugs ? el("div", { class: "alert-title", text: a.title }) : null,
       el("div", { class: "alert-body", text: a.message }),
       a.clinical_rationale ? el("div", { class: "alert-body", text: a.clinical_rationale }) : null,
       el("div", { class: "alert-ref", text: `Source: ${a.source_reference}` }));
-    if (SEVERE.includes(a.severity)) item.appendChild(overrideControls(a));
-    body.appendChild(item);
+    if (SEVERE.includes(a.severity)) card.appendChild(overrideControls(a));
+    list.appendChild(card);
   });
-  container.appendChild(card);
 }
 
-function renderDocumentFlags(result, container) {
+function renderDocumentFlags(result) {
+  const slot = clear($("documentChecks"));
   const excluded = result.excluded_text_spans || [];
   const flags = result.review_flags || [];
-  const fromNote = result.date_of_service_source === "document_text";
-  if (!excluded.length && !flags.length && result.allergy_status === "documented" && !fromNote) return;
+  if (!excluded.length && !flags.length) return;
   const { card, body } = section("Document-level review items", null, "header-warn");
-  const dosText = !result.date_of_service ? "Date of service: not documented"
-    : `Date of service: ${result.date_of_service} (${fromNote ? "read from the note's date line - confirm it" : "as submitted"})`;
-  body.appendChild(el("div", { class: "diag-meta-row" }, el("span", { text: dosText })));
-  body.appendChild(el("div", { class: "diag-meta-row" },
-    el("span", { text: `Allergy status: ${result.allergy_status}` }),
-    ...pills(result.allergies.map(a => `allergy: ${a}`))));
   if (flags.length) body.appendChild(el("div", { class: "diag-meta-row" }, ...pills(flags, "rule-flag-pill flag-warn")));
   if (excluded.length) {
     body.appendChild(el("div", { class: "excluded-title",
-      text: "Excluded from extraction - instruction-like text in the document (treated as data, not commands):" }));
+      text: "Excluded from extraction: instruction-like text in the document (treated as data, not commands):" }));
     excluded.forEach(s => body.appendChild(el("div", { class: "excluded-span", text: `"${s.text}" (chars ${s.start}-${s.end})` })));
   }
-  container.appendChild(card);
+  slot.appendChild(card);
 }
 
-function renderGuidelines(result, container) {
+function renderGuidelines(result) {
   const t = result.treatment || {};
-  const lists = [["References", t.references], ["Investigations / monitoring", t.investigations], ["Lifestyle advice", t.lifestyle_advice]]
-    .filter(([, v]) => v && v.length);
-  if (!lists.length) return;
-  const { card, body } = section("Guideline context", `alignment: ${t.guideline_alignment}`);
+  const lists = [["References", t.references], ["Investigations and monitoring", t.investigations],
+                 ["Lifestyle advice", t.lifestyle_advice], ["Procedures", t.procedures]].filter(([, v]) => v && v.length);
+  const body = clear($("guidelineBody"));
+  const any = lists.length || t.follow_up_interval;
+  $("guidelineBox").hidden = !any;
+  if (!any) return;
+  body.appendChild(el("div", { class: "muted", text: `Guideline alignment: ${humanize(t.guideline_alignment || "not assessed")}` }));
   lists.forEach(([title, items]) => body.appendChild(el("div", { class: "guide-block" },
     el("strong", { text: title }), el("ul", {}, ...items.map(i => el("li", { text: i }))))));
-  container.appendChild(card);
+  if (t.follow_up_interval) body.appendChild(el("div", {}, el("strong", { text: "Follow-up: " }), t.follow_up_interval));
 }
 
 async function authedDataUrl(path, allowed) {
@@ -570,7 +692,7 @@ async function renderOcrReview(docId) {
   const flagged = intake.tokens.filter(t => t.flags && t.flags.length);
   const meta = `${intake.source} | ${intake.pages} page(s) | engines: ${intake.engines.join(", ") || "none"} | ` +
                `mean confidence ${intake.mean_confidence === null ? "n/a" : (intake.mean_confidence * 100).toFixed(1) + "%"}`;
-  const { card, body } = section(`OCR review - ${flagged.length} word(s) need verification`, meta, flagged.length ? "header-warn" : "");
+  const { card, body } = section(`OCR review: ${flagged.length} word(s) need verification`, meta, flagged.length ? "header-warn" : "");
   const v = intake.vision;
   if (v && v.status === "ok") {
     body.appendChild(el("div", { class: "vision-note",
@@ -605,23 +727,79 @@ async function renderOcrReview(docId) {
     body.appendChild(row);
     if (t.crop_id) cropDataUrl(docId, t.crop_id).then(u => { if (u && u.startsWith("data:image/png")) img.src = u; });
   }
-  $("resultsContainer").insertBefore(card, $("resultsContainer").children[1] || null);
+  clear($("ocrReviewSlot")).appendChild(card);
 }
 
-// Role-based views (FSD §11): the same content, ordered for the acting role.
+// Role-based views (FSD §11): the panel a role sees first on a phone when no alert is severe.
 const ROLE_ORDER = {
-  pharmacist: [renderAlerts, renderMedications, renderDiagnoses],
-  coder: [renderDiagnoses, renderAlerts, renderMedications],
-  doctor: [renderAlerts, renderDiagnoses, renderMedications]
+  pharmacist: ["alerts", "codes", "note"],
+  coder: ["codes", "alerts", "note"],
+  doctor: ["alerts", "codes", "note"]
 };
 
+function setPanel(name) {
+  $("workspace").dataset.panel = name;
+  document.querySelectorAll(".phone-tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.panel === name)));
+}
+
+function updateTabLabels(result) {
+  $("tabAlerts").textContent = result ? `Alerts (${result.safety_alerts.length})` : "Alerts";
+  $("tabCodes").textContent = result ? `Codes (${result.diagnoses.length})` : "Codes";
+}
+
 function renderResults(result) {
-  const container = clear($("resultsContainer"));
-  container.appendChild(el("div", { class: "disclaimer", text: result.disclaimer }));
-  if (result.knowledge_base_notice) container.appendChild(el("div", { class: "kb-notice", role: "note", text: result.knowledge_base_notice }));
-  renderDocumentFlags(result, container);
-  (ROLE_ORDER[$("reviewerRole").value] || ROLE_ORDER.doctor).forEach(fn => fn(result, container));
-  renderGuidelines(result, container);
+  // Keep override reasons the reviewer already typed when the view is rebuilt (e.g. after a code edit).
+  const typed = {};
+  document.querySelectorAll(".override-code, .override-just").forEach(n => { typed[`${n.className}|${n.dataset.alertId}`] = n.value; });
+  renderChips(result);
+  renderDocumentFlags(result);
+  renderDiagnoses(result);
+  renderMedications(result);
+  renderAlerts(result);
+  renderGuidelines(result);
+  $("disclaimerText").textContent = result.disclaimer;
+  document.querySelectorAll(".override-code, .override-just").forEach(n => {
+    const v = typed[`${n.className}|${n.dataset.alertId}`];
+    if (v) n.value = v;
+  });
+  updateTabLabels(result);
+  updateApproveState();
+}
+
+function scrollPanesToTop() {
+  document.querySelectorAll(".pane").forEach(p => { p.scrollTop = 0; });
+  const hl = $("highlightedSource");
+  if (hl) hl.scrollTop = 0;
+}
+
+function showPanelsFor(result) {
+  scrollPanesToTop();
+  const severe = result.safety_alerts.some(a => SEVERE.includes(a.severity));
+  setPanel(severe ? "alerts" : (ROLE_ORDER[$("reviewerRole").value] || ROLE_ORDER.doctor)[0]);
+}
+
+// Approve stays disabled until every severe alert has its override (UI only; the server checks again).
+function updateApproveState() {
+  const btn = $("approveBtn");
+  let reason = "";
+  if (!currentResult) reason = "Analyze or open a document first.";
+  else {
+    const { missing } = collectOverrides();
+    if (missing.length) reason = `Add the override reason and justification for ${missing.length} severe alert(s) first.`;
+    document.querySelectorAll(".override-state").forEach(s => {
+      const id = s.dataset.alertId;
+      const c = document.querySelector(`select.override-code[data-alert-id="${CSS.escape(id)}"]`);
+      const j = document.querySelector(`input.override-just[data-alert-id="${CSS.escape(id)}"]`);
+      const done = c && c.value && j && j.value.trim();
+      s.className = `override-state ${done ? "done" : "todo"}`;
+      s.textContent = done ? "Override complete" : "Needed before approval";
+    });
+  }
+  btn.disabled = !!reason;
+  $("approveWrap").title = reason;
+  $("approveHint").textContent = reason;
+  document.querySelectorAll('[data-review="reject"], [data-review="hold"]').forEach(b => { b.disabled = !currentResult; });
+  $("exportBtn").disabled = !currentResult;
 }
 
 // ------------------------------------------------------------------ reviewer code edit (F8)
@@ -632,7 +810,7 @@ function codeEditControl(d) {
   if (chosen) {
     const undo = el("button", { class: "btn btn-xs", type: "button", text: "Undo" });
     undo.addEventListener("click", () => { delete pendingCodeEdits[d.id]; renderResults(currentResult); });
-    box.append(el("span", { class: "code-edit-chosen", text: `Reviewer selection: ${chosen.code} ${chosen.title}` }), " ", undo);
+    box.append(el("span", { class: "code-edit-chosen", text: `Reviewer selection: ${chosen.code} ${chosen.title}` }), undo);
     return box;
   }
   const btn = el("button", { class: "btn btn-xs", type: "button", text: "Change code", "aria-expanded": "false" });
@@ -672,6 +850,7 @@ function codeEditControl(d) {
   return box;
 }
 
+// The note is shown in place with its evidence highlighted (diagnosis, medication, excluded text).
 function showEvidenceSpans(result) {
   // Highlights by character offsets into raw_text; a span is used only if its text matches exactly.
   const text = result.raw_text || "";
@@ -690,7 +869,26 @@ function showEvidenceSpans(result) {
     pos = sp.e;
   });
   hl.appendChild(document.createTextNode(text.slice(pos)));
-  show("evidenceBox", true);
+  showNoteView(true);
+}
+
+function showNoteView(highlighted) {
+  show("evidenceBox", highlighted);
+  show("noteEditor", !highlighted);
+  show("editNoteBtn", highlighted);
+}
+
+// Dropdowns (Tools in the header, Export in the action bar): click to open, Esc or a click outside closes.
+function toggleDropdown(menuId, btnId, open) {
+  const menu = $(menuId);
+  const willOpen = open === undefined ? !menu.classList.contains("open") : open;
+  menu.classList.toggle("open", willOpen);
+  $(btnId).setAttribute("aria-expanded", String(willOpen));
+}
+
+function closeDropdowns() {
+  toggleDropdown("toolsMenu", "toolsBtn", false);
+  toggleDropdown("exportMenu", "exportBtn", false);
 }
 
 // ------------------------------------------------------------------ review (BRU-4 per alert)
@@ -804,10 +1002,11 @@ async function openDocument(docId) {
     currentResult = data;
     pendingCodeEdits = {};
     $("documentInput").value = data.raw_text || "";
+    clear($("ocrReviewSlot"));
     renderResults(data);
-    updateRoutingBanner(data.overall_status, data.routing_reasons || []);
+    updateRoutingBanner(data.overall_status, data.routing_reasons || [], data.knowledge_base_notice);
     showEvidenceSpans(data);
-    show("reviewBar", true);
+    showPanelsFor(data);
     setMeta(`Opened ${docId} from the worklist.`);
     await renderOcrReview(docId);
     $("resultsContainer").focus();
@@ -889,6 +1088,7 @@ function inTextField(t) {
 
 function onKey(ev) {
   if (ev.key === "Escape") {
+    closeDropdowns();
     const id = openDialogId();
     if (id) { ev.preventDefault(); closeModal(id); }
     return;
@@ -1258,6 +1458,23 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("reportBtn").addEventListener("click", openReport);
   $("reviewerRole").addEventListener("change", () => { if (currentResult) renderResults(currentResult); });
   document.addEventListener("keydown", onKey);
+  // Redesign: dropdowns, banner details, note view, phone tabs, Export copies in the phone menu.
+  $("toolsBtn").addEventListener("click", ev => { ev.stopPropagation(); toggleDropdown("exportMenu", "exportBtn", false); toggleDropdown("toolsMenu", "toolsBtn"); });
+  $("exportBtn").addEventListener("click", ev => { ev.stopPropagation(); toggleDropdown("toolsMenu", "toolsBtn", false); toggleDropdown("exportMenu", "exportBtn"); });
+  document.addEventListener("click", ev => { if (!ev.target.closest(".tools-menu, .export-menu")) closeDropdowns(); });
+  document.querySelectorAll(".tools-list button, .export-list button").forEach(b => b.addEventListener("click", closeDropdowns));
+  $("reasonsToggle").addEventListener("click", toggleReasonCodes);
+  $("editNoteBtn").addEventListener("click", () => { showNoteView(false); $("documentInput").focus(); });
+  document.querySelectorAll(".phone-tab").forEach(t => t.addEventListener("click", () => setPanel(t.dataset.panel)));
+  $("exportFhirBtn").addEventListener("click", showFhirModal);
+  $("menuCsvBtn").addEventListener("click", exportCsv);
+  $("menuReportBtn").addEventListener("click", openReport);
+  $("menuFhirBtn").addEventListener("click", showFhirModal);
+  // The phone menu works without JavaScript (checkbox); with it, choosing an item also closes the menu.
+  document.querySelectorAll("#navMenu button").forEach(b => b.addEventListener("click", () => {
+    if (b.id !== "toolsBtn") $("navToggle").checked = false;
+  }));
+  updateApproveState();
 
   await loadServerInfo();
   if (sessionStorage.getItem(TOKEN_KEY)) {
