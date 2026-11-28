@@ -818,3 +818,83 @@ kbd { display: inline-block; min-width: 18px; text-align: center; padding: 1px 6
    above the sign-in backdrop (z-index 2000) so it is visible on every screen. */
 .demo-banner { flex-shrink: 0; position: relative; z-index: 2500; background: #92400e; color: #ffffff; text-align: center; font-size: 13px; font-weight: 600; padding: 6px 12px; }
 #guestBtn { margin-top: 4px; }
+
+/* ------------------------------------------------------------------ Responsive layout (screens under 900px)
+   Laptop and desktop: the menu toggle is hidden and .nav-menu lays the tools out exactly like
+   .nav-controls did before (flex row, 12px gap). Everything below 900px is inside the media query. */
+.nav-toggle, .nav-menu-btn { display: none; }
+.nav-menu { display: flex; align-items: center; gap: 12px; }
+
+@media (max-width: 899.98px) {
+  /* The page scrolls vertically instead of squeezing panes into one screen; nothing scrolls sideways. */
+  body { height: auto; min-height: 100vh; overflow: visible; }
+  body * { font-size: 14px !important; }               /* minimum readable size on phones and tablets */
+  .brand-title, .empty-state h3 { font-size: 16px !important; }
+  .login-card h2 { font-size: 18px !important; }
+  .modal-header h3 { font-size: 16px !important; }
+  .modal-close { font-size: 24px !important; }
+  .results-scroll, .modal-body, .highlighted-text, .login-card { overflow-wrap: anywhere; }
+
+  /* Tap targets at least 40px tall */
+  .btn, button, select, input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) { min-height: 40px; }
+  .modal-close { min-width: 40px; }
+
+  /* Header: title + Menu button; the tools open as a full-width dropdown */
+  .navbar { position: relative; padding: 8px 12px; gap: 8px; }
+  .nav-brand { flex: 1; min-width: 0; gap: 8px; }
+  .nav-controls { flex-shrink: 0; }
+  .nav-toggle { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+  .nav-menu-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; min-width: 72px; }
+  .nav-toggle:focus-visible + .nav-menu-btn { outline: 3px solid #2563eb; outline-offset: 2px; }
+  .nav-toggle:checked + .nav-menu-btn { background: #e2e8f0; }
+  .nav-menu { display: none; position: absolute; top: 100%; left: 8px; right: 8px; z-index: 50;
+              flex-direction: column; align-items: stretch; gap: 6px; padding: 10px;
+              background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-md);
+              box-shadow: var(--shadow-lg); max-height: calc(100vh - 120px); overflow-y: auto; }
+  .nav-toggle:checked ~ .nav-menu { display: flex; }
+  .nav-menu .btn { width: 100%; text-align: left; }
+  .role-selector { flex-wrap: wrap; gap: 6px 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border-color); }
+  .role-selector select { flex: 1 1 140px; }
+  .whoami { flex-basis: 100%; margin-right: 0; }
+
+  .routing-banner { padding: 8px 12px; flex-wrap: wrap; gap: 4px; }
+
+  /* Panels stack: source note, then the Analyze button, then the structured results */
+  .main-container { flex: none; flex-direction: column; overflow: visible; padding: 12px; gap: 12px; }
+  .pane { flex: none; overflow: visible; min-width: 0; }
+  .left-pane { overflow: visible; }
+  .left-pane > .input-container { flex: none; padding: 12px; }
+  textarea#documentInput { height: 260px; }
+  .pane-header { flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
+  .sample-actions { flex-wrap: wrap; gap: 8px; }
+  .pane-footer { flex-wrap: wrap; gap: 10px; padding: 12px; }
+  .patient-fields { flex-wrap: wrap; width: 100%; }
+  .patient-fields input { flex: 1 1 140px; width: auto; min-width: 0; }
+  .pane-footer .btn { flex: 1 1 auto; }
+  .results-scroll { flex: none; overflow: visible; padding: 12px; }
+  .empty-state { height: auto; padding: 24px 12px; }
+
+  /* Result cards and alerts fit the screen */
+  .card-section-header, .diag-title-row, .med-header-row, .alert-header, .audit-entry-head { flex-wrap: wrap; gap: 6px; }
+  .override-row input { min-width: 0; flex: 1 1 100%; }
+  .override-row select { max-width: 100%; }
+  .ocr-row { flex-wrap: wrap; }
+
+  /* Bottom action bar: comments on top, buttons wrap onto extra rows */
+  .review-actions-bar { flex-direction: column; align-items: stretch; padding: 12px; }
+  .action-buttons { flex-wrap: wrap; }
+  .action-buttons .btn { flex: 1 1 auto; }
+
+  /* Tables scroll inside their own box */
+  table { display: block; max-width: 100%; overflow-x: auto; }
+  th, td { overflow-wrap: normal; }                  /* whole words; the table scrolls instead */
+
+  /* Sign-in card and dialogs fit the screen */
+  .login-backdrop { overflow-y: auto; align-items: flex-start; padding: 64px 12px 12px; }
+  .login-card { width: 100%; max-width: 360px; margin: 0 auto; padding: 20px; }
+  .modal-backdrop { width: 100%; height: 100%; padding: 8px; }
+  .modal-content, .modal-narrow, .modal-wide, .modal-xwide { width: 100%; max-width: 100%; max-height: calc(100vh - 16px); }
+  .modal-header, .modal-body, .modal-footer { padding: 12px; }
+  .modal-footer, .inline-form, .tabs, .kb-actions, .kb-pager { flex-wrap: wrap; }
+  .kb-form { grid-template-columns: 1fr; }
+}

@@ -88,6 +88,9 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid #ccc;padding:4p
 th{background:#f3f4f6}.muted{color:#555}.sev-contraindicated,.sev-major{color:#b91c1c;font-weight:600}
 pre{white-space:pre-wrap;border:1px solid #ddd;padding:8px;background:#fafafa}
 @media print{body{margin:0}.noprint{display:none}}
+@media (max-width:899.98px){body{margin:12px;font-size:14px;overflow-wrap:anywhere}
+table{display:block;max-width:100%;overflow-x:auto}th,td{overflow-wrap:normal;min-width:5.5em}
+pre,.banner,.muted{font-size:14px}}
 """
 
 
@@ -128,7 +131,8 @@ def html_report(r: PipelineResult, review: Optional[Dict[str, Any]]) -> str:
                  + [["Procedure", i] for i in plan.procedures]
                  + ([["Follow-up", plan.follow_up_interval]] if plan.follow_up_interval else []))
     parts = [
-        "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">",
+        "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\">"
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
         f"<title>Review report {escape(r.document_id)}</title><style>{_CSS}</style></head><body>",
         f'<div class="banner">{escape(DEMO_BANNER)}</div>' if settings.DEMO_MODE else "",
         "<h1>Clinical coding &amp; medication review report</h1>",

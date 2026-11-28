@@ -39,6 +39,10 @@
     </div>
 
     <div class="nav-controls">
+      <!-- Screens under 900px: the tools below collapse into a dropdown opened by this CSS-only toggle -->
+      <input type="checkbox" id="navToggle" class="nav-toggle" aria-controls="navMenu">
+      <label for="navToggle" class="btn btn-secondary nav-menu-btn">Menu</label>
+      <div class="nav-menu" id="navMenu">
       <div class="role-selector">
         <span id="whoami" class="whoami"></span>
         <label for="reviewerRole">Acting as:</label>
@@ -53,6 +57,7 @@
       <button class="btn btn-secondary" id="viewAuditBtn" type="button">Audit trail</button>
       <button class="btn btn-secondary" id="helpBtn" type="button" aria-keyshortcuts="?" aria-label="Keyboard shortcuts">?</button>
       <button class="btn btn-secondary" id="logoutBtn" type="button">Sign out</button>
+      </div>
     </div>
   </header>
 
