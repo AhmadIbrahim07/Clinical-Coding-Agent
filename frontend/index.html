@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Clinical Coding &amp; Medication Intelligence - Reviewer Workspace</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clinical Coding Agent - Reviewer Workspace</title>
   <link rel="icon" href="data:,">
+  <link rel="preload" href="fonts/Inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -12,6 +13,7 @@
   <!-- Login (D2): no default users are shipped; create one with `python -m src.auth.manage create-user` -->
   <div class="login-backdrop" id="loginScreen">
     <form class="login-card" id="loginForm" autocomplete="off" aria-labelledby="loginTitle">
+      <div class="login-brand"><span class="brand-logo" aria-hidden="true">CA</span><span class="brand-title">Clinical Coding Agent</span></div>
       <h2 id="loginTitle">Reviewer sign-in</h2>
       <p class="login-sub">Clinical decision support. Every action is audited.</p>
       <label for="loginUser">Username</label>
@@ -27,108 +29,173 @@
 
   <header class="navbar">
     <div class="nav-brand">
-      <div class="brand-logo">CDS</div>
-      <div>
-        <div class="brand-title">Clinical Coding &amp; Medication Intelligence</div>
-        <div class="brand-subtitle">Decision support only &bull; Human-in-the-loop review</div>
+      <span class="brand-logo" aria-hidden="true">CA</span>
+      <div class="brand-text">
+        <div class="brand-title">Clinical Coding Agent</div>
+        <div class="brand-subtitle">Decision support &middot; human review required</div>
       </div>
     </div>
 
-    <div class="nav-controls">
-      <div class="role-selector">
-        <span id="whoami" class="whoami"></span>
-        <label for="reviewerRole">Acting as:</label>
-        <select id="reviewerRole"></select>
+    <!-- Phones: the navigation collapses behind this CSS-only toggle (a visually hidden checkbox) -->
+    <input type="checkbox" id="navToggle" class="nav-toggle" aria-controls="navMenu">
+    <label for="navToggle" class="btn btn-secondary nav-menu-btn">Menu</label>
+
+    <div class="nav-controls nav-menu" id="navMenu">
+      <nav class="primary-nav" aria-label="Main">
+        <a href="#resultsContainer" class="nav-link is-current" aria-current="page">Review</a>
+        <button class="nav-link" id="worklistBtn" type="button" aria-keyshortcuts="w">Worklist</button>
+        <div class="tools-menu" id="toolsMenu">
+          <button class="nav-link" id="toolsBtn" type="button" aria-expanded="false" aria-controls="toolsList">Tools <span class="caret" aria-hidden="true">&#9662;</span></button>
+          <div class="tools-list" id="toolsList" role="group" aria-label="Tools">
+            <button class="tool-item" id="deidBtn" type="button">De-identify PHI</button>
+            <button class="tool-item" id="cdsBtn" type="button">CDS Hooks</button>
+            <button class="tool-item" id="rxnavBtn" type="button">RxNav lookup</button>
+            <button class="tool-item" id="viewFhirBtn" type="button">View FHIR R4</button>
+            <button class="tool-item" id="kbBtn" type="button" hidden>Knowledge review</button>
+          </div>
+        </div>
+        <button class="nav-link" id="viewAuditBtn" type="button">Audit trail</button>
+        <button class="nav-link nav-icon" id="helpBtn" type="button" aria-keyshortcuts="?" aria-label="Keyboard shortcuts">?<span class="nav-icon-label" aria-hidden="true">&nbsp;Keyboard shortcuts</span></button>
+      </nav>
+      <div class="menu-export" role="group" aria-label="Export">
+        <span class="menu-heading">Export</span>
+        <button class="tool-item" id="menuCsvBtn" type="button">CSV</button>
+        <button class="tool-item" id="menuReportBtn" type="button">Printable report</button>
+        <button class="tool-item" id="menuFhirBtn" type="button">FHIR R4</button>
       </div>
-      <button class="btn btn-secondary" id="worklistBtn" type="button" aria-keyshortcuts="w">Worklist</button>
-      <button class="btn btn-secondary" id="kbBtn" type="button" hidden>Knowledge review</button>
-      <button class="btn btn-secondary" id="deidBtn" type="button">De-identify PHI</button>
-      <button class="btn btn-secondary" id="cdsBtn" type="button">CDS Hooks</button>
-      <button class="btn btn-secondary" id="rxnavBtn" type="button">RxNav lookup</button>
-      <button class="btn btn-secondary" id="viewFhirBtn" type="button">View FHIR R4</button>
-      <button class="btn btn-secondary" id="viewAuditBtn" type="button">Audit trail</button>
-      <button class="btn btn-secondary" id="helpBtn" type="button" aria-keyshortcuts="?" aria-label="Keyboard shortcuts">?</button>
-      <button class="btn btn-secondary" id="logoutBtn" type="button">Sign out</button>
+      <div class="role-selector nav-user">
+        <label for="reviewerRole">Acting as</label>
+        <select id="reviewerRole"></select>
+        <span id="whoami" class="whoami"></span>
+        <button class="btn btn-secondary btn-compact" id="logoutBtn" type="button">Sign out</button>
+      </div>
     </div>
   </header>
 
   <div id="routingBanner" class="routing-banner banner-neutral" role="status" aria-live="polite">
-    <div class="banner-content">
-      <span class="banner-text">Ready. Load a sample or paste a prescription / clinical note.</span>
+    <div class="banner-main">
+      <span id="statusBadge" class="status-badge badge-neutral">Awaiting input</span>
+      <span class="banner-text">Load a sample or paste a prescription or clinical note, then analyze it.</span>
+      <button type="button" class="banner-details-btn" id="reasonsToggle" aria-expanded="false" aria-controls="reasonCodes" hidden>Details</button>
     </div>
-    <div class="banner-meta" id="bannerMeta" aria-live="polite"></div>
+    <span class="kb-banner-note" id="kbBannerNote" hidden>Development knowledge base &middot; not for clinical use</span>
+    <ul class="reason-codes" id="reasonCodes" hidden></ul>
   </div>
 
-  <main class="main-container">
-    <section class="pane left-pane">
-      <div class="pane-header">
-        <h2>Source document</h2>
-        <div class="sample-actions">
-          <span>Samples:</span>
-          <button class="btn btn-xs" type="button" data-sample="1">T2DM + CKD</button>
-          <button class="btn btn-xs" type="button" data-sample="2">Warfarin + NSAID</button>
-          <button class="btn btn-xs" type="button" data-sample="3">Penicillin allergy</button>
-          <input type="file" id="fileUploadInput" accept=".txt,.png,.jpg,.jpeg,.tif,.tiff,.pdf,.hl7,.json,.docx" hidden>
-          <button class="btn btn-xs btn-upload" type="button" id="uploadBtn">Upload file</button>
-        </div>
-      </div>
+  <div class="phone-tabs" role="tablist" aria-label="Result sections" id="phoneTabs">
+    <button type="button" role="tab" class="phone-tab" id="tabAlerts" data-panel="alerts" aria-controls="panelAlerts" aria-selected="false">Alerts</button>
+    <button type="button" role="tab" class="phone-tab" id="tabCodes" data-panel="codes" aria-controls="panelCodes" aria-selected="false">Codes</button>
+    <button type="button" role="tab" class="phone-tab" id="tabNote" data-panel="note" aria-controls="panelNote" aria-selected="true">Note</button>
+  </div>
 
-      <div class="input-container">
+  <main class="main-container workspace" id="workspace" data-panel="note">
+    <section class="pane left-pane col-note" id="panelNote" aria-labelledby="noteTitle">
+      <div class="col-header">
+        <h2 id="noteTitle">Source note</h2>
+        <button type="button" class="btn btn-link" id="editNoteBtn" hidden>Edit note</button>
+      </div>
+      <div class="note-chips" id="noteChips" aria-label="Document facts"></div>
+
+      <div class="input-container" id="noteEditor">
         <label for="documentInput" class="sr-only">Source document text</label>
         <textarea id="documentInput" placeholder="Paste a prescription or clinical note (synthetic data only in this environment)..."></textarea>
       </div>
 
-      <div class="pane-footer">
-        <div class="patient-fields">
-          <label for="patientId" class="sr-only">Patient reference</label>
-          <input type="text" id="patientId" placeholder="Patient reference" value="P-101">
-          <label for="encounterId" class="sr-only">Encounter reference</label>
-          <input type="text" id="encounterId" placeholder="Encounter reference" value="ENC-501">
-        </div>
-        <button class="btn btn-secondary" id="reanalyzeBtn" type="button" hidden
-                title="Development only: run the current pipeline again on this stored document">Re-analyze</button>
-        <button class="btn btn-primary" id="runPipelineBtn" type="button">Analyze document</button>
-      </div>
-
       <div class="source-evidence-viewer" id="evidenceBox" hidden>
-        <h3>Source with evidence highlighted</h3>
-        <div class="legend">
-          <span class="evidence-tag ev-dx">diagnosis</span>
-          <span class="evidence-tag ev-med">medication</span>
-          <span class="evidence-tag ev-excluded">excluded (instruction-like)</span>
+        <div class="legend" aria-label="Highlight legend">
+          <span class="evidence-tag ev-dx">Diagnosis</span>
+          <span class="evidence-tag ev-med">Medication</span>
+          <span class="evidence-tag ev-excluded">Excluded instruction-like text</span>
         </div>
         <div id="highlightedSource" class="highlighted-text"></div>
       </div>
+
+      <div class="sample-actions">
+        <span class="field-label">Samples</span>
+        <button class="btn btn-xs" type="button" data-sample="1">T2DM + CKD</button>
+        <button class="btn btn-xs" type="button" data-sample="2">Warfarin + NSAID</button>
+        <button class="btn btn-xs" type="button" data-sample="3">Penicillin allergy</button>
+        <input type="file" id="fileUploadInput" accept=".txt,.png,.jpg,.jpeg,.tif,.tiff,.pdf,.hl7,.json,.docx" hidden>
+        <button class="btn btn-xs btn-upload" type="button" id="uploadBtn">Upload file</button>
+      </div>
+
+      <div class="pane-footer">
+        <div class="patient-fields">
+          <div class="field">
+            <label for="patientId" class="field-label">Patient ref</label>
+            <input type="text" id="patientId" placeholder="Patient reference" value="P-101">
+          </div>
+          <div class="field">
+            <label for="encounterId" class="field-label">Encounter ref</label>
+            <input type="text" id="encounterId" placeholder="Encounter reference" value="ENC-501">
+          </div>
+        </div>
+        <div class="note-actions">
+          <button class="btn btn-secondary" id="reanalyzeBtn" type="button" hidden
+                  title="Development only: run the current pipeline again on this stored document">Re-analyze</button>
+          <button class="btn btn-primary" id="runPipelineBtn" type="button">Analyze document</button>
+        </div>
+      </div>
     </section>
 
-    <section class="pane right-pane">
-      <div class="pane-header">
-        <h2>Structured output for review</h2>
-        <div id="statusBadge" class="status-badge badge-neutral" role="status">Awaiting input</div>
-      </div>
+    <div class="results-area" id="resultsContainer" tabindex="-1" aria-label="Structured output">
+      <section class="pane col-codes" id="panelCodes" aria-labelledby="codesTitle">
+        <div id="ocrReviewSlot"></div>
+        <div id="documentChecks"></div>
+        <div class="col-header">
+          <h2 id="codesTitle">Diagnoses &amp; ICD-10-CM</h2>
+          <span class="count-pill" id="codesCount" hidden></span>
+        </div>
+        <div class="stack" id="diagnosesList">
+          <div class="empty-state"><h3>No document analyzed yet</h3><p>Load a sample or paste text, then click Analyze document.</p></div>
+        </div>
+        <div class="col-header col-header-spaced">
+          <h2 id="medsTitle">Medications &middot; RxNorm</h2>
+          <span class="count-pill" id="medsCount" hidden></span>
+        </div>
+        <div class="table-scroll" id="medicationsTable" role="region" aria-labelledby="medsTitle" tabindex="0">
+          <p class="muted">Appears after analysis.</p>
+        </div>
+      </section>
 
-      <div class="results-scroll" id="resultsContainer" tabindex="-1" aria-label="Structured output">
-        <div class="empty-state">
-          <h3>No document analyzed yet</h3>
-          <p>Load a sample or paste text, then click <strong>Analyze document</strong>.</p>
+      <section class="pane col-alerts" id="panelAlerts" aria-labelledby="alertsTitle">
+        <div class="col-header">
+          <h2 id="alertsTitle">Safety alerts</h2>
+          <span class="count-pill" id="alertsCount" hidden></span>
         </div>
-      </div>
-
-      <div class="review-actions-bar" id="reviewBar" hidden>
-        <div class="action-inputs">
-          <label for="reviewComments" class="sr-only">General review comments</label>
-          <input type="text" id="reviewComments" placeholder="General comments (do not replace per-alert override reasons)">
+        <div class="stack" id="alertsList"><p class="muted">Deterministic checks appear here after analysis.</p></div>
+        <details class="collapsible" id="guidelineBox" hidden>
+          <summary>Guideline context &amp; treatment plan</summary>
+          <div id="guidelineBody" class="collapsible-body"></div>
+        </details>
+        <div class="comment-card">
+          <label for="reviewComments" class="field-label">Review comment (optional)</label>
+          <input type="text" id="reviewComments" placeholder="General comment; does not replace per-alert override reasons">
         </div>
-        <div class="action-buttons">
-          <button class="btn btn-secondary" type="button" id="exportCsvBtn">CSV</button>
-          <button class="btn btn-secondary" type="button" id="reportBtn">Printable report</button>
-          <button class="btn btn-danger" type="button" data-review="reject" aria-keyshortcuts="r">Reject</button>
-          <button class="btn btn-warning" type="button" data-review="hold" aria-keyshortcuts="h">Hold / clarify with prescriber</button>
-          <button class="btn btn-success" type="button" data-review="accept" aria-keyshortcuts="a">Approve</button>
-        </div>
-      </div>
-    </section>
+        <p class="disclaimer" id="disclaimerText">Decision support only. Every result needs review by a licensed professional.</p>
+      </section>
+    </div>
   </main>
+
+  <div class="review-actions-bar" id="reviewBar">
+    <div class="bar-status" id="bannerMeta" aria-live="polite"></div>
+    <div class="action-buttons">
+      <div class="export-menu" id="exportMenu">
+        <button class="btn btn-secondary" type="button" id="exportBtn" aria-expanded="false" aria-controls="exportList">Export <span class="caret" aria-hidden="true">&#9662;</span></button>
+        <div class="export-list" id="exportList" role="group" aria-label="Export">
+          <button class="tool-item" type="button" id="exportCsvBtn">CSV</button>
+          <button class="tool-item" type="button" id="reportBtn">Printable report</button>
+          <button class="tool-item" type="button" id="exportFhirBtn">FHIR R4</button>
+        </div>
+      </div>
+      <button class="btn btn-reject btn-danger" type="button" data-review="reject" aria-keyshortcuts="r">Reject</button>
+      <button class="btn btn-hold btn-warning" type="button" data-review="hold" aria-keyshortcuts="h">Hold for prescriber</button>
+      <span class="approve-wrap" id="approveWrap">
+        <button class="btn btn-approve btn-success" type="button" id="approveBtn" data-review="accept" aria-keyshortcuts="a" aria-describedby="approveHint">Approve</button>
+      </span>
+      <span class="sr-only" id="approveHint"></span>
+    </div>
+  </div>
 
   <div class="modal-backdrop" id="fhirModal" role="dialog" aria-modal="true" aria-labelledby="fhirModalTitle">
     <div class="modal-content">
