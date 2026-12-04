@@ -28,6 +28,7 @@ class _Span(BaseModel):
 class GoldDiagnosis(_Span):
     code: Optional[str] = None                 # ICD-10-CM full code; None = not codable as documented
     assertion: Literal[ASSERTIONS] = "present"
+    tag: Optional[str] = None                  # challenge category (misspelling, paraphrase, ...); slices metrics
 
 
 class GoldMedication(_Span):
@@ -59,6 +60,8 @@ class GoldRecord(BaseModel):
     diagnoses: List[GoldDiagnosis] = []
     medications: List[GoldMedication] = []
     expected_alerts: List[GoldAlert] = []       # every alert a pharmacist would want raised
+    expected_suggestions: List[str] = []        # ICD codes expected as drug-inferred suggestions (BR-015)
+    tags: List[str] = []                        # record-level challenge categories; slices metrics
     annotators: List[str] = []
     adjudicated: bool = False
     notes: Optional[str] = None
@@ -85,6 +88,14 @@ class GoldRecord(BaseModel):
 
     def content_hash(self) -> str:
         body = self.model_dump(mode="json", exclude={"base_dir"})
+        # Fields added after the first test lock are left out when unset, so existing hashes
+        # (and any locked test set) stay valid.
+        for k in ("tags", "expected_suggestions"):
+            if not body[k]:
+                body.pop(k)
+        for d in body["diagnoses"]:
+            if d.get("tag") is None:
+                d.pop("tag", None)
         return hashlib.sha256(json.dumps(body, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()
 
     @property

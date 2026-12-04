@@ -13,7 +13,7 @@ from __future__ import annotations
 import math
 import re
 from collections import defaultdict
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from rapidfuzz.distance import Levenshtein
 
@@ -83,16 +83,30 @@ def _f1(tp: int, fp: int, fn: int) -> Dict[str, Any]:
 
 
 # ------------------------------------------------------------------ prediction extraction
-def prediction_from_result(result) -> Dict[str, Any]:
-    diags = []
+def prediction_from_result(result, raw_search: Optional[Callable[[str], List[str]]] = None,
+                           checker_of: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
+    """Plain-dict view of a PipelineResult.
+
+    raw_search(text) -> codes: the retriever's ranked candidates before the score cut-off (top 10),
+    so retrieval misses can be told apart from cut-off and ranking misses. Read-only: it re-runs the
+    same lookup the pipeline ran and changes nothing. checker_of maps alert id -> checker name.
+    """
+    diags, suggestions = [], []
     for d in result.diagnoses:
         if not d.evidence:          # drug-inferred suggestions have no documented span (BR-015)
+            if "suggested_from_medication" in d.rule_flags or d.status.value == "suggested_not_documented":
+                suggestions.append({"code": d.codes[0].code if d.codes else None, "status": d.status.value})
             continue
         ev = d.evidence[0]
         top = d.codes[0] if d.codes else None
-        diags.append({"span": (ev.start, ev.end), "text": ev.text, "assertion": d.assertion.value,
-                      "code": top.code if top else None, "confidence": top.confidence if top else None,
-                      "features": dict(top.confidence_features) if top else {}})
+        item = {"span": (ev.start, ev.end), "text": ev.text, "assertion": d.assertion.value,
+                "code": top.code if top else None, "confidence": top.confidence if top else None,
+                "features": dict(top.confidence_features) if top else {},
+                "candidates_final": [c.code for c in d.codes],
+                "additional_codes": [c.code for c in d.additional_codes]}
+        if raw_search is not None:
+            item["candidates_raw"] = list(raw_search(d.concept_text or d.documented_text))[:10]
+        diags.append(item)
     meds = []
     for m in result.medications:
         ev = m.evidence[0] if m.evidence else None
@@ -100,10 +114,13 @@ def prediction_from_result(result) -> Dict[str, Any]:
                      "generic_name": m.generic_name, "dose_value": m.dose.value, "dose_unit": m.dose.unit,
                      "doses_per_day": m.doses_per_day, "route": m.route, "duration_days": m.duration_days,
                      "is_prn": m.is_prn})
-    alerts = [{"alert_type": a.alert_type.value, "severity": a.severity.value, "drugs": list(a.implicated_drugs)}
+    alerts = [{"alert_type": a.alert_type.value, "severity": a.severity.value, "drugs": list(a.implicated_drugs),
+               "title": a.title, "source_reference": a.source_reference, "action_required": a.action_required,
+               **({"checker": checker_of.get(a.id, "unknown")} if checker_of is not None else {})}
               for a in result.safety_alerts]
-    return {"diagnoses": diags, "medications": meds, "alerts": alerts,
-            "overall_status": result.overall_status.value}
+    return {"diagnoses": diags, "medications": meds, "alerts": alerts, "suggestions": suggestions,
+            "overall_status": result.overall_status.value,
+            "icd_edition": (getattr(result, "versions", None) or {}).get("icd")}
 
 
 # ------------------------------------------------------------------ matching
@@ -161,6 +178,28 @@ def _alert_matches(gold, pred, check_severity: bool) -> bool:
     return all(any(g.lower() == d or g.lower() in _toks(d) for d in pd) for g in gold.drugs)
 
 
+ATTRIBUTION_BUCKETS = ("correct", "ner_miss", "assertion_wrong", "retrieval_miss", "cutoff_drop",
+                       "ranking_miss", "abstained", "wrong_code_unattributed")
+
+
+def _attribute(g, p) -> str:
+    """The first pipeline stage that lost a present gold code (exactly one bucket per code)."""
+    gc = _code(g.code)
+    if p is None:
+        return "ner_miss"
+    if p.get("assertion") != g.assertion:
+        return "assertion_wrong"
+    if _code(p.get("code")) == gc:
+        return "correct"
+    if "candidates_raw" not in p:              # no candidate information (e.g. older predictions)
+        return "abstained" if not p.get("code") else "wrong_code_unattributed"
+    if gc not in {_code(c) for c in p["candidates_raw"]}:
+        return "retrieval_miss"
+    if gc not in {_code(c) for c in p.get("candidates_final", [])}:
+        return "cutoff_drop"
+    return "ranking_miss" if p.get("code") else "abstained"
+
+
 # ------------------------------------------------------------------ main evaluation
 def evaluate(pairs: Sequence[Tuple[Any, Dict]], latencies: Optional[Dict[str, List[float]]] = None,
              cer_pairs: Optional[List[Tuple[str, str, str]]] = None) -> Dict[str, Any]:
@@ -174,8 +213,22 @@ def evaluate(pairs: Sequence[Tuple[Any, Dict]], latencies: Optional[Dict[str, Li
     pred_alerts = pred_alerts_ok = 0
     pred_mod = pred_mod_ok = 0
     probs, labels = [], []
+    buckets = {b: 0 for b in ATTRIBUTION_BUCKETS}
+    rec10 = [0, 0]
+    recfin = [0, 0]
+    by_class = defaultdict(lambda: [0, 0])
+    tag_top1 = defaultdict(lambda: [0, 0])
+    tag_rec10 = defaultdict(lambda: [0, 0])
+    tag_assert = defaultdict(lambda: [0, 0])
+    tag_alert = defaultdict(lambda: [0, 0])
+    tag_records: Dict[str, int] = defaultdict(int)
+    sugg_found = sugg_n = sugg_unexpected = sugg_leak = 0
+    hz_found = hz_n = hz_active = 0
+    false_positives: List[Dict[str, Any]] = []
     for gold, pred in pairs:
         by_text = gold.file is not None
+        for t in gold.tags:
+            tag_records[t] += 1
         dpairs, d_fn, d_fp = _match(gold.diagnoses, pred["diagnoses"], by_text)
         dx[0] += len(dpairs)
         dx[1] += len(d_fp)
@@ -185,18 +238,58 @@ def evaluate(pairs: Sequence[Tuple[Any, Dict]], latencies: Optional[Dict[str, Li
             p = matched.get(id(g))
             if p is not None:
                 assert_n += 1
-                assert_ok += p["assertion"] == g.assertion
+                ok = p["assertion"] == g.assertion
+                assert_ok += ok
+                by_class[g.assertion][0] += ok
+                by_class[g.assertion][1] += 1
+                if g.tag:
+                    tag_assert[g.tag][0] += ok
+                    tag_assert[g.tag][1] += 1
+            if g.assertion == "historical" and g.code:
+                # personal-history Z code expected as a secondary code on a non-active mention
+                hz_n += 1
+                if p is not None and _code(g.code) in {_code(c) for c in
+                                                       p.get("candidates_final", []) + p.get("additional_codes", [])}:
+                    if p.get("assertion") == "present":
+                        hz_active += 1          # right code, but the mention was coded as active
+                    else:
+                        hz_found += 1
             if g.assertion != "present" or not g.code:
                 continue
             n_icd += 1
+            gc = _code(g.code)
+            hit = p is not None and _code(p.get("code")) == gc
+            buckets[_attribute(g, p)] += 1
+            if g.tag:
+                tag_top1[g.tag][0] += hit
+                tag_top1[g.tag][1] += 1
+            if p is not None and "candidates_raw" in p:
+                found = gc in {_code(c) for c in p["candidates_raw"]}
+                rec10[0] += found
+                rec10[1] += 1
+                recfin[0] += gc in {_code(c) for c in p.get("candidates_final", [])}
+                recfin[1] += 1
+                if g.tag:
+                    tag_rec10[g.tag][0] += found
+                    tag_rec10[g.tag][1] += 1
             if p is None or not p.get("code"):
                 abstain += p is not None
                 continue
-            cf += _code(p["code"]) == _code(g.code)
-            c3 += _code(p["code"])[:3] == _code(g.code)[:3]
+            cf += hit
+            c3 += _code(p["code"])[:3] == gc[:3]
             if p.get("confidence") is not None:
                 probs.append(float(p["confidence"]))
-                labels.append(int(_code(p["code"]) == _code(g.code)))
+                labels.append(int(hit))
+
+        # drug-inferred suggestions (BR-015): expected ones found, unexpected ones, and any that
+        # lost the suggested_not_documented status (a leak into the active coded set)
+        pred_sugg = pred.get("suggestions", [])
+        got = {_code(x.get("code")) for x in pred_sugg}
+        want = {_code(c) for c in gold.expected_suggestions}
+        sugg_n += len(want)
+        sugg_found += len(want & got)
+        sugg_unexpected += len(got - want)
+        sugg_leak += sum(1 for x in pred_sugg if x.get("status") != "suggested_not_documented")
 
         mpairs, m_fn, m_fp = _match(gold.medications, pred["medications"], by_text)
         rx[0] += len(mpairs)
@@ -227,6 +320,13 @@ def evaluate(pairs: Sequence[Tuple[Any, Dict]], latencies: Optional[Dict[str, Li
             hit = any(_alert_matches(ga, pa, False) for ga in gold.expected_alerts)
             pred_alerts += 1
             pred_alerts_ok += hit
+            for t in gold.tags:
+                tag_alert[t][0] += hit
+                tag_alert[t][1] += 1
+            if not hit:
+                false_positives.append({"record_id": gold.record_id, **{k: pa.get(k) for k in
+                                        ("alert_type", "severity", "drugs", "checker", "title", "source_reference")
+                                        if k in pa}})
             if SEVERITY_ORDER[pa["severity"]] >= SEVERITY_ORDER["moderate"]:
                 pred_mod += 1
                 pred_mod_ok += hit
@@ -247,6 +347,26 @@ def evaluate(pairs: Sequence[Tuple[Any, Dict]], latencies: Optional[Dict[str, Li
         "alert_precision": dict(_prop(pred_alerts_ok, pred_alerts), scope="all displayed alerts, incl. minor informational flags"),
         "alert_precision_moderate_plus": dict(_prop(pred_mod_ok, pred_mod), scope="alerts of moderate severity or worse"),
         "ece": {"value": round(ece(probs, labels), 4) if probs else None, "n": len(probs)},
+        # per-stage view: where each present gold code was lost
+        "candidate_recall_at_10": dict(_prop(*rec10), scope="present gold codes whose mention NER found; "
+                                       "raw retriever top-10 before the score cut-off"),
+        "candidate_recall_final": dict(_prop(*recfin), scope="same mentions; candidates left after the "
+                                       "cut-off, plausibility and assertion gating"),
+        "icd_error_attribution": {"n": n_icd, "buckets": buckets},
+        "assertion_accuracy_by_class": {k: _prop(*v) for k, v in sorted(by_class.items())},
+        "inferred_suggestion_recall": _prop(sugg_found, sugg_n),
+        "inferred_unexpected_suggestions": sugg_unexpected,
+        "inferred_leak_count": sugg_leak,
+        "history_zcode_recall": dict(_prop(hz_found, hz_n), scope="expected personal-history Z codes "
+                                     "(Z86/Z87) found among the codes of a mention not asserted present"),
+        "history_zcode_as_active": hz_active,
+        "by_tag": {t: {"records": tag_records.get(t, 0), "alerts_raised": tag_alert[t][1] if t in tag_alert else 0,
+                       "icd_top1_full": _prop(*tag_top1[t]) if t in tag_top1 else None,
+                       "candidate_recall_at_10": _prop(*tag_rec10[t]) if t in tag_rec10 else None,
+                       "assertion_accuracy": _prop(*tag_assert[t]) if t in tag_assert else None,
+                       "alert_precision": _prop(*tag_alert[t]) if t in tag_alert else None}
+                   for t in sorted(set(tag_top1) | set(tag_rec10) | set(tag_assert) | set(tag_alert) | set(tag_records))},
+        "alert_false_positives": false_positives,
     }
     lat = latencies or {}
     out["latency_p95_seconds"] = {"value": percentile([x for v in lat.values() for x in v], 0.95),

@@ -1,0 +1,470 @@
+{
+  "data/eval/synthetic_fixture.jsonl": {
+    "dataset": "data/eval/synthetic_fixture.jsonl",
+    "records": 14,
+    "alerts": 11,
+    "true_positive": 5,
+    "precision": 0.4545,
+    "precision_moderate_plus": 0.8333,
+    "moderate_plus_alerts": 6,
+    "by_checker": {
+      "ddi": {
+        "raised": 3,
+        "true_positive": 3,
+        "false_positive": 0
+      },
+      "allergy": {
+        "raised": 1,
+        "true_positive": 1,
+        "false_positive": 0
+      },
+      "dose": {
+        "raised": 2,
+        "true_positive": 1,
+        "false_positive": 1
+      },
+      "duplication": {
+        "raised": 0,
+        "true_positive": 0,
+        "false_positive": 0
+      },
+      "clinical": {
+        "raised": 5,
+        "true_positive": 0,
+        "false_positive": 5
+      }
+    },
+    "false_positives": [
+      {
+        "record_id": "syn-001",
+        "checker": "dose",
+        "alert_type": "drug_disease_contraindication",
+        "severity": "contraindicated",
+        "drugs": [
+          "Metformin"
+        ],
+        "title": "Drug-Disease Contraindication: Metformin with eGFR 28.0 mL/min",
+        "source_reference": "FDA Drug Safety Communication / ADA Standards of Care 2026",
+        "action_required": true,
+        "classification": "over-alert: duplicate",
+        "observation": "Same drug and same problem already raised as the expected renal_dose_adjustment alert (two checkers report one problem)."
+      },
+      {
+        "record_id": "syn-002",
+        "checker": "clinical",
+        "alert_type": "high_alert_medication",
+        "severity": "minor",
+        "drugs": [
+          "Warfarin"
+        ],
+        "title": "ISMP high-alert medication: Warfarin",
+        "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): anticoagulants (warfarin)",
+        "action_required": false,
+        "classification": "informational flag",
+        "observation": "Minor / no action required (e.g. ISMP high-alert, controlled substance, look-alike/sound-alike). Counted because alert_precision scores every displayed alert. The drug also has an expected drug_drug_interaction alert."
+      },
+      {
+        "record_id": "syn-009",
+        "checker": "clinical",
+        "alert_type": "look_alike_sound_alike",
+        "severity": "minor",
+        "drugs": [
+          "Sumatriptan"
+        ],
+        "title": "Look-alike/Sound-alike: Sumatriptan",
+        "source_reference": "ISMP List of Confused Drug Names; FDA and ISMP Lists of Look-Alike Drug Names with Recommended Tall Man Letters",
+        "action_required": false,
+        "classification": "informational flag",
+        "observation": "Minor / no action required (e.g. ISMP high-alert, controlled substance, look-alike/sound-alike). Counted because alert_precision scores every displayed alert."
+      },
+      {
+        "record_id": "syn-014",
+        "checker": "clinical",
+        "alert_type": "high_alert_medication",
+        "severity": "minor",
+        "drugs": [
+          "Tramadol"
+        ],
+        "title": "Controlled substance: Tramadol",
+        "source_reference": "DEA Schedule IV, 21 CFR 1308.14; final rule 79 FR 37623 (2 Jul 2014)",
+        "action_required": false,
+        "classification": "informational flag",
+        "observation": "Minor / no action required (e.g. ISMP high-alert, controlled substance, look-alike/sound-alike). Counted because alert_precision scores every displayed alert. The drug also has an expected drug_drug_interaction alert."
+      },
+      {
+        "record_id": "syn-014",
+        "checker": "clinical",
+        "alert_type": "high_alert_medication",
+        "severity": "minor",
+        "drugs": [
+          "Tramadol"
+        ],
+        "title": "ISMP high-alert medication: Tramadol",
+        "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): opioids",
+        "action_required": false,
+        "classification": "informational flag",
+        "observation": "Minor / no action required (e.g. ISMP high-alert, controlled substance, look-alike/sound-alike). Counted because alert_precision scores every displayed alert. The drug also has an expected drug_drug_interaction alert."
+      },
+      {
+        "record_id": "syn-014",
+        "checker": "clinical",
+        "alert_type": "look_alike_sound_alike",
+        "severity": "minor",
+        "drugs": [
+          "Tramadol"
+        ],
+        "title": "Look-alike/Sound-alike: Tramadol",
+        "source_reference": "ISMP List of Confused Drug Names; FDA and ISMP Lists of Look-Alike Drug Names with Recommended Tall Man Letters",
+        "action_required": false,
+        "classification": "informational flag",
+        "observation": "Minor / no action required (e.g. ISMP high-alert, controlled substance, look-alike/sound-alike). Counted because alert_precision scores every displayed alert. The drug also has an expected drug_drug_interaction alert."
+      }
+    ]
+  },
+  "data/eval/synthetic_v1.jsonl": {
+    "dataset": "data/eval/synthetic_v1.jsonl",
+    "records": 300,
+    "alerts": 67,
+    "true_positive": 45,
+    "precision": 0.6716,
+    "precision_moderate_plus": 0.9,
+    "moderate_plus_alerts": 50,
+    "by_checker": {
+      "ddi": {
+        "raised": 29,
+        "true_positive": 29,
+        "false_positive": 0
+      },
+      "allergy": {
+        "raised": 13,
+        "true_positive": 13,
+        "false_positive": 0
+      },
+      "dose": {
+        "raised": 8,
+        "true_positive": 3,
+        "false_positive": 5
+      },
+      "duplication": {
+        "raised": 0,
+        "true_positive": 0,
+        "false_positive": 0
+      },
+      "clinical": {
+        "raised": 17,
+        "true_positive": 0,
+        "false_positive": 17
+      }
+    },
+    "false_positives": [
+      {
+        "record_id": "hard-00012",
+        "checker": "dose",
+        "alert_type": "drug_disease_contraindication",
+        "severity": "contraindicated",
+        "drugs": [
+          "Metformin"
+        ],
+        "title": "Drug-Disease Contraindication: Metformin with eGFR 25.0 mL/min",
+        "source_reference": "FDA Drug Safety Communication / ADA Standards of Care 2026",
+        "action_required": true,
+        "classification": "over-alert: duplicate",
+        "observation": "Same drug and same problem already raised as the expected renal_dose_adjustment alert (two checkers report one problem)."
+      },
+      {
+        "record_id": "hard-00060",
+        "checker": "clinical",
+        "alert_type": "high_alert_medication",
+        "severity": "minor",
+        "drugs": [
+          "Tramadol"
+        ],
+        "title": "Controlled substance: Tramadol",
+        "source_reference": "DEA Schedule IV, 21 CFR 1308.14; final rule 79 FR 37623 (2 Jul 2014)",
+        "action_required": false,
+        "classification": "informational flag",
+        "observation": "Minor / no action required (e.g. ISMP high-alert, controlled substance, look-alike/sound-alike). Counted because alert_precision scores every displayed alert. The drug also has an expected drug_allergy alert."
+      },
+      {
+        "record_id": "hard-00060",
+        "checker": "clinical",
+        "alert_type": "high_alert_medication",
+        "severity": "minor",
+        "drugs": [
+          "Tramadol"
+        ],
+        "title": "ISMP high-alert medication: Tramadol",
+        "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): opioids",
+        "action_required": false,
+        "classification": "informational flag",
+        "observation": "Minor / no action required (e.g. ISMP high-alert, controlled substance, look-alike/sound-alike). Counted because alert_precision scores every displayed alert. The drug also has an expected drug_allergy alert."
+      },
+      {
+        "record_id": "hard-00060",
+        "checker": "clinical",
+        "alert_type": "look_alike_sound_alike",
+        "severity": "minor",
+        "drugs": [
+          "Tramadol"
+        ],
+        "title": "Look-alike/Sound-alike: Tramadol",
+        "source_reference": "ISMP List of Confused Drug Names; FDA and ISMP Lists of Look-Alike Drug Names with Recommended Tall Man Letters",
+        "action_required": false,
+        "classification": "informational flag",
+        "observation": "Minor / no action required (e.g. ISMP high-alert, controlled substance, look-alike/sound-alike). Counted because alert_precision scores every displayed alert. The drug also has an expected drug_allergy alert."
+      },
+      {
+        "record_id": "hard-00092",
+        "checker": "dose",
+        "alert_type": "maximum_dose_exceeded",
+        "severity": "major",
+        "drugs": [
+          "Nitroglycerin"
+        ],
+        "title": "Max Daily Dose Exceeded: Nitroglycerin",
+        "source_reference": "FDA Approved Dosing / Lexicomp",
+        "action_required": true,
+        "classification": "over-alert: one limit per drug",
+        "observation": "The max-dose check uses one daily limit per drug, whatever the form or route. The catalog limit (5 mg/day) is for the sublingual route; the record prescribes an oral form."
+      },
+      {
+        "record_id": "hard-00150",
+        "checker": "dose",
+        "alert_type": "maximum_dose_exceeded",
+        "severity": "major",
+        "drugs": [
+          "Nitroglycerin"
+        ],
+        "title": "Max Daily Dose Exceeded: Nitroglycerin",
+        "source_reference": "FDA Approved Dosing / Lexicomp",
+        "action_required": true,
+        "classification": "over-alert: one limit per drug",
+        "observation": "The max-dose check uses one daily limit per drug, whatever the form or route. The catalog limit (5 mg/day) is for the sublingual route; the record prescribes an oral form."
+      },
+      {
+        "record_id": "hard-00170",
+        "checker": "clinical",
+        "alert_type": "high_alert_medication",
+        "severity": "minor",
+        "drugs": [
+          "Warfarin"
+        ],
+        "title": "ISMP high-alert medication: Warfarin",
+        "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): anticoagulants (warfarin)",
+        "action_required": false,
+        "classification": "informational flag",
+        "observation": "Minor / no action required (e.g. ISMP high-alert, controlled substance, look-alike/sound-alike). Counted because alert_precision scores every displayed alert. The drug also has an expected drug_drug_interaction alert."
+      },
+      {
+        "record_id": "hard-00178",
+        "checker": "clinical",
+        "alert_type": "high_alert_medication",
+        "severity": "minor",
+        "drugs": [
+          "Warfarin"
+        ],
+        "title": "ISMP high-alert medication: Warfarin",
+        "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): anticoagulants (warfarin)",
+        "action_required": false,
+        "classification": "informational flag",
+        "observation": "Minor / no action required (e.g. ISMP high-alert, controlled substance, look-alike/sound-alike). Counted because alert_precision scores every displayed alert. The drug also has an expected drug_drug_interaction alert."
+      },
+      {
+        "record_id": "hard-00190",
+        "checker": "clinical",
+        "alert_type": "high_alert_medication",
+        "severity": "minor",
+        "drugs": [
+          "Tramadol"
+        ],
+        "title": "Controlled substance: Tramadol",
+        "source_reference": "DEA Schedule IV, 21 CFR 1308.14; final rule 79 FR 37623 (2 Jul 2014)",
+        "action_required": false,
+        "classification": "informational flag",
+        "observation": "Minor / no action required (e.g. ISMP high-alert, controlled substance, look-alike/sound-alike). Counted because alert_precision scores every displayed alert. The drug also has an expected drug_allergy alert."
+      },
+      {
+        "record_id": "hard-00190",
+        "checker": "clinical",
+        "alert_type": "high_alert_medication",
+        "severity": "minor",
+        "drugs": [
+          "Tramadol"
+        ],
+        "title": "ISMP high-alert medication: Tramadol",
+        "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): opioids",
+        "action_required": false,
+        "classification": "informational flag",
+        "observation": "Minor / no action required (e.g. ISMP high-alert, controlled substance, look-alike/sound-alike). Counted because alert_precision scores every displayed alert. The drug also has an expected drug_allergy alert."
+      },
+      {
+        "record_id": "hard-00190",
+        "checker": "clinical",
+        "alert_type": "look_alike_sound_alike",
+        "severity": "minor",
+        "drugs": [
+          "Tramadol"
+        ],
+        "title": "Look-alike/Sound-alike: Tramadol",
+        "source_reference": "ISMP List of Confused Drug Names; FDA and ISMP Lists of Look-Alike Drug Names with Recommended Tall Man Letters",
+        "action_required": false,
+        "classification": "informational flag",
+        "observation": "Minor / no action required (e.g. ISMP high-alert, controlled substance, look-alike/sound-alike). Counted because alert_precision scores every displayed alert. The drug also has an expected drug_allergy alert."
+      },
+      {
+        "record_id": "hard-00219",
+        "checker": "clinical",
+        "alert_type": "high_alert_medication",
+        "severity": "minor",
+        "drugs": [
+          "Warfarin"
+        ],
+        "title": "ISMP high-alert medication: Warfarin",
+        "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): anticoagulants (warfarin)",
+        "action_required": false,
+        "classification": "informational flag",
+        "observation": "Minor / no action required (e.g. ISMP high-alert, controlled substance, look-alike/sound-alike). Counted because alert_precision scores every displayed alert. The drug also has an expected drug_drug_interaction alert."
+      },
+      {
+        "record_id": "hard-00222",
+        "checker": "clinical",
+        "alert_type": "high_alert_medication",
+        "severity": "minor",
+        "drugs": [
+          "Warfarin"
+        ],
+        "title": "ISMP high-alert medication: Warfarin",
+        "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): anticoagulants (warfarin)",
+        "action_required": false,
+        "classification": "informational flag",
+        "observation": "Minor / no action required (e.g. ISMP high-alert, controlled substance, look-alike/sound-alike). Counted because alert_precision scores every displayed alert. The drug also has an expected drug_drug_interaction alert."
+      },
+      {
+        "record_id": "hard-00237",
+        "checker": "dose",
+        "alert_type": "drug_disease_contraindication",
+        "severity": "contraindicated",
+        "drugs": [
+          "Metformin"
+        ],
+        "title": "Drug-Disease Contraindication: Metformin with eGFR 25.0 mL/min",
+        "source_reference": "FDA Drug Safety Communication / ADA Standards of Care 2026",
+        "action_required": true,
+        "classification": "over-alert: duplicate",
+        "observation": "Same drug and same problem already raised as the expected renal_dose_adjustment alert (two checkers report one problem)."
+      },
+      {
+        "record_id": "hard-00245",
+        "checker": "clinical",
+        "alert_type": "high_alert_medication",
+        "severity": "minor",
+        "drugs": [
+          "Tramadol"
+        ],
+        "title": "Controlled substance: Tramadol",
+        "source_reference": "DEA Schedule IV, 21 CFR 1308.14; final rule 79 FR 37623 (2 Jul 2014)",
+        "action_required": false,
+        "classification": "informational flag",
+        "observation": "Minor / no action required (e.g. ISMP high-alert, controlled substance, look-alike/sound-alike). Counted because alert_precision scores every displayed alert. The drug also has an expected drug_allergy alert."
+      },
+      {
+        "record_id": "hard-00245",
+        "checker": "clinical",
+        "alert_type": "high_alert_medication",
+        "severity": "minor",
+        "drugs": [
+          "Tramadol"
+        ],
+        "title": "ISMP high-alert medication: Tramadol",
+        "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): opioids",
+        "action_required": false,
+        "classification": "informational flag",
+        "observation": "Minor / no action required (e.g. ISMP high-alert, controlled substance, look-alike/sound-alike). Counted because alert_precision scores every displayed alert. The drug also has an expected drug_allergy alert."
+      },
+      {
+        "record_id": "hard-00245",
+        "checker": "clinical",
+        "alert_type": "look_alike_sound_alike",
+        "severity": "minor",
+        "drugs": [
+          "Tramadol"
+        ],
+        "title": "Look-alike/Sound-alike: Tramadol",
+        "source_reference": "ISMP List of Confused Drug Names; FDA and ISMP Lists of Look-Alike Drug Names with Recommended Tall Man Letters",
+        "action_required": false,
+        "classification": "informational flag",
+        "observation": "Minor / no action required (e.g. ISMP high-alert, controlled substance, look-alike/sound-alike). Counted because alert_precision scores every displayed alert. The drug also has an expected drug_allergy alert."
+      },
+      {
+        "record_id": "hard-00254",
+        "checker": "clinical",
+        "alert_type": "high_alert_medication",
+        "severity": "minor",
+        "drugs": [
+          "Tramadol"
+        ],
+        "title": "Controlled substance: Tramadol",
+        "source_reference": "DEA Schedule IV, 21 CFR 1308.14; final rule 79 FR 37623 (2 Jul 2014)",
+        "action_required": false,
+        "classification": "informational flag",
+        "observation": "Minor / no action required (e.g. ISMP high-alert, controlled substance, look-alike/sound-alike). Counted because alert_precision scores every displayed alert. The drug also has an expected drug_drug_interaction alert."
+      },
+      {
+        "record_id": "hard-00254",
+        "checker": "clinical",
+        "alert_type": "high_alert_medication",
+        "severity": "minor",
+        "drugs": [
+          "Tramadol"
+        ],
+        "title": "ISMP high-alert medication: Tramadol",
+        "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): opioids",
+        "action_required": false,
+        "classification": "informational flag",
+        "observation": "Minor / no action required (e.g. ISMP high-alert, controlled substance, look-alike/sound-alike). Counted because alert_precision scores every displayed alert. The drug also has an expected drug_drug_interaction alert."
+      },
+      {
+        "record_id": "hard-00254",
+        "checker": "clinical",
+        "alert_type": "look_alike_sound_alike",
+        "severity": "minor",
+        "drugs": [
+          "Tramadol"
+        ],
+        "title": "Look-alike/Sound-alike: Tramadol",
+        "source_reference": "ISMP List of Confused Drug Names; FDA and ISMP Lists of Look-Alike Drug Names with Recommended Tall Man Letters",
+        "action_required": false,
+        "classification": "informational flag",
+        "observation": "Minor / no action required (e.g. ISMP high-alert, controlled substance, look-alike/sound-alike). Counted because alert_precision scores every displayed alert. The drug also has an expected drug_drug_interaction alert."
+      },
+      {
+        "record_id": "hard-00269",
+        "checker": "clinical",
+        "alert_type": "high_alert_medication",
+        "severity": "minor",
+        "drugs": [
+          "Warfarin"
+        ],
+        "title": "ISMP high-alert medication: Warfarin",
+        "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): anticoagulants (warfarin)",
+        "action_required": false,
+        "classification": "informational flag",
+        "observation": "Minor / no action required (e.g. ISMP high-alert, controlled substance, look-alike/sound-alike). Counted because alert_precision scores every displayed alert. The drug also has an expected drug_drug_interaction alert."
+      },
+      {
+        "record_id": "hard-00289",
+        "checker": "dose",
+        "alert_type": "maximum_dose_exceeded",
+        "severity": "major",
+        "drugs": [
+          "Nitroglycerin"
+        ],
+        "title": "Max Daily Dose Exceeded: Nitroglycerin",
+        "source_reference": "FDA Approved Dosing / Lexicomp",
+        "action_required": true,
+        "classification": "over-alert: one limit per drug",
+        "observation": "The max-dose check uses one daily limit per drug, whatever the form or route. The catalog limit (5 mg/day) is for the sublingual route; the record prescribes an oral form."
+      }
+    ]
+  }
+}
