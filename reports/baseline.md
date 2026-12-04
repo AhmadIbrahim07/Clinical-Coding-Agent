@@ -1,6 +1,6 @@
 # Evaluation baseline (store, FY2027)
 
-Dataset `data/eval/synthetic_v1.jsonl` (300 records, sha256 `dd803da44a34`), generated 2026-12-04T14:11:21Z.
+Dataset `data/eval/synthetic_v1.jsonl` (300 records, sha256 `e6fc08804bdf`), generated 2026-12-04T14:51:27Z.
 
 > **NOT a gold set: records are not expert-annotated gold; these numbers are not evidence of clinical performance.**
 
@@ -12,7 +12,7 @@ Dataset `data/eval/synthetic_v1.jsonl` (300 records, sha256 `dd803da44a34`), gen
 | severe_alert_recall | 1.0 | yes |
 | alert_precision | 0.6716 |  |
 | ece | 0.067 |  |
-| latency_p95_seconds | 1.2301 |  |
+| latency_p95_seconds | 1.4551 |  |
 | history_zcode_recall | 0.0 |  |
 
 ## Per-stage
@@ -23,7 +23,7 @@ Dataset `data/eval/synthetic_v1.jsonl` (300 records, sha256 `dd803da44a34`), gen
 - Candidate recall after cut-off: 0.842 (320/380)
 - Final top-1 (full code): 0.816 (315/386)
 - Drug-inferred suggestions: recall 1.000 (24/24), unexpected 0, leaked into active codes 0
-- History Z codes (secondary, non-active): recall 0.000 (0/23), coded as active instead 8
+- History Z codes (secondary, non-active): recall 0.000 (0/31), coded as active instead 8
 
 ICD error attribution (386 present gold codes; first stage that lost the code):
 

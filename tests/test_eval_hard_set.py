@@ -66,20 +66,22 @@ def test_benign_and_control_records_expect_no_alert(hard):
 
 
 def test_history_mentions_carry_a_personal_history_z_code_never_an_active_code(hard):
-    # Decision 2026-12-04: a history mention gets the personal-history Z code (Z86/Z87) as a
-    # secondary needs_review code, never as an active condition.
+    # Decision 2026-12-04: a history mention gets the personal-history Z code (Z86/Z87), or for a
+    # past operation the status code (Z90.-), as a secondary needs_review code, never as an active
+    # condition.
     tb = [d for r in hard for d in r.diagnoses if d.text == "Past history of tuberculosis"]
     assert len(tb) == 8 and all(d.assertion == "historical" and d.code == "Z86.11" for d in tb)
     want = {"Past history of tuberculosis": "Z86.11", "History of pulmonary embolism": "Z86.711",
             "h/o peptic ulcer": "Z87.11",
-            "s/p appendectomy": None}      # a status (Z90.49), not a personal-history code: left uncoded
+            "s/p appendectomy": "Z90.49"}  # status code (acquired absence); never assume an unstated appendicitis
     hist = [d for r in hard for d in r.diagnoses if d.assertion == "historical"]
     assert hist and {d.text for d in hist} <= set(want)
     assert all(d.code == want[d.text] for d in hist)
     for r in hard:
         for d in r.diagnoses:
             if d.assertion != "present" and d.code:
-                assert d.code.startswith(("Z86", "Z87")), (r.record_id, d.text, d.code)
+                assert d.code.startswith(("Z86", "Z87", "Z90")), (r.record_id, d.text, d.code)
+    assert "Z87.19" not in {d.code for r in hard for d in r.diagnoses}
 
 
 def test_dates_select_fy2027(hard):
