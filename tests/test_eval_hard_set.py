@@ -70,6 +70,12 @@ def test_history_mentions_carry_a_personal_history_z_code_never_an_active_code(h
     # secondary needs_review code, never as an active condition.
     tb = [d for r in hard for d in r.diagnoses if d.text == "Past history of tuberculosis"]
     assert len(tb) == 8 and all(d.assertion == "historical" and d.code == "Z86.11" for d in tb)
+    want = {"Past history of tuberculosis": "Z86.11", "History of pulmonary embolism": "Z86.711",
+            "h/o peptic ulcer": "Z87.11",
+            "s/p appendectomy": None}      # a status (Z90.49), not a personal-history code: left uncoded
+    hist = [d for r in hard for d in r.diagnoses if d.assertion == "historical"]
+    assert hist and {d.text for d in hist} <= set(want)
+    assert all(d.code == want[d.text] for d in hist)
     for r in hard:
         for d in r.diagnoses:
             if d.assertion != "present" and d.code:

@@ -42,9 +42,11 @@ for Coding and Reporting (OCG) basis:
   OCG I.C.9.a presumes a causal link between hypertension and heart or kidney involvement.
   T2DM + CKD -> E11.22, based on the "with" convention, OCG I.A.15.
 - History mentions get the personal-history Z code (Z86/Z87) as a secondary, needs-review code,
-  never as an active condition. So far this is labelled only for "Past history of tuberculosis"
-  -> Z86.11 (assertion `historical`). Codes on non-present diagnoses are not yet scored by the
-  harness (ICD metrics cover present diagnoses only).
+  never as an active condition (assertion `historical`): "Past history of tuberculosis" -> Z86.11,
+  "History of pulmonary embolism" -> Z86.711, "h/o peptic ulcer" -> Z87.11. "s/p appendectomy" is
+  left uncoded: a post-surgical status is coded Z90.49 (acquired absence), which is not a personal-history
+  code, and Z87.19 would assume an appendicitis history the note does not state. These codes are
+  scored by `history_zcode_recall` (reported, not gated), not by the active-coding ICD metrics.
 
 Still needing a clinician or coder review:
 - other paraphrases: "kidneys failing" -> N19, "seizures" -> R56.9, "mini stroke" -> G45.9

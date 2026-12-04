@@ -54,10 +54,12 @@ def test_headline_from_harness_report():
     rep = {"metrics": {"icd_top1_full": {"value": 0.7}, "icd_top1_3char": {"value": 0.8},
                        "candidate_recall_at_10": {"value": 0.9}, "severe_alert_recall": {"value": 1.0},
                        "alert_precision": {"value": 0.4}, "ece": {"value": 0.08},
-                       "latency_p95_seconds": {"value": 2.5}}}
+                       "latency_p95_seconds": {"value": 2.5}, "history_zcode_recall": {"value": 0.25}}}
     h = baseline.headline(rep)
     assert h == {"icd_top1_3char": 0.8, "icd_top1_full": 0.7, "candidate_recall_at_10": 0.9,
-                 "severe_alert_recall": 1.0, "alert_precision": 0.4, "ece": 0.08, "latency_p95_seconds": 2.5}
+                 "severe_alert_recall": 1.0, "alert_precision": 0.4, "ece": 0.08, "latency_p95_seconds": 2.5,
+                 "history_zcode_recall": 0.25}
+    assert "history_zcode_recall" not in baseline.GATED                    # reported, not gated (yet)
 
 
 def test_wrong_edition_is_refused():

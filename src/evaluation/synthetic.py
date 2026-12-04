@@ -200,10 +200,13 @@ NOT_ACTIVE_DX: List[Tuple[str, str, str]] = [
 ]
 _CONCEPT = {line.lower(): c for line, _, c in NOT_ACTIVE_DX}
 _CONCEPT.update({"i21.9": "mi", "r07.9": "chest_pain"})     # a present code and its negated mention
-# History mentions labelled with their personal-history Z code (decision 2026-12-04): a secondary
-# needs_review code, never an active condition. Only the mention below is labelled so far; the
-# other historical lines keep code None until that decision is applied to them.
-HISTORY_Z_CODES: Dict[str, str] = {"Past history of tuberculosis": "Z86.11"}
+# History mentions carry their personal-history Z code (decision 2026-12-04): a secondary
+# needs_review code, never an active condition. "s/p appendectomy" is left uncoded: it is a status
+# (acquired absence, Z90.49), not a personal-history (Z86/Z87) code, and Z87.19 would assume an
+# appendicitis history the note does not state.
+HISTORY_Z_CODES: Dict[str, str] = {"Past history of tuberculosis": "Z86.11",
+                                   "History of pulmonary embolism": "Z86.711",
+                                   "h/o peptic ulcer": "Z87.11"}
 CONTROL_DX: List[Tuple[str, str]] = [(t, c) for t, c, _ in PRESENT_DX]
 DX_TABLES = {"misspelling": MISSPELLING_DX, "abbreviation": ABBREVIATION_DX, "paraphrase": PARAPHRASE_DX,
              "rare": RARE_DX}

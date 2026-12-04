@@ -102,7 +102,8 @@ def prediction_from_result(result, raw_search: Optional[Callable[[str], List[str
         item = {"span": (ev.start, ev.end), "text": ev.text, "assertion": d.assertion.value,
                 "code": top.code if top else None, "confidence": top.confidence if top else None,
                 "features": dict(top.confidence_features) if top else {},
-                "candidates_final": [c.code for c in d.codes]}
+                "candidates_final": [c.code for c in d.codes],
+                "additional_codes": [c.code for c in d.additional_codes]}
         if raw_search is not None:
             item["candidates_raw"] = list(raw_search(d.concept_text or d.documented_text))[:10]
         diags.append(item)
@@ -222,6 +223,7 @@ def evaluate(pairs: Sequence[Tuple[Any, Dict]], latencies: Optional[Dict[str, Li
     tag_alert = defaultdict(lambda: [0, 0])
     tag_records: Dict[str, int] = defaultdict(int)
     sugg_found = sugg_n = sugg_unexpected = sugg_leak = 0
+    hz_found = hz_n = hz_active = 0
     false_positives: List[Dict[str, Any]] = []
     for gold, pred in pairs:
         by_text = gold.file is not None
@@ -243,6 +245,15 @@ def evaluate(pairs: Sequence[Tuple[Any, Dict]], latencies: Optional[Dict[str, Li
                 if g.tag:
                     tag_assert[g.tag][0] += ok
                     tag_assert[g.tag][1] += 1
+            if g.assertion == "historical" and g.code:
+                # personal-history Z code expected as a secondary code on a non-active mention
+                hz_n += 1
+                if p is not None and _code(g.code) in {_code(c) for c in
+                                                       p.get("candidates_final", []) + p.get("additional_codes", [])}:
+                    if p.get("assertion") == "present":
+                        hz_active += 1          # right code, but the mention was coded as active
+                    else:
+                        hz_found += 1
             if g.assertion != "present" or not g.code:
                 continue
             n_icd += 1
@@ -346,6 +357,9 @@ def evaluate(pairs: Sequence[Tuple[Any, Dict]], latencies: Optional[Dict[str, Li
         "inferred_suggestion_recall": _prop(sugg_found, sugg_n),
         "inferred_unexpected_suggestions": sugg_unexpected,
         "inferred_leak_count": sugg_leak,
+        "history_zcode_recall": dict(_prop(hz_found, hz_n), scope="expected personal-history Z codes "
+                                     "(Z86/Z87) found among the codes of a mention not asserted present"),
+        "history_zcode_as_active": hz_active,
         "by_tag": {t: {"records": tag_records.get(t, 0), "alerts_raised": tag_alert[t][1] if t in tag_alert else 0,
                        "icd_top1_full": _prop(*tag_top1[t]) if t in tag_top1 else None,
                        "candidate_recall_at_10": _prop(*tag_rec10[t]) if t in tag_rec10 else None,

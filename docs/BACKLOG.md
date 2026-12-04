@@ -7,12 +7,12 @@ baselines regenerated in the same change.
 ## TODO
 
 - [ ] **History mentions are coded inconsistently.** "Past history of tuberculosis" gets assertion
-  `present` and code Z86.11, while "History of pulmonary embolism" gets `historical` and no code.
-  Decision (2026-12-04): a history mention gets the personal-history Z code (Z86/Z87) as a
-  secondary needs_review code, never as an active condition. The gold labels for the TB case
-  already follow this decision. The pipeline should mark history mentions `historical`
-  consistently and attach the Z code as a secondary needs_review code (8 assertion errors on
-  synthetic_v1).
+  `present` and code Z86.11, while "History of pulmonary embolism" and "h/o peptic ulcer" get
+  `historical` and no code. Decision (2026-12-04): every history mention gets its personal-history
+  Z code (Z86/Z87) as a secondary needs_review code, never as an active condition. The gold labels
+  follow this decision. `history_zcode_recall` in `reports/baseline.json` measures it (reported,
+  not gated yet). Also 8 assertion errors on synthetic_v1.
+- [ ] **Gate `history_zcode_recall` in CI** once the pipeline produces history Z codes.
 - [ ] **Max-dose limit must depend on route/form.** The max-dose check uses one daily limit per drug.
   Nitroglycerin's limit (5 mg/day) is the sublingual one, so the oral capsule (6.5 mg BD) raises a
   false major alert (3 records in synthetic_v1; see `reports/alert_precision_analysis.md`).

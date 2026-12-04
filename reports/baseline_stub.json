@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T13:43:46.452363+00:00",
+  "generated_at": "2026-12-04T14:06:58.573244+00:00",
   "backend": "stub",
   "edition": "STUB",
   "editions_selected": {
@@ -7,7 +7,7 @@
   },
   "dataset": {
     "path": "data/eval/synthetic_v1.jsonl",
-    "sha256": "0a1df45eff10a793a0855fd406743c2d3a0f17786d0d3097304da86ec76f18f4",
+    "sha256": "dd803da44a3494c83533ca0bc07440de19e0e1bfddf50975dfd43d96f17950c3",
     "n_records": 300
   },
   "versions": {
@@ -22,7 +22,8 @@
     "severe_alert_recall": 1.0,
     "alert_precision": 0.6716,
     "ece": 0.2683,
-    "latency_p95_seconds": 0.0306
+    "latency_p95_seconds": 0.033,
+    "history_zcode_recall": 0.0
   },
   "gate": {
     "metrics": [
@@ -30,7 +31,7 @@
       "severe_alert_recall"
     ],
     "tolerance": 0.02,
-    "note": "latency is reported but never gated"
+    "note": "latency is never gated; history_zcode_recall is reported, not gated yet"
   },
   "per_stage": {
     "ner_f1_diagnoses": {
@@ -157,10 +158,21 @@
       ]
     },
     "inferred_unexpected_suggestions": 0,
-    "inferred_leak_count": 0
+    "inferred_leak_count": 0,
+    "history_zcode_recall": {
+      "value": 0.0,
+      "k": 0,
+      "n": 23,
+      "ci95": [
+        0.0,
+        0.1431
+      ],
+      "scope": "expected personal-history Z codes (Z86/Z87) found among the codes of a mention not asserted present"
+    },
+    "history_zcode_as_active": 0
   },
   "report": {
-    "generated_at": "2026-12-04T13:43:46.450765+00:00",
+    "generated_at": "2026-12-04T14:06:58.571517+00:00",
     "split": "all",
     "n_records": 300,
     "is_gold_set": false,
@@ -409,6 +421,17 @@
       },
       "inferred_unexpected_suggestions": 0,
       "inferred_leak_count": 0,
+      "history_zcode_recall": {
+        "value": 0.0,
+        "k": 0,
+        "n": 23,
+        "ci95": [
+          0.0,
+          0.1431
+        ],
+        "scope": "expected personal-history Z codes (Z86/Z87) found among the codes of a mention not asserted present"
+      },
+      "history_zcode_as_active": 0,
       "by_tag": {
         "abbreviation": {
           "records": 56,
@@ -938,10 +961,10 @@
         }
       ],
       "latency_p95_seconds": {
-        "value": 0.0306,
+        "value": 0.033,
         "by_input": {
           "text": {
-            "p95": 0.0306,
+            "p95": 0.033,
             "n": 300
           },
           "scanned": {
@@ -951,7 +974,7 @@
         }
       },
       "latency_p95_text_seconds": {
-        "value": 0.0306,
+        "value": 0.033,
         "n": 300
       },
       "latency_p95_scanned_seconds": {
@@ -1015,7 +1038,7 @@
       },
       "latency_p95_text_seconds": {
         "target": "<= 15.0",
-        "value": 0.0306,
+        "value": 0.033,
         "met": true
       },
       "latency_p95_scanned_seconds": {

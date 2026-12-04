@@ -181,6 +181,8 @@ def _stage_md(m: Dict) -> List[str]:
            f"- Final top-1 (full code): {_fmt(m['icd_top1_full'])}",
            f"- Drug-inferred suggestions: recall {_fmt(m['inferred_suggestion_recall'])}, "
            f"unexpected {m['inferred_unexpected_suggestions']}, leaked into active codes {m['inferred_leak_count']}",
+           f"- History Z codes (secondary, non-active): recall {_fmt(m.get('history_zcode_recall'))}, "
+           f"coded as active instead {m.get('history_zcode_as_active', 0)}",
            "", f"ICD error attribution ({att['n']} present gold codes; first stage that lost the code):", "",
            "| Bucket | Count |", "|---|---|"]
     out += [f"| {k} | {v} |" for k, v in att["buckets"].items()]

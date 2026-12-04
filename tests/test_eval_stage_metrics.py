@@ -110,6 +110,29 @@ def test_drug_inferred_suggestions_recall_unexpected_and_leak():
     assert m["inferred_leak_count"] == 1 and m["inferred_unexpected_suggestions"] == 1
 
 
+def test_history_zcode_recall_counts_secondary_codes_on_non_active_mentions_only():
+    text = "Dx:\nh/o peptic ulcer\nHistory of pulmonary embolism\nPast history of tuberculosis"
+    g = GoldRecord.model_validate({
+        "record_id": "h1", "patient_key": "p", "doctor_key": "d", "provenance": "synthetic_generated", "text": text,
+        "diagnoses": [{"text": "h/o peptic ulcer", "code": "Z87.11", "assertion": "historical"},
+                      {"text": "History of pulmonary embolism", "code": "Z86.711", "assertion": "historical"},
+                      {"text": "Past history of tuberculosis", "code": "Z86.11", "assertion": "historical"}]})
+    sp = lambda x: (text.index(x), text.index(x) + len(x))
+    p = _pred([
+        {"span": sp("h/o peptic ulcer"), "assertion": "historical", "code": None, "confidence": None,
+         "candidates_final": [], "additional_codes": ["Z87.11"]},                       # found (secondary)
+        {"span": sp("History of pulmonary embolism"), "assertion": "historical", "code": None,
+         "confidence": None, "candidates_final": [], "additional_codes": []},           # missing
+        {"span": sp("Past history of tuberculosis"), "assertion": "present", "code": "Z86.11",
+         "confidence": 0.9, "candidates_final": ["Z86.11"], "additional_codes": []},    # coded as active
+    ])
+    m = metrics.evaluate([(g, p)])
+    assert m["history_zcode_recall"]["value"] == pytest.approx(1 / 3, abs=1e-4)
+    assert m["history_zcode_recall"]["n"] == 3
+    assert m["history_zcode_as_active"] == 1
+    assert m["icd_top1_full"]["n"] == 0                  # history codes never count as active coding
+
+
 def test_false_positive_alerts_are_listed_with_record_id():
     g = _gold(diagnoses=[], expected_alerts=[{"alert_type": "drug_drug_interaction", "min_severity": "major",
                                               "drugs": ["Warfarin", "Ibuprofen"]}])

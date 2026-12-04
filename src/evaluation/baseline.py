@@ -28,7 +28,7 @@ from src.config import settings
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DATASET = "data/eval/synthetic_v1.jsonl"
 HEADLINE = ("icd_top1_3char", "icd_top1_full", "candidate_recall_at_10", "severe_alert_recall",
-            "alert_precision", "ece", "latency_p95_seconds")
+            "alert_precision", "ece", "latency_p95_seconds", "history_zcode_recall")
 GATED = ("icd_top1_full", "severe_alert_recall")
 DEFAULT_TOLERANCE = 0.02
 STORE_EDITION = "FY2027"            # client decision 2026-12-04: FY2027 everywhere
@@ -92,11 +92,12 @@ def build(dataset: Path, report: Dict) -> Dict:
         "warning": report.get("warning"),
         "headline": headline(report),
         "gate": {"metrics": list(GATED), "tolerance": DEFAULT_TOLERANCE,
-                 "note": "latency is reported but never gated"},
+                 "note": "latency is never gated; history_zcode_recall is reported, not gated yet"},
         "per_stage": {k: report["metrics"].get(k) for k in (
             "ner_f1_diagnoses", "ner_f1_drugs", "assertion_accuracy", "assertion_accuracy_by_class",
             "candidate_recall_at_10", "candidate_recall_final", "icd_top1_full", "icd_error_attribution",
-            "inferred_suggestion_recall", "inferred_unexpected_suggestions", "inferred_leak_count")},
+            "inferred_suggestion_recall", "inferred_unexpected_suggestions", "inferred_leak_count",
+            "history_zcode_recall", "history_zcode_as_active")},
         "report": report,
     }
 
