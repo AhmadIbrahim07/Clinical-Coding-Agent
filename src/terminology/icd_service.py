@@ -89,12 +89,15 @@ class ICDService:
         return self.describe()
 
     def describe(self) -> Dict[str, Any]:
+        from src.coding.hybrid import get_embedding_retriever
+        emb = get_embedding_retriever()
         return {
             "backend": self.backend,
             "editions": [{"code_system": e.code_system, "edition": e.edition,
                           "effective_from": e.effective_from, "effective_to": e.effective_to,
                           "jurisdiction": e.jurisdiction,
-                          "counts": getattr(e, "meta", {}).get("counts")} for e in self.editions],
+                          "counts": getattr(e, "meta", {}).get("counts"),
+                          "embeddings": emb.status(e)} for e in self.editions],
             "overlay_rejected": self.overlay_rejected,
         }
 

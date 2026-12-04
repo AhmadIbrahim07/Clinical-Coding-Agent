@@ -90,6 +90,14 @@ python -m src.terminology.ingest          # writes data/build/*.sqlite + manifes
 ```
 Without built stores the app falls back to the small JSON stub catalogs (`TERMINOLOGY_BACKEND=auto`). A running server picks up new builds with `POST /v1/admin/terminology/reload`.
 
+**Optional embedding channel for ICD retrieval** (off by default; see `docs/adr/0001` and `0002`):
+```bash
+python -m src.terminology.ingest icd-embeddings      # FY2027; downloads BAAI/bge-small-en-v1.5 once (~67 MB, CPU/ONNX)
+CLINICAL_AGENT_ICD_EMBEDDINGS_ENABLED=true python run.py
+python scripts/eval_embeddings.py                      # off vs on -> reports/embeddings_eval.md
+```
+Embedding runs locally; no document text leaves the machine. An edition without an index (for example FY2026) reports "index not built" in `/v1/admin/terminology` and uses the lexical channels. A code found only by embedding scores at most 0.85, so it always needs review.
+
 ### 3. Evaluation, load and security testing (Phase E)
 ```bash
 python -m src.evaluation.harness run data/eval/synthetic_fixture.jsonl --split all --out reports/fixture.json

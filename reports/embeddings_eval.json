@@ -1,0 +1,276 @@
+{
+  "dataset": {
+    "path": "data/eval/synthetic_v1.jsonl",
+    "sha256": "e6fc08804bdf112987076e093f2b4eced95f5c960bf4293621fdd66f8606500c",
+    "n_records": 300
+  },
+  "edition": "FY2027",
+  "backend": "store",
+  "warning": "NOT a gold set: records are not expert-annotated gold; these numbers are not evidence of clinical performance.",
+  "embedding_status": {
+    "off": "FY2026: embedding channel not configured: ICD_EMBEDDINGS_ENABLED is false | FY2026-APR: embedding channel not configured: ICD_EMBEDDINGS_ENABLED is false | FY2027: embedding channel not configured: ICD_EMBEDDINGS_ENABLED is false",
+    "on": "FY2026: index not built for ICD-10-CM FY2026; using lexical channels | FY2026-APR: index not built for ICD-10-CM FY2026-APR; using lexical channels | FY2027: available for ICD-10-CM FY2027 (74879 codes, BAAI/bge-small-en-v1.5)"
+  },
+  "off_matches_baseline": true,
+  "off_vs_baseline_differences": {},
+  "off": {
+    "icd_top1_full": 0.8161,
+    "candidate_recall_at_10": 0.7895,
+    "icd_top1_3char": 0.8679,
+    "ece": 0.067,
+    "severe_alert_recall": 1.0,
+    "latency_p95_seconds": 1.0479,
+    "by_tag_top1": {
+      "paraphrase": {
+        "value": 0.4082,
+        "k": 20,
+        "n": 49,
+        "ci95": [
+          0.2822,
+          0.5475
+        ]
+      },
+      "abbreviation": {
+        "value": 0.4821,
+        "k": 27,
+        "n": 56,
+        "ci95": [
+          0.3567,
+          0.6099
+        ]
+      },
+      "misspelling": {
+        "value": 0.9104,
+        "k": 61,
+        "n": 67,
+        "ci95": [
+          0.8181,
+          0.9583
+        ]
+      },
+      "rare": {
+        "value": 0.9508,
+        "k": 58,
+        "n": 61,
+        "ci95": [
+          0.8651,
+          0.9831
+        ]
+      },
+      "combination": {
+        "value": 0.942,
+        "k": 65,
+        "n": 69,
+        "ci95": [
+          0.8602,
+          0.9772
+        ]
+      },
+      "control": {
+        "value": 1.0,
+        "k": 84,
+        "n": 84,
+        "ci95": [
+          0.9563,
+          1.0
+        ]
+      }
+    },
+    "by_tag_recall_at_10": {
+      "paraphrase": {
+        "value": 0.5306,
+        "k": 26,
+        "n": 49,
+        "ci95": [
+          0.3938,
+          0.663
+        ]
+      },
+      "abbreviation": {
+        "value": 0.54,
+        "k": 27,
+        "n": 50,
+        "ci95": [
+          0.404,
+          0.6703
+        ]
+      },
+      "misspelling": {
+        "value": 1.0,
+        "k": 67,
+        "n": 67,
+        "ci95": [
+          0.9458,
+          1.0
+        ]
+      },
+      "rare": {
+        "value": 1.0,
+        "k": 61,
+        "n": 61,
+        "ci95": [
+          0.9408,
+          1.0
+        ]
+      },
+      "combination": {
+        "value": 0.5072,
+        "k": 35,
+        "n": 69,
+        "ci95": [
+          0.3921,
+          0.6217
+        ]
+      },
+      "control": {
+        "value": 1.0,
+        "k": 84,
+        "n": 84,
+        "ci95": [
+          0.9563,
+          1.0
+        ]
+      }
+    },
+    "error_attribution": {
+      "correct": 315,
+      "ner_miss": 6,
+      "assertion_wrong": 0,
+      "retrieval_miss": 50,
+      "cutoff_drop": 10,
+      "ranking_miss": 5,
+      "abstained": 0,
+      "wrong_code_unattributed": 0
+    }
+  },
+  "on": {
+    "icd_top1_full": 0.8135,
+    "candidate_recall_at_10": 0.8263,
+    "icd_top1_3char": 0.8808,
+    "ece": 0.073,
+    "severe_alert_recall": 1.0,
+    "latency_p95_seconds": 1.3316,
+    "by_tag_top1": {
+      "paraphrase": {
+        "value": 0.4082,
+        "k": 20,
+        "n": 49,
+        "ci95": [
+          0.2822,
+          0.5475
+        ]
+      },
+      "abbreviation": {
+        "value": 0.4821,
+        "k": 27,
+        "n": 56,
+        "ci95": [
+          0.3567,
+          0.6099
+        ]
+      },
+      "misspelling": {
+        "value": 0.9104,
+        "k": 61,
+        "n": 67,
+        "ci95": [
+          0.8181,
+          0.9583
+        ]
+      },
+      "rare": {
+        "value": 0.9344,
+        "k": 57,
+        "n": 61,
+        "ci95": [
+          0.8432,
+          0.9742
+        ]
+      },
+      "combination": {
+        "value": 0.942,
+        "k": 65,
+        "n": 69,
+        "ci95": [
+          0.8602,
+          0.9772
+        ]
+      },
+      "control": {
+        "value": 1.0,
+        "k": 84,
+        "n": 84,
+        "ci95": [
+          0.9563,
+          1.0
+        ]
+      }
+    },
+    "by_tag_recall_at_10": {
+      "paraphrase": {
+        "value": 0.5918,
+        "k": 29,
+        "n": 49,
+        "ci95": [
+          0.4525,
+          0.7178
+        ]
+      },
+      "abbreviation": {
+        "value": 0.68,
+        "k": 34,
+        "n": 50,
+        "ci95": [
+          0.5419,
+          0.7924
+        ]
+      },
+      "misspelling": {
+        "value": 1.0,
+        "k": 67,
+        "n": 67,
+        "ci95": [
+          0.9458,
+          1.0
+        ]
+      },
+      "rare": {
+        "value": 1.0,
+        "k": 61,
+        "n": 61,
+        "ci95": [
+          0.9408,
+          1.0
+        ]
+      },
+      "combination": {
+        "value": 0.5652,
+        "k": 39,
+        "n": 69,
+        "ci95": [
+          0.4479,
+          0.6757
+        ]
+      },
+      "control": {
+        "value": 1.0,
+        "k": 84,
+        "n": 84,
+        "ci95": [
+          0.9563,
+          1.0
+        ]
+      }
+    },
+    "error_attribution": {
+      "correct": 314,
+      "ner_miss": 6,
+      "assertion_wrong": 0,
+      "retrieval_miss": 36,
+      "cutoff_drop": 24,
+      "ranking_miss": 6,
+      "abstained": 0,
+      "wrong_code_unattributed": 0
+    }
+  }
+}

@@ -88,6 +88,14 @@ class Settings(BaseSettings):
     ICD_MIN_CANDIDATE_SCORE: float = 0.60
     ICD_MAX_CANDIDATES: int = 5
     ICD_MIN_ALTERNATIVE_SCORE: float = 0.80   # alternatives (rank 2+) below this are not shown
+    # Embedding retrieval channel (docs/adr/0001, 0002). Off by default; when on but the index or model
+    # is missing, retrieval reports why and falls back to the lexical channels.
+    ICD_EMBEDDINGS_ENABLED: bool = False
+    ICD_EMBEDDING_MODEL: str = "BAAI/bge-small-en-v1.5"
+    ICD_EMBEDDING_DIM: int = 384
+    ICD_EMBEDDING_FASTEMBED_VERSION: str = "0.9.1"      # same pin as requirements.txt
+    ICD_EMBEDDING_CACHE_DIR: Optional[Path] = None      # default: BUILD_DIR / "models" (gitignored)
+    ICD_EMBEDDING_EDITIONS: List[str] = ["FY2027"]      # editions the ingest step builds by default
     RXNAV_LIVE_ENABLED: bool = False
 
     # ------------------------------------------------------------------ knowledge base class (G3, client decision 2026-11-25)
@@ -186,6 +194,7 @@ class Settings(BaseSettings):
         self.GUIDELINE_DIR = Path(self.GUIDELINE_DIR or self.DATA_DIR / "guidelines")
         self.KNOWLEDGE_DIR = Path(self.KNOWLEDGE_DIR or self.DATA_DIR / "knowledge")
         self.BUILD_DIR = Path(self.BUILD_DIR or self.DATA_DIR / "build")
+        self.ICD_EMBEDDING_CACHE_DIR = Path(self.ICD_EMBEDDING_CACHE_DIR or self.BUILD_DIR / "models")
         self.RUNTIME_DIR = Path(self.RUNTIME_DIR or self.DATA_DIR / "runtime")
         self.RAW_STORE_DIR = Path(self.RAW_STORE_DIR or self.RUNTIME_DIR / "raw_store")
         self.AUDIT_LOG_DIR = Path(self.AUDIT_LOG_DIR or b / "audit_logs")

@@ -25,6 +25,8 @@ pypdfium2==5.15.2
 rapidocr==3.10.0
 onnxruntime==1.32.0
 numpy==2.3.2
+# ICD embedding channel (ADR 0001/0002): ONNX, CPU only, no torch; model BAAI/bge-small-en-v1.5
+fastembed==0.9.1
 # Phase F: DOCX input (F1), deskew / orientation before OCR (F6)
 python-docx==1.2.0
 opencv-python-headless==5.1.0.95

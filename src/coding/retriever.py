@@ -94,17 +94,61 @@ class ICDRetriever:
         return candidates
 
     def _search(self, cat, text: str) -> List[Dict[str, Any]]:
-        """Search the literal text and its abbreviation-expanded form; best score per code wins."""
+        """Search the literal text and its abbreviation-expanded form; best score per code wins.
+
+        With ICD_EMBEDDINGS_ENABLED and an index built for this edition, the exact / BM25 / fuzzy /
+        embedding rankings are fused (RRF, exact matches pinned; docs/adr/0002). Otherwise - flag
+        off, index missing, stub catalog - this is the unchanged lexical path."""
         variants = [text]
         expanded = expand_condition_abbreviations(text)
         if expanded.lower() != text.lower():
             variants.append(expanded)
+        if settings.ICD_EMBEDDINGS_ENABLED and hasattr(cat, "search_channels"):
+            from src.coding.hybrid import get_embedding_retriever
+            emb = get_embedding_retriever()
+            if emb.available(cat):
+                return self._fused_search(cat, variants, emb)
         best: Dict[str, Dict[str, Any]] = {}
         for v in variants:
             for c in cat.search_candidates(v, top_k=max(10, settings.ICD_MAX_CANDIDATES * 2)):
                 if c["code"] not in best or c["score"] > best[c["code"]]["score"]:
                     best[c["code"]] = c
         return sorted(best.values(), key=lambda c: c["score"], reverse=True)
+
+    FUSED_PER_CHANNEL = 20
+
+    def _fused_search(self, cat, variants: List[str], emb) -> List[Dict[str, Any]]:
+        from src.coding.hybrid import fuse
+        rankings: List[List[str]] = []
+        lexical: Dict[str, tuple] = {}
+        embedding: Dict[str, float] = {}
+        for v in variants:
+            channels = cat.search_channels(v)
+            for name in ("exact", "bm25", "fuzzy"):
+                ch = channels[name]
+                if ch:
+                    rankings.append(cat.rank_channel(ch, top_k=self.FUSED_PER_CHANNEL))
+                for code, (score, mt) in ch.items():
+                    if code not in lexical or score > lexical[code][0]:
+                        lexical[code] = (score, mt)
+            hits = emb.search(cat, v, top_k=self.FUSED_PER_CHANNEL)
+            if hits:
+                rankings.append([c for c, _ in hits])
+            for code, cos in hits:
+                embedding[code] = max(cos, embedding.get(code, -1.0))
+        # only codes that are present in the edition (lexical channels may offer note scopes)
+        lexical = {c: s for c, s in lexical.items() if cat._row(c) is not None}
+        noise_floor, positive_median = emb.thresholds(cat)
+        out = []
+        for code, score, mt in fuse(rankings, lexical, embedding, noise_floor, positive_median):
+            row = cat._row(code)
+            if row is None:
+                continue
+            out.append({"code": row["code"], "title": row["title"], "score": score, "match_type": mt,
+                        "billable": bool(row["billable"]), "code_system": cat.code_system, "edition": cat.edition})
+            if len(out) >= self.FUSED_PER_CHANNEL:
+                break
+        return out
 
     def infer_from_medications(self, medications: List[NormalizedMedication], existing_diagnoses: List[CodedDiagnosis], catalog=None) -> List[CodedDiagnosis]:
         """

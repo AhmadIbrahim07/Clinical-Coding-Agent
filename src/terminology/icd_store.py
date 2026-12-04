@@ -221,13 +221,21 @@ class StoreICDCatalog:
         }
 
     def search_candidates(self, query: str, top_k: int = 5) -> List[Dict[str, Any]]:
+        return self.merge_channels(self.search_channels(query), top_k=top_k)
+
+    def search_channels(self, query: str) -> Dict[str, Dict[str, Tuple[float, str]]]:
+        """Per-channel best (score, match_type) per code: exact, bm25 (FTS5 + rescoring), fuzzy.
+        Used as separate rankings by RRF fusion (src/coding/hybrid.py); merge_channels() gives the
+        classic single list (search_candidates)."""
+        channels: Dict[str, Dict[str, Tuple[float, str]]] = {"exact": {}, "bm25": {}, "fuzzy": {}}
         qn = _norm(query)
         if not qn:
-            return []
+            return channels
         conn = self._conn()
-        best: Dict[str, Tuple[float, str]] = {}
+        channel = "exact"
 
         def offer(code: str, score: float, match_type: str):
+            best = channels[channel]
             if code not in best or score > best[code][0]:
                 best[code] = (score, match_type)
 
@@ -243,6 +251,7 @@ class StoreICDCatalog:
             offer(r["scope"], 0.97, "exact_inclusion_term")
 
         # 2. FTS5 BM25 candidates, then rescoring against the matched text
+        channel = "bm25"
         toks = _tokens(qn)
         rows: List[sqlite3.Row] = []
         if toks:
@@ -292,7 +301,9 @@ class StoreICDCatalog:
             offer(code, round(score, 3), mt)
 
         # 3. Character-level fuzzy channel (misspellings), only when nothing strong was found
-        if not best or max(v[0] for v in best.values()) < 0.9:
+        channel = "fuzzy"
+        found = [v[0] for ch in ("exact", "bm25") for v in channels[ch].values()]
+        if not found or max(found) < 0.9:
             texts, codes = self._fuzzy_index()
             for _, s, idx in process.extract(qn, texts, scorer=fuzz.token_sort_ratio, limit=15, score_cutoff=80):
                 row = self._row(codes[idx])
@@ -301,6 +312,9 @@ class StoreICDCatalog:
                 score = s / 100.0 * 0.92 * (1.0 if row["billable"] else 0.93)
                 offer(codes[idx], round(score, 3), "fuzzy_char")
 
+        return channels
+
+    def _ranked(self, best: Dict[str, Tuple[float, str]]) -> List[Tuple[float, bool, int, str, str, str]]:
         ranked = []
         for code, (score, mt) in best.items():
             row = self._row(code)
@@ -308,9 +322,24 @@ class StoreICDCatalog:
                 continue
             ranked.append((score, bool(row["billable"]), -len(row["title"]), code, row["title"], mt))
         ranked.sort(reverse=True)
+        return ranked
+
+    def rank_channel(self, best: Dict[str, Tuple[float, str]], top_k: int = 20) -> List[str]:
+        """Codes of one channel, best first (same ordering rule as search_candidates)."""
+        return [c for _, _, _, c, _, _ in self._ranked(best)[:top_k]]
+
+    def merge_channels(self, channels: Dict[str, Dict[str, Tuple[float, str]]], top_k: int = 5) -> List[Dict[str, Any]]:
+        """Best (score, match_type) per code across channels, in channel order exact -> bm25 -> fuzzy
+        (an equal later score never replaces an earlier one), ranked as before."""
+        best: Dict[str, Tuple[float, str]] = {}
+        for ch in ("exact", "bm25", "fuzzy"):
+            for code, (score, mt) in channels.get(ch, {}).items():
+                if code not in best or score > best[code][0]:
+                    best[code] = (score, mt)
         return [{"code": c, "title": t, "score": s, "match_type": mt, "billable": b,
                  "code_system": self.code_system, "edition": self.edition}
-                for s, b, _, c, t, mt in ranked[:top_k]]
+                for s, b, _, c, t, mt in self._ranked(best)[:top_k]]
+
 
     def validate_rules(self, selected_codes: List[str]) -> List[str]:
         """

@@ -23,6 +23,18 @@ baselines regenerated in the same change.
   Fit on train+dev only: `python -m src.evaluation.harness calibration-rows ...`, then
   `python -m src.coding.calibration fit ...`.
 
+- [ ] **Embedding channel: fusion promotes undocumented complication codes. Keep
+  ICD_EMBEDDINGS_ENABLED off until this is fixed.** With the flag on, "Crohn's disease" moves from
+  K50.90 to K50.914 ("with abscess") on 4 records, because RRF rewards a code that appears in
+  more rankings over the single lexical best. Fix idea: keep the lexical order among lexical
+  candidates and add embedding-only codes after them (or weight the channels). Add a test that a
+  fused top-1 never adds a qualifier the note does not state. See `reports/embeddings_eval.md`.
+- [ ] **Embedding score thresholds are degenerate for bge-small.** The FY2027 build gives
+  noise_floor 0.833 and positive_median 0.838, so the 0.60-0.85 mapping is almost a step and about
+  half of the genuine index-term matches fall under the cut-off (cutoff_drop 10 -> 24). Options:
+  relative scoring (margin over the query's own noise level), a larger model, or thresholds
+  learned on a dev set that is separate from synthetic_v1.
+
 ## Pharmacist decisions pending
 
 - Paracetamol + Cetirizine: DDInter lists a moderate interaction. It is kept out of the benign set
