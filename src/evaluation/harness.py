@@ -16,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 import time
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence
@@ -32,7 +33,42 @@ def _orchestrator():
     return ClinicalPipelineOrchestrator()
 
 
-def predict(records: Sequence[GoldRecord], orch=None):
+def raw_search_for(orch, date_of_service=None, jurisdiction=None):
+    """The retriever's ranked candidates (top 10) before the score cut-off, for the edition in force
+    on the date of service. Read-only: the same lookup the pipeline runs; nothing is changed."""
+    cat = orch.icd_service.select(date_of_service, jurisdiction).catalog
+    if cat is None:
+        return None
+    return lambda text: [c["code"] for c in orch.icd_retriever._search(cat, text)][:10]
+
+
+def instrument_checkers(orch) -> Dict[str, str]:
+    """Tags every alert id with the checker that raised it (ddi / allergy / dose / duplication /
+    clinical). Wraps the orchestrator's checker instances only; checker code is not touched."""
+    checker_of: Dict[str, str] = {}
+
+    def wrap(obj, name, label, returns_tuple=False):
+        fn = getattr(obj, name)
+
+        def inner(*a, **kw):
+            out = fn(*a, **kw)
+            alerts = out[0] if returns_tuple else out
+            for al in alerts:
+                lab = label(al) if callable(label) else label
+                checker_of.setdefault(al.id, lab)
+            return out
+        setattr(obj, name, inner)
+
+    wrap(orch.ddi_checker, "check_interactions", "ddi")
+    wrap(orch.allergy_checker, "check_allergies", "allergy")
+    wrap(orch.dose_checker, "check_all", "dose")
+    wrap(orch.clinical_checks, "run",
+         lambda al: "duplication" if al.alert_type.value == "therapeutic_duplication" else "clinical",
+         returns_tuple=True)
+    return checker_of
+
+
+def predict(records: Sequence[GoldRecord], orch=None, checker_of: Optional[Dict[str, str]] = None):
     """Runs the pipeline. Returns (pairs, latencies by input type, cer triples)."""
     from src.ocr.processor import DocumentProcessor, sniff_file_type
     orch = orch or _orchestrator()
@@ -50,8 +86,9 @@ def predict(records: Sequence[GoldRecord], orch=None):
             cer_pairs.append((r.text, text, r.strata.get("handwriting_quality", "unknown")))
         else:
             result = orch.process_document(r.text, document_id=f"eval-{r.record_id}", date_of_service=r.date_of_service)
-        lat[r.input_type].append(time.perf_counter() - t0)
-        pairs.append((r, metrics.prediction_from_result(result)))
+        lat[r.input_type].append(time.perf_counter() - t0)       # candidate lookup below is not timed
+        raw = raw_search_for(orch, result.date_of_service or r.date_of_service)
+        pairs.append((r, metrics.prediction_from_result(result, raw_search=raw, checker_of=checker_of)))
     return pairs, lat, cer_pairs
 
 
@@ -65,10 +102,11 @@ def select(records: Sequence[GoldRecord], split: str, lock_path: Optional[Path] 
 
 
 def run(records: Sequence[GoldRecord], split: str = "dev", lock_path: Optional[Path] = None,
-        min_n: int = 30, orch=None) -> Dict:
+        min_n: int = 30, orch=None, checker_of: Optional[Dict[str, str]] = None) -> Dict:
     chosen, _ = select(records, split, lock_path)
-    pairs, lat, cer_pairs = predict(chosen, orch)
+    pairs, lat, cer_pairs = predict(chosen, orch, checker_of)
     m = metrics.evaluate(pairs, lat, cer_pairs)
+    editions = Counter(p.get("icd_edition") or "none" for _, p in pairs)
     strat = metrics.stratified(pairs, min_n=min_n)
     is_gold = bool(chosen) and all(r.provenance == "expert_gold" for r in chosen)
     adjudicated = sum(r.adjudicated for r in chosen)
@@ -81,6 +119,7 @@ def run(records: Sequence[GoldRecord], split: str = "dev", lock_path: Optional[P
             "NOT a gold set: records are not expert-annotated gold; these numbers are not evidence of clinical performance.",
         "adjudicated_records": adjudicated,
         "versions": {"pipeline": settings.PIPELINE_VERSION, "rules": settings.RULES_VERSION},
+        "editions_selected": dict(sorted(editions.items())),
         "metrics": m,
         "targets": metrics.check_targets(m, strat["fairness"]),
         "strata": strat["strata"],
@@ -118,7 +157,41 @@ def _md(rep: Dict) -> str:
         lines.append(f"| {k} | {v['value'] if v['value'] is not None else '-'} | {v['target']} | {met} |")
     lines += ["", "Fairness gaps are computed only for strata with at least "
               f"{rep['min_n_per_stratum']} records; smaller groups are reported as not measured."]
+    lines += _stage_md(rep["metrics"])
     return "\n".join(lines) + "\n"
+
+
+def _fmt(p) -> str:
+    if not p or p.get("value") is None:
+        return "-"
+    return f"{p['value']:.3f} ({p['k']}/{p['n']})"
+
+
+def _stage_md(m: Dict) -> List[str]:
+    """Per-stage section: where each present gold code was lost, and metrics per challenge tag."""
+    if "icd_error_attribution" not in m:
+        return []
+    att = m["icd_error_attribution"]
+    out = ["", "## Per-stage", "",
+           f"- NER F1 diagnoses: {m['ner_f1_diagnoses']['value']}, drugs: {m['ner_f1_drugs']['value']}",
+           f"- Assertion accuracy: {_fmt(m['assertion_accuracy'])}; by class: "
+           + ", ".join(f"{k} {_fmt(v)}" for k, v in m["assertion_accuracy_by_class"].items()),
+           f"- Candidate recall@10 (raw retriever): {_fmt(m['candidate_recall_at_10'])}",
+           f"- Candidate recall after cut-off: {_fmt(m['candidate_recall_final'])}",
+           f"- Final top-1 (full code): {_fmt(m['icd_top1_full'])}",
+           f"- Drug-inferred suggestions: recall {_fmt(m['inferred_suggestion_recall'])}, "
+           f"unexpected {m['inferred_unexpected_suggestions']}, leaked into active codes {m['inferred_leak_count']}",
+           "", f"ICD error attribution ({att['n']} present gold codes; first stage that lost the code):", "",
+           "| Bucket | Count |", "|---|---|"]
+    out += [f"| {k} | {v} |" for k, v in att["buckets"].items()]
+    out += ["", "Tags: diagnosis-level tags slice the ICD and assertion columns; record-level tags slice records "
+            "and alerts (a diagnosis tag is also a record tag).", "",
+            "| Tag | Records | ICD top-1 full | Recall@10 | Assertion acc. | Alerts raised | Alert precision |",
+            "|---|---|---|---|---|---|---|"]
+    for t, v in m["by_tag"].items():
+        out.append(f"| {t} | {v['records']} | {_fmt(v['icd_top1_full'])} | {_fmt(v['candidate_recall_at_10'])} | "
+                   f"{_fmt(v['assertion_accuracy'])} | {v['alerts_raised']} | {_fmt(v['alert_precision'])} |")
+    return out
 
 
 def write_report(rep: Dict, out: Path) -> None:

@@ -1,0 +1,1476 @@
+{
+  "generated_at": "2026-12-04T13:43:46.452363+00:00",
+  "backend": "stub",
+  "edition": "STUB",
+  "editions_selected": {
+    "ICD-10-CM STUB": 300
+  },
+  "dataset": {
+    "path": "data/eval/synthetic_v1.jsonl",
+    "sha256": "0a1df45eff10a793a0855fd406743c2d3a0f17786d0d3097304da86ec76f18f4",
+    "n_records": 300
+  },
+  "versions": {
+    "pipeline": "1.0.0",
+    "rules": "2026.11"
+  },
+  "warning": "NOT a gold set: records are not expert-annotated gold; these numbers are not evidence of clinical performance.",
+  "headline": {
+    "icd_top1_3char": 0.4301,
+    "icd_top1_full": 0.3808,
+    "candidate_recall_at_10": 0.4816,
+    "severe_alert_recall": 1.0,
+    "alert_precision": 0.6716,
+    "ece": 0.2683,
+    "latency_p95_seconds": 0.0306
+  },
+  "gate": {
+    "metrics": [
+      "icd_top1_full",
+      "severe_alert_recall"
+    ],
+    "tolerance": 0.02,
+    "note": "latency is reported but never gated"
+  },
+  "per_stage": {
+    "ner_f1_diagnoses": {
+      "value": 0.9916,
+      "precision": 0.9944,
+      "recall": 0.9888,
+      "tp": 530,
+      "fp": 3,
+      "fn": 6
+    },
+    "ner_f1_drugs": {
+      "value": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tp": 374,
+      "fp": 0,
+      "fn": 0
+    },
+    "assertion_accuracy": {
+      "value": 0.9849,
+      "k": 522,
+      "n": 530,
+      "ci95": [
+        0.9705,
+        0.9923
+      ]
+    },
+    "assertion_accuracy_by_class": {
+      "absent": {
+        "value": 1.0,
+        "k": 56,
+        "n": 56,
+        "ci95": [
+          0.9358,
+          1.0
+        ]
+      },
+      "family": {
+        "value": 1.0,
+        "k": 32,
+        "n": 32,
+        "ci95": [
+          0.8928,
+          1.0
+        ]
+      },
+      "historical": {
+        "value": 0.7419,
+        "k": 23,
+        "n": 31,
+        "ci95": [
+          0.5675,
+          0.863
+        ]
+      },
+      "possible": {
+        "value": 1.0,
+        "k": 31,
+        "n": 31,
+        "ci95": [
+          0.8897,
+          1.0
+        ]
+      },
+      "present": {
+        "value": 1.0,
+        "k": 380,
+        "n": 380,
+        "ci95": [
+          0.99,
+          1.0
+        ]
+      }
+    },
+    "candidate_recall_at_10": {
+      "value": 0.4816,
+      "k": 183,
+      "n": 380,
+      "ci95": [
+        0.4318,
+        0.5318
+      ],
+      "scope": "present gold codes whose mention NER found; raw retriever top-10 before the score cut-off"
+    },
+    "candidate_recall_final": {
+      "value": 0.4289,
+      "k": 163,
+      "n": 380,
+      "ci95": [
+        0.3801,
+        0.4792
+      ],
+      "scope": "same mentions; candidates left after the cut-off, plausibility and assertion gating"
+    },
+    "icd_top1_full": {
+      "value": 0.3808,
+      "k": 147,
+      "n": 386,
+      "ci95": [
+        0.3338,
+        0.4302
+      ]
+    },
+    "icd_error_attribution": {
+      "n": 386,
+      "buckets": {
+        "correct": 147,
+        "ner_miss": 6,
+        "assertion_wrong": 0,
+        "retrieval_miss": 197,
+        "cutoff_drop": 20,
+        "ranking_miss": 16,
+        "abstained": 0,
+        "wrong_code_unattributed": 0
+      }
+    },
+    "inferred_suggestion_recall": {
+      "value": 1.0,
+      "k": 24,
+      "n": 24,
+      "ci95": [
+        0.862,
+        1.0
+      ]
+    },
+    "inferred_unexpected_suggestions": 0,
+    "inferred_leak_count": 0
+  },
+  "report": {
+    "generated_at": "2026-12-04T13:43:46.450765+00:00",
+    "split": "all",
+    "n_records": 300,
+    "is_gold_set": false,
+    "warning": "NOT a gold set: records are not expert-annotated gold; these numbers are not evidence of clinical performance.",
+    "adjudicated_records": 0,
+    "versions": {
+      "pipeline": "1.0.0",
+      "rules": "2026.11"
+    },
+    "editions_selected": {
+      "ICD-10-CM STUB": 300
+    },
+    "metrics": {
+      "icd_top1_full": {
+        "value": 0.3808,
+        "k": 147,
+        "n": 386,
+        "ci95": [
+          0.3338,
+          0.4302
+        ]
+      },
+      "icd_top1_3char": {
+        "value": 0.4301,
+        "k": 166,
+        "n": 386,
+        "ci95": [
+          0.3816,
+          0.4799
+        ]
+      },
+      "icd_abstention_rate": {
+        "value": 0.399,
+        "k": 154,
+        "n": 386,
+        "ci95": [
+          0.3513,
+          0.4486
+        ]
+      },
+      "ner_f1_diagnoses": {
+        "value": 0.9916,
+        "precision": 0.9944,
+        "recall": 0.9888,
+        "tp": 530,
+        "fp": 3,
+        "fn": 6
+      },
+      "ner_f1_drugs": {
+        "value": 1.0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tp": 374,
+        "fp": 0,
+        "fn": 0
+      },
+      "assertion_accuracy": {
+        "value": 0.9849,
+        "k": 522,
+        "n": 530,
+        "ci95": [
+          0.9705,
+          0.9923
+        ]
+      },
+      "drug_normalization_accuracy": {
+        "value": 1.0,
+        "k": 374,
+        "n": 374,
+        "ci95": [
+          0.9898,
+          1.0
+        ]
+      },
+      "medication_attribute_f1": {
+        "value": 0.9962,
+        "precision": 0.9962,
+        "recall": 0.9962,
+        "tp": 1849,
+        "fp": 7,
+        "fn": 7,
+        "by_attribute": {
+          "dose_value": {
+            "value": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tp": 374,
+            "fp": 0,
+            "fn": 0
+          },
+          "dose_unit": {
+            "value": 0.9813,
+            "precision": 0.9813,
+            "recall": 0.9813,
+            "tp": 367,
+            "fp": 7,
+            "fn": 7
+          },
+          "doses_per_day": {
+            "value": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tp": 367,
+            "fp": 0,
+            "fn": 0
+          },
+          "route": {
+            "value": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tp": 374,
+            "fp": 0,
+            "fn": 0
+          },
+          "duration_days": {
+            "value": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tp": 367,
+            "fp": 0,
+            "fn": 0
+          }
+        }
+      },
+      "severe_alert_recall": {
+        "value": 1.0,
+        "k": 45,
+        "n": 45,
+        "ci95": [
+          0.9213,
+          1.0
+        ]
+      },
+      "alert_precision": {
+        "value": 0.6716,
+        "k": 45,
+        "n": 67,
+        "ci95": [
+          0.5526,
+          0.7721
+        ],
+        "scope": "all displayed alerts, incl. minor informational flags"
+      },
+      "alert_precision_moderate_plus": {
+        "value": 0.9,
+        "k": 45,
+        "n": 50,
+        "ci95": [
+          0.7864,
+          0.9565
+        ],
+        "scope": "alerts of moderate severity or worse"
+      },
+      "ece": {
+        "value": 0.2683,
+        "n": 226
+      },
+      "candidate_recall_at_10": {
+        "value": 0.4816,
+        "k": 183,
+        "n": 380,
+        "ci95": [
+          0.4318,
+          0.5318
+        ],
+        "scope": "present gold codes whose mention NER found; raw retriever top-10 before the score cut-off"
+      },
+      "candidate_recall_final": {
+        "value": 0.4289,
+        "k": 163,
+        "n": 380,
+        "ci95": [
+          0.3801,
+          0.4792
+        ],
+        "scope": "same mentions; candidates left after the cut-off, plausibility and assertion gating"
+      },
+      "icd_error_attribution": {
+        "n": 386,
+        "buckets": {
+          "correct": 147,
+          "ner_miss": 6,
+          "assertion_wrong": 0,
+          "retrieval_miss": 197,
+          "cutoff_drop": 20,
+          "ranking_miss": 16,
+          "abstained": 0,
+          "wrong_code_unattributed": 0
+        }
+      },
+      "assertion_accuracy_by_class": {
+        "absent": {
+          "value": 1.0,
+          "k": 56,
+          "n": 56,
+          "ci95": [
+            0.9358,
+            1.0
+          ]
+        },
+        "family": {
+          "value": 1.0,
+          "k": 32,
+          "n": 32,
+          "ci95": [
+            0.8928,
+            1.0
+          ]
+        },
+        "historical": {
+          "value": 0.7419,
+          "k": 23,
+          "n": 31,
+          "ci95": [
+            0.5675,
+            0.863
+          ]
+        },
+        "possible": {
+          "value": 1.0,
+          "k": 31,
+          "n": 31,
+          "ci95": [
+            0.8897,
+            1.0
+          ]
+        },
+        "present": {
+          "value": 1.0,
+          "k": 380,
+          "n": 380,
+          "ci95": [
+            0.99,
+            1.0
+          ]
+        }
+      },
+      "inferred_suggestion_recall": {
+        "value": 1.0,
+        "k": 24,
+        "n": 24,
+        "ci95": [
+          0.862,
+          1.0
+        ]
+      },
+      "inferred_unexpected_suggestions": 0,
+      "inferred_leak_count": 0,
+      "by_tag": {
+        "abbreviation": {
+          "records": 56,
+          "alerts_raised": 6,
+          "icd_top1_full": {
+            "value": 0.4107,
+            "k": 23,
+            "n": 56,
+            "ci95": [
+              0.2917,
+              0.5412
+            ]
+          },
+          "candidate_recall_at_10": {
+            "value": 0.68,
+            "k": 34,
+            "n": 50,
+            "ci95": [
+              0.5419,
+              0.7924
+            ]
+          },
+          "assertion_accuracy": {
+            "value": 1.0,
+            "k": 50,
+            "n": 50,
+            "ci95": [
+              0.9286,
+              1.0
+            ]
+          },
+          "alert_precision": {
+            "value": 0.8333,
+            "k": 5,
+            "n": 6,
+            "ci95": [
+              0.4365,
+              0.9699
+            ]
+          }
+        },
+        "benign_pair": {
+          "records": 45,
+          "alerts_raised": 0,
+          "icd_top1_full": null,
+          "candidate_recall_at_10": null,
+          "assertion_accuracy": null,
+          "alert_precision": null
+        },
+        "combination": {
+          "records": 30,
+          "alerts_raised": 0,
+          "icd_top1_full": {
+            "value": 0.4928,
+            "k": 34,
+            "n": 69,
+            "ci95": [
+              0.3783,
+              0.6079
+            ]
+          },
+          "candidate_recall_at_10": {
+            "value": 0.6667,
+            "k": 46,
+            "n": 69,
+            "ci95": [
+              0.5493,
+              0.7665
+            ]
+          },
+          "assertion_accuracy": {
+            "value": 1.0,
+            "k": 69,
+            "n": 69,
+            "ci95": [
+              0.9473,
+              1.0
+            ]
+          },
+          "alert_precision": null
+        },
+        "control": {
+          "records": 51,
+          "alerts_raised": 0,
+          "icd_top1_full": {
+            "value": 0.619,
+            "k": 52,
+            "n": 84,
+            "ci95": [
+              0.5122,
+              0.7155
+            ]
+          },
+          "candidate_recall_at_10": {
+            "value": 0.619,
+            "k": 52,
+            "n": 84,
+            "ci95": [
+              0.5122,
+              0.7155
+            ]
+          },
+          "assertion_accuracy": {
+            "value": 1.0,
+            "k": 84,
+            "n": 84,
+            "ci95": [
+              0.9563,
+              1.0
+            ]
+          },
+          "alert_precision": null
+        },
+        "drug_inferred": {
+          "records": 24,
+          "alerts_raised": 0,
+          "icd_top1_full": null,
+          "candidate_recall_at_10": null,
+          "assertion_accuracy": null,
+          "alert_precision": null
+        },
+        "drug_inferred_control": {
+          "records": 9,
+          "alerts_raised": 0,
+          "icd_top1_full": null,
+          "candidate_recall_at_10": null,
+          "assertion_accuracy": null,
+          "alert_precision": null
+        },
+        "hard_dx": {
+          "records": 96,
+          "alerts_raised": 0,
+          "icd_top1_full": null,
+          "candidate_recall_at_10": null,
+          "assertion_accuracy": null,
+          "alert_precision": null
+        },
+        "missing_frequency": {
+          "records": 7,
+          "alerts_raised": 0,
+          "icd_top1_full": null,
+          "candidate_recall_at_10": null,
+          "assertion_accuracy": null,
+          "alert_precision": null
+        },
+        "misspelling": {
+          "records": 67,
+          "alerts_raised": 23,
+          "icd_top1_full": {
+            "value": 0.4925,
+            "k": 33,
+            "n": 67,
+            "ci95": [
+              0.3765,
+              0.6094
+            ]
+          },
+          "candidate_recall_at_10": {
+            "value": 0.6418,
+            "k": 43,
+            "n": 67,
+            "ci95": [
+              0.5222,
+              0.746
+            ]
+          },
+          "assertion_accuracy": {
+            "value": 1.0,
+            "k": 67,
+            "n": 67,
+            "ci95": [
+              0.9458,
+              1.0
+            ]
+          },
+          "alert_precision": {
+            "value": 0.5217,
+            "k": 12,
+            "n": 23,
+            "ci95": [
+              0.3296,
+              0.7076
+            ]
+          }
+        },
+        "not_active": {
+          "records": 123,
+          "alerts_raised": 26,
+          "icd_top1_full": null,
+          "candidate_recall_at_10": null,
+          "assertion_accuracy": {
+            "value": 0.9467,
+            "k": 142,
+            "n": 150,
+            "ci95": [
+              0.8983,
+              0.9727
+            ]
+          },
+          "alert_precision": {
+            "value": 0.8077,
+            "k": 21,
+            "n": 26,
+            "ci95": [
+              0.6212,
+              0.9149
+            ]
+          }
+        },
+        "paraphrase": {
+          "records": 49,
+          "alerts_raised": 3,
+          "icd_top1_full": {
+            "value": 0.102,
+            "k": 5,
+            "n": 49,
+            "ci95": [
+              0.0444,
+              0.2176
+            ]
+          },
+          "candidate_recall_at_10": {
+            "value": 0.1633,
+            "k": 8,
+            "n": 49,
+            "ci95": [
+              0.0851,
+              0.2904
+            ]
+          },
+          "assertion_accuracy": {
+            "value": 1.0,
+            "k": 49,
+            "n": 49,
+            "ci95": [
+              0.9273,
+              1.0
+            ]
+          },
+          "alert_precision": {
+            "value": 0.6667,
+            "k": 2,
+            "n": 3,
+            "ci95": [
+              0.2077,
+              0.9385
+            ]
+          }
+        },
+        "rare": {
+          "records": 61,
+          "alerts_raised": 9,
+          "icd_top1_full": {
+            "value": 0.0,
+            "k": 0,
+            "n": 61,
+            "ci95": [
+              0.0,
+              0.0592
+            ]
+          },
+          "candidate_recall_at_10": {
+            "value": 0.0,
+            "k": 0,
+            "n": 61,
+            "ci95": [
+              0.0,
+              0.0592
+            ]
+          },
+          "assertion_accuracy": {
+            "value": 1.0,
+            "k": 61,
+            "n": 61,
+            "ci95": [
+              0.9408,
+              1.0
+            ]
+          },
+          "alert_precision": {
+            "value": 0.5556,
+            "k": 5,
+            "n": 9,
+            "ci95": [
+              0.2666,
+              0.8112
+            ]
+          }
+        },
+        "severe_alert": {
+          "records": 45,
+          "alerts_raised": 67,
+          "icd_top1_full": null,
+          "candidate_recall_at_10": null,
+          "assertion_accuracy": null,
+          "alert_precision": {
+            "value": 0.6716,
+            "k": 45,
+            "n": 67,
+            "ci95": [
+              0.5526,
+              0.7721
+            ]
+          }
+        }
+      },
+      "alert_false_positives": [
+        {
+          "record_id": "hard-00012",
+          "alert_type": "drug_disease_contraindication",
+          "severity": "contraindicated",
+          "drugs": [
+            "Metformin"
+          ],
+          "title": "Drug-Disease Contraindication: Metformin with eGFR 25.0 mL/min",
+          "source_reference": "FDA Drug Safety Communication / ADA Standards of Care 2026"
+        },
+        {
+          "record_id": "hard-00060",
+          "alert_type": "high_alert_medication",
+          "severity": "minor",
+          "drugs": [
+            "Tramadol"
+          ],
+          "title": "Controlled substance: Tramadol",
+          "source_reference": "DEA Schedule IV, 21 CFR 1308.14; final rule 79 FR 37623 (2 Jul 2014)"
+        },
+        {
+          "record_id": "hard-00060",
+          "alert_type": "high_alert_medication",
+          "severity": "minor",
+          "drugs": [
+            "Tramadol"
+          ],
+          "title": "ISMP high-alert medication: Tramadol",
+          "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): opioids"
+        },
+        {
+          "record_id": "hard-00060",
+          "alert_type": "look_alike_sound_alike",
+          "severity": "minor",
+          "drugs": [
+            "Tramadol"
+          ],
+          "title": "Look-alike/Sound-alike: Tramadol",
+          "source_reference": "ISMP List of Confused Drug Names; FDA and ISMP Lists of Look-Alike Drug Names with Recommended Tall Man Letters"
+        },
+        {
+          "record_id": "hard-00092",
+          "alert_type": "maximum_dose_exceeded",
+          "severity": "major",
+          "drugs": [
+            "Nitroglycerin"
+          ],
+          "title": "Max Daily Dose Exceeded: Nitroglycerin",
+          "source_reference": "FDA Approved Dosing / Lexicomp"
+        },
+        {
+          "record_id": "hard-00150",
+          "alert_type": "maximum_dose_exceeded",
+          "severity": "major",
+          "drugs": [
+            "Nitroglycerin"
+          ],
+          "title": "Max Daily Dose Exceeded: Nitroglycerin",
+          "source_reference": "FDA Approved Dosing / Lexicomp"
+        },
+        {
+          "record_id": "hard-00170",
+          "alert_type": "high_alert_medication",
+          "severity": "minor",
+          "drugs": [
+            "Warfarin"
+          ],
+          "title": "ISMP high-alert medication: Warfarin",
+          "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): anticoagulants (warfarin)"
+        },
+        {
+          "record_id": "hard-00178",
+          "alert_type": "high_alert_medication",
+          "severity": "minor",
+          "drugs": [
+            "Warfarin"
+          ],
+          "title": "ISMP high-alert medication: Warfarin",
+          "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): anticoagulants (warfarin)"
+        },
+        {
+          "record_id": "hard-00190",
+          "alert_type": "high_alert_medication",
+          "severity": "minor",
+          "drugs": [
+            "Tramadol"
+          ],
+          "title": "Controlled substance: Tramadol",
+          "source_reference": "DEA Schedule IV, 21 CFR 1308.14; final rule 79 FR 37623 (2 Jul 2014)"
+        },
+        {
+          "record_id": "hard-00190",
+          "alert_type": "high_alert_medication",
+          "severity": "minor",
+          "drugs": [
+            "Tramadol"
+          ],
+          "title": "ISMP high-alert medication: Tramadol",
+          "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): opioids"
+        },
+        {
+          "record_id": "hard-00190",
+          "alert_type": "look_alike_sound_alike",
+          "severity": "minor",
+          "drugs": [
+            "Tramadol"
+          ],
+          "title": "Look-alike/Sound-alike: Tramadol",
+          "source_reference": "ISMP List of Confused Drug Names; FDA and ISMP Lists of Look-Alike Drug Names with Recommended Tall Man Letters"
+        },
+        {
+          "record_id": "hard-00219",
+          "alert_type": "high_alert_medication",
+          "severity": "minor",
+          "drugs": [
+            "Warfarin"
+          ],
+          "title": "ISMP high-alert medication: Warfarin",
+          "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): anticoagulants (warfarin)"
+        },
+        {
+          "record_id": "hard-00222",
+          "alert_type": "high_alert_medication",
+          "severity": "minor",
+          "drugs": [
+            "Warfarin"
+          ],
+          "title": "ISMP high-alert medication: Warfarin",
+          "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): anticoagulants (warfarin)"
+        },
+        {
+          "record_id": "hard-00237",
+          "alert_type": "drug_disease_contraindication",
+          "severity": "contraindicated",
+          "drugs": [
+            "Metformin"
+          ],
+          "title": "Drug-Disease Contraindication: Metformin with eGFR 25.0 mL/min",
+          "source_reference": "FDA Drug Safety Communication / ADA Standards of Care 2026"
+        },
+        {
+          "record_id": "hard-00245",
+          "alert_type": "high_alert_medication",
+          "severity": "minor",
+          "drugs": [
+            "Tramadol"
+          ],
+          "title": "Controlled substance: Tramadol",
+          "source_reference": "DEA Schedule IV, 21 CFR 1308.14; final rule 79 FR 37623 (2 Jul 2014)"
+        },
+        {
+          "record_id": "hard-00245",
+          "alert_type": "high_alert_medication",
+          "severity": "minor",
+          "drugs": [
+            "Tramadol"
+          ],
+          "title": "ISMP high-alert medication: Tramadol",
+          "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): opioids"
+        },
+        {
+          "record_id": "hard-00245",
+          "alert_type": "look_alike_sound_alike",
+          "severity": "minor",
+          "drugs": [
+            "Tramadol"
+          ],
+          "title": "Look-alike/Sound-alike: Tramadol",
+          "source_reference": "ISMP List of Confused Drug Names; FDA and ISMP Lists of Look-Alike Drug Names with Recommended Tall Man Letters"
+        },
+        {
+          "record_id": "hard-00254",
+          "alert_type": "high_alert_medication",
+          "severity": "minor",
+          "drugs": [
+            "Tramadol"
+          ],
+          "title": "Controlled substance: Tramadol",
+          "source_reference": "DEA Schedule IV, 21 CFR 1308.14; final rule 79 FR 37623 (2 Jul 2014)"
+        },
+        {
+          "record_id": "hard-00254",
+          "alert_type": "high_alert_medication",
+          "severity": "minor",
+          "drugs": [
+            "Tramadol"
+          ],
+          "title": "ISMP high-alert medication: Tramadol",
+          "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): opioids"
+        },
+        {
+          "record_id": "hard-00254",
+          "alert_type": "look_alike_sound_alike",
+          "severity": "minor",
+          "drugs": [
+            "Tramadol"
+          ],
+          "title": "Look-alike/Sound-alike: Tramadol",
+          "source_reference": "ISMP List of Confused Drug Names; FDA and ISMP Lists of Look-Alike Drug Names with Recommended Tall Man Letters"
+        },
+        {
+          "record_id": "hard-00269",
+          "alert_type": "high_alert_medication",
+          "severity": "minor",
+          "drugs": [
+            "Warfarin"
+          ],
+          "title": "ISMP high-alert medication: Warfarin",
+          "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): anticoagulants (warfarin)"
+        },
+        {
+          "record_id": "hard-00289",
+          "alert_type": "maximum_dose_exceeded",
+          "severity": "major",
+          "drugs": [
+            "Nitroglycerin"
+          ],
+          "title": "Max Daily Dose Exceeded: Nitroglycerin",
+          "source_reference": "FDA Approved Dosing / Lexicomp"
+        }
+      ],
+      "latency_p95_seconds": {
+        "value": 0.0306,
+        "by_input": {
+          "text": {
+            "p95": 0.0306,
+            "n": 300
+          },
+          "scanned": {
+            "p95": null,
+            "n": 0
+          }
+        }
+      },
+      "latency_p95_text_seconds": {
+        "value": 0.0306,
+        "n": 300
+      },
+      "latency_p95_scanned_seconds": {
+        "value": null,
+        "n": 0
+      },
+      "ocr_cer_printed": {
+        "value": null,
+        "n": 0
+      },
+      "ocr_cer_handwritten": {
+        "value": null,
+        "n": 0
+      }
+    },
+    "targets": {
+      "icd_top1_3char": {
+        "target": ">= 0.95",
+        "value": 0.4301,
+        "met": false
+      },
+      "icd_top1_full": {
+        "target": ">= 0.85",
+        "value": 0.3808,
+        "met": false
+      },
+      "severe_alert_recall": {
+        "target": ">= 0.95",
+        "value": 1.0,
+        "met": true
+      },
+      "alert_precision": {
+        "target": ">= 0.7",
+        "value": 0.6716,
+        "met": false
+      },
+      "ece": {
+        "target": "<= 0.05",
+        "value": 0.2683,
+        "met": false
+      },
+      "ocr_cer_printed": {
+        "target": "<= 0.02",
+        "value": null,
+        "met": null
+      },
+      "ner_f1_drugs": {
+        "target": ">= 0.9",
+        "value": 1.0,
+        "met": true
+      },
+      "ner_f1_diagnoses": {
+        "target": ">= 0.85",
+        "value": 0.9916,
+        "met": true
+      },
+      "medication_attribute_f1": {
+        "target": ">= 0.95",
+        "value": 0.9962,
+        "met": true
+      },
+      "latency_p95_text_seconds": {
+        "target": "<= 15.0",
+        "value": 0.0306,
+        "met": true
+      },
+      "latency_p95_scanned_seconds": {
+        "target": "<= 45.0",
+        "value": null,
+        "met": null
+      },
+      "fairness_gap_points": {
+        "target": "<= 5.0",
+        "value": 12.34,
+        "met": false
+      }
+    },
+    "strata": {
+      "age_band": {
+        "40-64": {
+          "n_records": 138,
+          "icd_top1_full": {
+            "value": 0.3864,
+            "k": 68,
+            "n": 176,
+            "ci95": [
+              0.3176,
+              0.46
+            ]
+          },
+          "severe_alert_recall": {
+            "value": 1.0,
+            "k": 20,
+            "n": 20,
+            "ci95": [
+              0.8389,
+              1.0
+            ]
+          },
+          "ner_f1_drugs": {
+            "value": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tp": 179,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "18-39": {
+          "n_records": 122,
+          "icd_top1_full": {
+            "value": 0.4091,
+            "k": 63,
+            "n": 154,
+            "ci95": [
+              0.3346,
+              0.488
+            ]
+          },
+          "severe_alert_recall": {
+            "value": 1.0,
+            "k": 25,
+            "n": 25,
+            "ci95": [
+              0.8668,
+              1.0
+            ]
+          },
+          "ner_f1_drugs": {
+            "value": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tp": 155,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "65+": {
+          "n_records": 40,
+          "icd_top1_full": {
+            "value": 0.2857,
+            "k": 16,
+            "n": 56,
+            "ci95": [
+              0.1842,
+              0.4148
+            ]
+          },
+          "severe_alert_recall": {
+            "value": null,
+            "k": 0,
+            "n": 0,
+            "ci95": [
+              null,
+              null
+            ]
+          },
+          "ner_f1_drugs": {
+            "value": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tp": 40,
+            "fp": 0,
+            "fn": 0
+          }
+        }
+      },
+      "sex": {
+        "F": {
+          "n_records": 139,
+          "icd_top1_full": {
+            "value": 0.4407,
+            "k": 78,
+            "n": 177,
+            "ci95": [
+              0.3696,
+              0.5143
+            ]
+          },
+          "severe_alert_recall": {
+            "value": 1.0,
+            "k": 24,
+            "n": 24,
+            "ci95": [
+              0.862,
+              1.0
+            ]
+          },
+          "ner_f1_drugs": {
+            "value": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tp": 171,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "M": {
+          "n_records": 161,
+          "icd_top1_full": {
+            "value": 0.3301,
+            "k": 69,
+            "n": 209,
+            "ci95": [
+              0.27,
+              0.3965
+            ]
+          },
+          "severe_alert_recall": {
+            "value": 1.0,
+            "k": 21,
+            "n": 21,
+            "ci95": [
+              0.8454,
+              1.0
+            ]
+          },
+          "ner_f1_drugs": {
+            "value": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tp": 203,
+            "fp": 0,
+            "fn": 0
+          }
+        }
+      },
+      "language": {
+        "en": {
+          "n_records": 300,
+          "icd_top1_full": {
+            "value": 0.3808,
+            "k": 147,
+            "n": 386,
+            "ci95": [
+              0.3338,
+              0.4302
+            ]
+          },
+          "severe_alert_recall": {
+            "value": 1.0,
+            "k": 45,
+            "n": 45,
+            "ci95": [
+              0.9213,
+              1.0
+            ]
+          },
+          "ner_f1_drugs": {
+            "value": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tp": 374,
+            "fp": 0,
+            "fn": 0
+          }
+        }
+      },
+      "handwriting_quality": {
+        "printed": {
+          "n_records": 300,
+          "icd_top1_full": {
+            "value": 0.3808,
+            "k": 147,
+            "n": 386,
+            "ci95": [
+              0.3338,
+              0.4302
+            ]
+          },
+          "severe_alert_recall": {
+            "value": 1.0,
+            "k": 45,
+            "n": 45,
+            "ci95": [
+              0.9213,
+              1.0
+            ]
+          },
+          "ner_f1_drugs": {
+            "value": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tp": 374,
+            "fp": 0,
+            "fn": 0
+          }
+        }
+      },
+      "specialty": {
+        "general_medicine": {
+          "n_records": 300,
+          "icd_top1_full": {
+            "value": 0.3808,
+            "k": 147,
+            "n": 386,
+            "ci95": [
+              0.3338,
+              0.4302
+            ]
+          },
+          "severe_alert_recall": {
+            "value": 1.0,
+            "k": 45,
+            "n": 45,
+            "ci95": [
+              0.9213,
+              1.0
+            ]
+          },
+          "ner_f1_drugs": {
+            "value": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tp": 374,
+            "fp": 0,
+            "fn": 0
+          }
+        }
+      },
+      "site": {
+        "site_c": {
+          "n_records": 101,
+          "icd_top1_full": {
+            "value": 0.3968,
+            "k": 50,
+            "n": 126,
+            "ci95": [
+              0.3157,
+              0.4841
+            ]
+          },
+          "severe_alert_recall": {
+            "value": 1.0,
+            "k": 17,
+            "n": 17,
+            "ci95": [
+              0.8157,
+              1.0
+            ]
+          },
+          "ner_f1_drugs": {
+            "value": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tp": 124,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "site_a": {
+          "n_records": 100,
+          "icd_top1_full": {
+            "value": 0.3488,
+            "k": 45,
+            "n": 129,
+            "ci95": [
+              0.272,
+              0.4344
+            ]
+          },
+          "severe_alert_recall": {
+            "value": 1.0,
+            "k": 16,
+            "n": 16,
+            "ci95": [
+              0.8064,
+              1.0
+            ]
+          },
+          "ner_f1_drugs": {
+            "value": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tp": 123,
+            "fp": 0,
+            "fn": 0
+          }
+        },
+        "site_b": {
+          "n_records": 99,
+          "icd_top1_full": {
+            "value": 0.3969,
+            "k": 52,
+            "n": 131,
+            "ci95": [
+              0.3172,
+              0.4825
+            ]
+          },
+          "severe_alert_recall": {
+            "value": 1.0,
+            "k": 12,
+            "n": 12,
+            "ci95": [
+              0.7575,
+              1.0
+            ]
+          },
+          "ner_f1_drugs": {
+            "value": 1.0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "tp": 127,
+            "fp": 0,
+            "fn": 0
+          }
+        }
+      }
+    },
+    "fairness": {
+      "age_band": {
+        "icd_top1_full": {
+          "gap_points": 12.34,
+          "exceeds_target": true,
+          "groups_with_min_n": 3
+        },
+        "severe_alert_recall": {
+          "gap_points": 0.0,
+          "exceeds_target": false,
+          "groups_with_min_n": 2
+        },
+        "ner_f1_drugs": {
+          "gap_points": 0.0,
+          "exceeds_target": false,
+          "groups_with_min_n": 3
+        }
+      },
+      "sex": {
+        "icd_top1_full": {
+          "gap_points": 11.06,
+          "exceeds_target": true,
+          "groups_with_min_n": 2
+        },
+        "severe_alert_recall": {
+          "gap_points": 0.0,
+          "exceeds_target": false,
+          "groups_with_min_n": 2
+        },
+        "ner_f1_drugs": {
+          "gap_points": 0.0,
+          "exceeds_target": false,
+          "groups_with_min_n": 2
+        }
+      },
+      "language": {
+        "icd_top1_full": {
+          "gap_points": null,
+          "exceeds_target": null,
+          "groups_with_min_n": 1
+        },
+        "severe_alert_recall": {
+          "gap_points": null,
+          "exceeds_target": null,
+          "groups_with_min_n": 1
+        },
+        "ner_f1_drugs": {
+          "gap_points": null,
+          "exceeds_target": null,
+          "groups_with_min_n": 1
+        }
+      },
+      "handwriting_quality": {
+        "icd_top1_full": {
+          "gap_points": null,
+          "exceeds_target": null,
+          "groups_with_min_n": 1
+        },
+        "severe_alert_recall": {
+          "gap_points": null,
+          "exceeds_target": null,
+          "groups_with_min_n": 1
+        },
+        "ner_f1_drugs": {
+          "gap_points": null,
+          "exceeds_target": null,
+          "groups_with_min_n": 1
+        }
+      },
+      "specialty": {
+        "icd_top1_full": {
+          "gap_points": null,
+          "exceeds_target": null,
+          "groups_with_min_n": 1
+        },
+        "severe_alert_recall": {
+          "gap_points": null,
+          "exceeds_target": null,
+          "groups_with_min_n": 1
+        },
+        "ner_f1_drugs": {
+          "gap_points": null,
+          "exceeds_target": null,
+          "groups_with_min_n": 1
+        }
+      },
+      "site": {
+        "icd_top1_full": {
+          "gap_points": 4.81,
+          "exceeds_target": false,
+          "groups_with_min_n": 3
+        },
+        "severe_alert_recall": {
+          "gap_points": 0.0,
+          "exceeds_target": false,
+          "groups_with_min_n": 3
+        },
+        "ner_f1_drugs": {
+          "gap_points": 0.0,
+          "exceeds_target": false,
+          "groups_with_min_n": 3
+        }
+      }
+    },
+    "min_n_per_stratum": 30,
+    "not_measured_here": {
+      "BO-1 handling time": "needs time-and-motion data from the pilot",
+      "BO-6 uptime": "needs production monitoring",
+      "BO-7 human decision coverage": "computed from the review table: GET /v1/feedback/dashboard"
+    }
+  }
+}

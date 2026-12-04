@@ -29,6 +29,36 @@ jobs:
           CLINICAL_AGENT_ENVIRONMENT: test
         run: python -m pytest tests -q
 
+  eval-gate:
+    # Regression gate on the hard synthetic set (data/eval/synthetic_v1.jsonl). CI has no
+    # terminology stores, so this runs on the bundled stub catalogs and compares with the stub
+    # baseline (reports/baseline_stub.json). Fails if icd_top1_full or severe_alert_recall drop
+    # more than 2 points, or if the dataset changed without regenerating the baseline.
+    # The FY2027 store measurement is reports/baseline.json (generated locally).
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install
+        run: |
+          pip install -r requirements.txt
+          python -m spacy download en_core_web_sm
+      - name: Evaluate against the stub baseline
+        env:
+          CLINICAL_AGENT_ENVIRONMENT: test
+        run: python scripts/eval_baseline.py --backend stub --out reports/ci_eval.json --check reports/baseline_stub.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-report
+          path: |
+            reports/ci_eval.json
+            reports/ci_eval.md
+
   postgres:
     # Client decision: PostgreSQL in production. Same suite against a real server, with the
     # database-backed audit chain (several hosts share one chain).
