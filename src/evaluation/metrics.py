@@ -357,8 +357,9 @@ def evaluate(pairs: Sequence[Tuple[Any, Dict]], latencies: Optional[Dict[str, Li
         "inferred_suggestion_recall": _prop(sugg_found, sugg_n),
         "inferred_unexpected_suggestions": sugg_unexpected,
         "inferred_leak_count": sugg_leak,
-        "history_zcode_recall": dict(_prop(hz_found, hz_n), scope="expected personal-history Z codes "
-                                     "(Z86/Z87) found among the codes of a mention not asserted present"),
+        "history_zcode_recall": dict(_prop(hz_found, hz_n), scope="expected history Z codes (Z86/Z87 "
+                                     "personal history, Z90 status) found among the codes of a mention "
+                                     "not asserted present"),
         "history_zcode_as_active": hz_active,
         "by_tag": {t: {"records": tag_records.get(t, 0), "alerts_raised": tag_alert[t][1] if t in tag_alert else 0,
                        "icd_top1_full": _prop(*tag_top1[t]) if t in tag_top1 else None,

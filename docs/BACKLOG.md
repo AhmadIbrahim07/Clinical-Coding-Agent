@@ -8,8 +8,9 @@ baselines regenerated in the same change.
 
 - [ ] **History mentions are coded inconsistently.** "Past history of tuberculosis" gets assertion
   `present` and code Z86.11, while "History of pulmonary embolism" and "h/o peptic ulcer" get
-  `historical` and no code. Decision (2026-12-04): every history mention gets its personal-history
-  Z code (Z86/Z87) as a secondary needs_review code, never as an active condition. The gold labels
+  `historical` and no code (so does "s/p appendectomy"). Decision (2026-12-04): every history
+  mention gets its personal-history Z code (Z86/Z87), or for a past operation the status code
+  (e.g. Z90.49), as a secondary needs_review code, never as an active condition. The gold labels
   follow this decision. `history_zcode_recall` in `reports/baseline.json` measures it (reported,
   not gated yet). Also 8 assertion errors on synthetic_v1.
 - [ ] **Gate `history_zcode_recall` in CI** once the pipeline produces history Z codes.
@@ -21,6 +22,16 @@ baselines regenerated in the same change.
 - [ ] **Confidence needs a fitted calibrator.** ECE is 0.067 on the FY2027 store (target <= 0.05).
   Fit on train+dev only: `python -m src.evaluation.harness calibration-rows ...`, then
   `python -m src.coding.calibration fit ...`.
+- [x] **Embedding channel: fusion promoted undocumented complication codes** (Crohn's K50.90 ->
+  K50.914 "with abscess"). Fixed: the lexical ranking is never reordered, and embedding-only codes
+  are appended after it (regression test in tests/test_coding_embeddings.py).
+- [x] **Embedding score thresholds were degenerate for bge-small** (noise_floor 0.833 vs
+  positive_median 0.838). Replaced by a per-query margin score tuned on synthetic_dev (ADR 0002).
+- [ ] **Lay-term synonym overlay from an external source** (not from eval records), e.g. sugar ->
+  diabetes; unspecified diabetes defaults to E11 per OCG I.C.4.a.2.
+- [ ] **A dev set with phrases disjoint from synthetic_v1.** synthetic_dev shares no record text
+  with synthetic_v1, but every diagnosis line comes from the same generator tables, so tuning on it
+  is phrase-level leakage. Add separate dev phrase tables before tuning anything else.
 
 ## Pharmacist decisions pending
 

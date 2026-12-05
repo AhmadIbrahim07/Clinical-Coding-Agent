@@ -94,17 +94,45 @@ class ICDRetriever:
         return candidates
 
     def _search(self, cat, text: str) -> List[Dict[str, Any]]:
-        """Search the literal text and its abbreviation-expanded form; best score per code wins."""
+        """Search the literal text and its abbreviation-expanded form; best score per code wins.
+
+        With ICD_EMBEDDINGS_ENABLED and an index built for this edition, codes found ONLY by the
+        embedding channel are appended after the unchanged lexical ranking (docs/adr/0002).
+        Otherwise - flag off, index missing, stub catalog - only the lexical path runs."""
         variants = [text]
         expanded = expand_condition_abbreviations(text)
         if expanded.lower() != text.lower():
             variants.append(expanded)
+        lexical = self._lexical_search(cat, variants)
+        if settings.ICD_EMBEDDINGS_ENABLED and hasattr(cat, "_row"):
+            from src.coding.hybrid import get_embedding_retriever
+            emb = get_embedding_retriever()
+            if emb.available(cat):
+                return self._with_embeddings(cat, variants, lexical, emb)
+        return lexical
+
+    def _lexical_search(self, cat, variants: List[str]) -> List[Dict[str, Any]]:
         best: Dict[str, Dict[str, Any]] = {}
         for v in variants:
             for c in cat.search_candidates(v, top_k=max(10, settings.ICD_MAX_CANDIDATES * 2)):
                 if c["code"] not in best or c["score"] > best[c["code"]]["score"]:
                     best[c["code"]] = c
         return sorted(best.values(), key=lambda c: c["score"], reverse=True)
+
+    EMBEDDING_TOP_K = 20
+
+    def _with_embeddings(self, cat, variants: List[str], lexical: List[Dict[str, Any]], emb) -> List[Dict[str, Any]]:
+        from src.coding.hybrid import append_embedding_only
+        hits: Dict[str, tuple] = {}
+        for v in variants:
+            for code, cos, z in emb.search(cat, v, top_k=self.EMBEDDING_TOP_K):
+                if code not in hits or cos > hits[code][0]:
+                    hits[code] = (cos, z)
+        out = append_embedding_only(lexical, hits, cat._row, limit=self.EMBEDDING_TOP_K)
+        for c in out:
+            c.setdefault("code_system", cat.code_system)
+            c.setdefault("edition", cat.edition)
+        return out
 
     def infer_from_medications(self, medications: List[NormalizedMedication], existing_diagnoses: List[CodedDiagnosis], catalog=None) -> List[CodedDiagnosis]:
         """

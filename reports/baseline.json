@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T14:11:21.720701+00:00",
+  "generated_at": "2026-12-04T14:51:27.096047+00:00",
   "backend": "store",
   "edition": "FY2027",
   "editions_selected": {
@@ -7,7 +7,7 @@
   },
   "dataset": {
     "path": "data/eval/synthetic_v1.jsonl",
-    "sha256": "dd803da44a3494c83533ca0bc07440de19e0e1bfddf50975dfd43d96f17950c3",
+    "sha256": "e6fc08804bdf112987076e093f2b4eced95f5c960bf4293621fdd66f8606500c",
     "n_records": 300
   },
   "versions": {
@@ -22,7 +22,7 @@
     "severe_alert_recall": 1.0,
     "alert_precision": 0.6716,
     "ece": 0.067,
-    "latency_p95_seconds": 1.2301,
+    "latency_p95_seconds": 1.4551,
     "history_zcode_recall": 0.0
   },
   "gate": {
@@ -162,17 +162,17 @@
     "history_zcode_recall": {
       "value": 0.0,
       "k": 0,
-      "n": 23,
+      "n": 31,
       "ci95": [
         0.0,
-        0.1431
+        0.1103
       ],
-      "scope": "expected personal-history Z codes (Z86/Z87) found among the codes of a mention not asserted present"
+      "scope": "expected history Z codes (Z86/Z87 personal history, Z90 status) found among the codes of a mention not asserted present"
     },
     "history_zcode_as_active": 8
   },
   "report": {
-    "generated_at": "2026-12-04T14:11:21.718385+00:00",
+    "generated_at": "2026-12-04T14:51:27.093466+00:00",
     "split": "all",
     "n_records": 300,
     "is_gold_set": false,
@@ -424,12 +424,12 @@
       "history_zcode_recall": {
         "value": 0.0,
         "k": 0,
-        "n": 23,
+        "n": 31,
         "ci95": [
           0.0,
-          0.1431
+          0.1103
         ],
-        "scope": "expected personal-history Z codes (Z86/Z87) found among the codes of a mention not asserted present"
+        "scope": "expected history Z codes (Z86/Z87 personal history, Z90 status) found among the codes of a mention not asserted present"
       },
       "history_zcode_as_active": 8,
       "by_tag": {
@@ -961,10 +961,10 @@
         }
       ],
       "latency_p95_seconds": {
-        "value": 1.2301,
+        "value": 1.4551,
         "by_input": {
           "text": {
-            "p95": 1.2301,
+            "p95": 1.4551,
             "n": 300
           },
           "scanned": {
@@ -974,7 +974,7 @@
         }
       },
       "latency_p95_text_seconds": {
-        "value": 1.2301,
+        "value": 1.4551,
         "n": 300
       },
       "latency_p95_scanned_seconds": {
@@ -1038,7 +1038,7 @@
       },
       "latency_p95_text_seconds": {
         "target": "<= 15.0",
-        "value": 1.2301,
+        "value": 1.4551,
         "met": true
       },
       "latency_p95_scanned_seconds": {

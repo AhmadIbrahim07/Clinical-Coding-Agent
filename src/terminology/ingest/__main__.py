@@ -4,6 +4,7 @@ Build terminology / knowledge stores from data/terminologies/sources.json.
     python -m src.terminology.ingest            # build everything whose raw files exist
     python -m src.terminology.ingest icd        # only ICD editions
     python -m src.terminology.ingest rxnorm ddinter
+    python -m src.terminology.ingest icd-embeddings [--edition FY2027|all]   # not in the default set (slow)
 
 Stores are written atomically to data/build/ and recorded in data/build/manifest.json.
 A running service picks them up via POST /v1/admin/terminology/reload (BR-044).
@@ -87,7 +88,30 @@ def build_icd11(sources, manifest, build_dir: Path):
     print(f"[ok] ICD-10->ICD-11 map {meta['release']}: {json.dumps(meta['counts'])}")
 
 
+def build_icd_embeddings(manifest, build_dir: Path, edition_arg: str = None):
+    """Embedding index per ICD-10-CM edition (docs/adr/0001). Default: settings.ICD_EMBEDDING_EDITIONS."""
+    from src.terminology.ingest import icd_embeddings
+    wanted = None if edition_arg == "all" else ([edition_arg] if edition_arg else list(settings.ICD_EMBEDDING_EDITIONS))
+    for entry in manifest.get("icd", []):
+        if entry.get("code_system") != "ICD-10-CM" or (wanted is not None and entry["edition"] not in wanted):
+            continue
+        if not (build_dir / entry["db"]).exists():
+            print(f"[skip] embeddings {entry['edition']}: store missing")
+            continue
+        print(f"[..] embeddings {entry['edition']}: building (CPU; several minutes)", flush=True)
+        entry["embeddings"] = icd_embeddings.build(entry, build_dir)
+        save_manifest(build_dir, manifest)             # after each edition, so a later failure keeps it
+        e = entry["embeddings"]
+        print(f"[ok] embeddings {entry['edition']}: {e['count']} codes, dim {e['dim']}, {e['seconds']} s")
+
+
 def main(argv):
+    argv = list(argv)
+    edition_arg = None
+    if "--edition" in argv:
+        i = argv.index("--edition")
+        edition_arg = argv[i + 1]
+        del argv[i:i + 2]
     targets = set(argv) or {"icd", "rxnorm", "ddinter", "icd11"}
     sources = json.loads((settings.TERMINOLOGY_DIR / "sources.json").read_text(encoding="utf-8"))
     build_dir = settings.BUILD_DIR
@@ -100,6 +124,8 @@ def main(argv):
         build_ddinter(sources, manifest, build_dir)
     if "icd11" in targets:
         build_icd11(sources, manifest, build_dir)
+    if "icd-embeddings" in targets:
+        build_icd_embeddings(manifest, build_dir, edition_arg)
     save_manifest(build_dir, manifest)
     print(f"manifest: {build_dir / 'manifest.json'}")
 
