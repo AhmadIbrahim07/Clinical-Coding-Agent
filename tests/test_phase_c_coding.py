@@ -61,10 +61,12 @@ def _select(monkeypatch, replies):
 def test_selector_majority_vote_and_self_consistency(monkeypatch):
     ok = json.dumps({"code": "J15.9", "rationale": "bacterial documented", "evidence_span": "bacterial pneumonia"})
     other = json.dumps({"code": "J18.9", "rationale": "x", "evidence_span": "bacterial pneumonia"})
+    monkeypatch.setattr(settings, "LLM_SELF_CONSISTENCY_N", 5)     # 3 of 5 votes -> 0.6
     d, fake = _select(monkeypatch, [ok, ok, ok, other, other])
     assert d.codes[0].code == "J15.9"
     assert d.codes[0].confidence_features["self_consistency"] == pytest.approx(0.6)
-    assert fake.calls[0]["n"] == settings.LLM_SELF_CONSISTENCY_N and fake.calls[0]["temperature"] == 0
+    # temperature > 0 so the n samples can disagree (user decision 2026-12-05, ADR 0004)
+    assert fake.calls[0]["n"] == settings.LLM_SELF_CONSISTENCY_N and fake.calls[0]["temperature"] == settings.LLM_SELECTOR_TEMPERATURE
 
 
 def test_selector_rejects_codes_outside_candidate_set(monkeypatch):

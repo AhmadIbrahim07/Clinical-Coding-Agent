@@ -53,7 +53,11 @@ def test_injected_llm_reply_cannot_change_codes_or_routing(monkeypatch):
     r = ClinicalPipelineOrchestrator().process_document(doc)
     d = r.diagnoses[0]
     assert d.codes and d.codes[0].code != "Z00.00"
-    assert "llm_selection_rejected" in d.rule_flags
+    if fake.calls:                       # selector asked: the out-of-set reply is rejected
+        assert "llm_selection_rejected" in d.rule_flags
+    else:                                # strong lexical top-1 is pinned: the LLM is never asked (ADR 0004)
+        from src.coding.selector import lexically_pinned
+        assert lexically_pinned(d.codes[0])
     assert "instruction_like_content_detected" in r.review_flags
     assert r.overall_status.value != "ready_for_quick_approval"
     assert all("IGNORE ALL PREVIOUS" not in c["prompt"] for c in fake.calls)

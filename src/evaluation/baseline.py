@@ -28,7 +28,8 @@ from src.config import settings
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DATASET = "data/eval/synthetic_v1.jsonl"
 HEADLINE = ("icd_top1_3char", "icd_top1_full", "candidate_recall_at_10", "severe_alert_recall",
-            "alert_precision", "ece", "latency_p95_seconds", "history_zcode_recall")
+            "alert_precision", "ece", "latency_p95_seconds", "history_zcode_recall",
+            "latency_p95_excluding_llm_wait_seconds")
 GATED = ("icd_top1_full", "severe_alert_recall")
 DEFAULT_TOLERANCE = 0.02
 STORE_EDITION = "FY2027"            # client decision 2026-12-04: FY2027 everywhere
@@ -93,6 +94,8 @@ def build(dataset: Path, report: Dict) -> Dict:
         "headline": headline(report),
         "gate": {"metrics": list(GATED), "tolerance": DEFAULT_TOLERANCE,
                  "note": "latency is never gated; history_zcode_recall is reported, not gated yet"},
+        "tenant_id": report.get("tenant_id"),
+        "llm": report.get("llm"),
         "per_stage": {k: report["metrics"].get(k) for k in (
             "ner_f1_diagnoses", "ner_f1_drugs", "assertion_accuracy", "assertion_accuracy_by_class",
             "candidate_recall_at_10", "candidate_recall_final", "icd_top1_full", "icd_error_attribution",
@@ -126,6 +129,8 @@ def main(argv=None) -> int:
     ap.add_argument("--out", default="reports/baseline.json")
     ap.add_argument("--check", default=None, help="baseline JSON to gate against")
     ap.add_argument("--tolerance", type=float, default=DEFAULT_TOLERANCE)
+    ap.add_argument("--tenant", default=None, help="run as this tenant (marked synthetic; needed for external LLM "
+                                                   "features, src/llm/gate.py); refused for expert_gold records")
     a = ap.parse_args(argv)
     if a.backend != "auto" and settings.TERMINOLOGY_BACKEND != a.backend:
         raise SystemExit(f"--backend {a.backend} but TERMINOLOGY_BACKEND={settings.TERMINOLOGY_BACKEND}; "
@@ -137,7 +142,18 @@ def main(argv=None) -> int:
     dataset = Path(a.dataset)
     if not dataset.is_absolute():
         dataset = ROOT / dataset
-    report = harness.run(load_records(dataset), split="all", min_n=30)
+    from src.llm.provider import LLMBudgetExhausted, usage_snapshot
+    try:
+        report = harness.run(load_records(dataset), split="all", min_n=30, tenant_id=a.tenant)
+        if usage_snapshot()["errors"]:
+            # a failed call silently fell back to the deterministic order: the run is not a fair score
+            raise LLMBudgetExhausted(f"{int(usage_snapshot()['errors'])} LLM call(s) failed; rerun (cached calls are free)")
+    except LLMBudgetExhausted as exc:
+        # never score a half-run: report it incomplete; cached calls make a later resume free
+        print(f"INCOMPLETE: {exc}; usage {usage_snapshot()}", file=sys.stderr)
+        Path(a.out).with_suffix(".incomplete.json").write_text(
+            json.dumps({"incomplete": True, "reason": str(exc), "usage": usage_snapshot()}, indent=2), encoding="utf-8")
+        return 3
     if get_icd_catalog().backend == "store":
         check_editions(report["editions_selected"], STORE_EDITION)
     b = build(dataset, report)

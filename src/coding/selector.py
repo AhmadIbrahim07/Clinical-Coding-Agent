@@ -2,8 +2,10 @@
 Constrained ICD code selector (C2).
 
 Default: deterministic - the retrieval/rerank order stands. When LLM_CODE_SELECTOR is enabled,
-an LLM is asked n times (temperature 0, self-consistency) to choose ONE code from the retrieved
-candidates and to quote its evidence from the document. Each reply is validated:
+an LLM is asked n times (LLM_SELECTOR_TEMPERATURE, default 0.5, so samples can disagree;
+self-consistency) to choose ONE code from the retrieved candidates and to quote its evidence from
+the document. It is NOT asked when the top candidate is a strong lexical match (exact, or lexical
+score >= 0.90): such a code may not be replaced (docs/adr/0004). Each reply is validated:
   - code must be in the candidate set (or NONE) - anything else is rejected (rule 1);
   - evidence_span must be an exact (case-insensitive) substring of the document text.
 The majority valid code is moved to rank 1; its vote share is recorded as the
@@ -15,7 +17,17 @@ from collections import Counter
 from typing import List
 
 from src.config import settings
-from src.schemas.canonical import CodedDiagnosis
+from src.schemas.canonical import CodeCandidate, CodedDiagnosis
+
+LEXICAL_PIN = 0.90
+REVIEW_ONLY = ("embedding", "llm_rewrite")
+
+
+def lexically_pinned(c: CodeCandidate) -> bool:
+    """A strong lexical top-1 (exact, or lexical score >= 0.90) that the LLM may not replace."""
+    if not c.match_type or c.match_type in REVIEW_ONLY:
+        return False
+    return float(c.confidence_features.get("lexical_score", 0.0)) >= LEXICAL_PIN
 
 
 class CandidateSelector:
@@ -24,14 +36,18 @@ class CandidateSelector:
             c.confidence_features.setdefault("retrieval", c.confidence)
         if not settings.LLM_CODE_SELECTOR or len(diag.codes) < 1:
             return diag
+        if lexically_pinned(diag.codes[0]):
+            return diag                       # pinned: not replaceable, so no call is made
         from src.llm import provider as llm_provider
         from src.llm.prompting import parse_json, selection_prompt
         try:
             prov = llm_provider.get_provider()
             cands = [{"code": c.code, "title": c.title} for c in diag.codes]
             system, user, schema = selection_prompt(diag.concept_text or diag.documented_text, document_text, cands)
-            replies: List[str] = prov.complete(system, user, temperature=0, n=settings.LLM_SELF_CONSISTENCY_N,
-                                               json_schema=schema)
+            replies: List[str] = prov.complete(system, user, temperature=settings.LLM_SELECTOR_TEMPERATURE,
+                                               n=settings.LLM_SELF_CONSISTENCY_N, json_schema=schema)
+        except llm_provider.LLMBudgetExhausted:
+            raise                             # an evaluation run must stop, not score a half-run
         except Exception:
             return diag  # selector unavailable: deterministic order stands
 

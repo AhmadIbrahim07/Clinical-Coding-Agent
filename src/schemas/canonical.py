@@ -114,6 +114,9 @@ class CodeCandidate(BaseModel):
     status: CodingStatus = CodingStatus.NEEDS_REVIEW
     confidence_features: Dict[str, float] = {}  # retrieval, self_consistency, ocr, ... (C5 inputs)
     confidence_calibrated: bool = False          # True only when a fitted calibrator was applied (C5)
+    # How the candidate was found: exact_* / fts_* / fuzzy_char (lexical), embedding, llm_rewrite.
+    # embedding and llm_rewrite codes are review-only (confidence <= 0.85, never auto-confirmed).
+    match_type: Optional[str] = None
 
 
 class CodedDiagnosis(BaseModel):

@@ -151,7 +151,17 @@ class ClinicalPipelineOrchestrator:
         v = versioning.current_versions()
         return {"build": v["build"], "kb_revision": v["kb_revision"], "fingerprint": versioning.fingerprint(v)}
 
-    def process_document(
+    def process_document(self, *args, tenant_id: Optional[str] = None, **kwargs) -> PipelineResult:
+        """Process one document. `tenant_id` decides whether external LLM features may run for it
+        (src/llm/gate.py: synthetic tenants only); without it they are blocked."""
+        from src.llm import gate
+        token = gate.set_tenant(tenant_id)
+        try:
+            return self._process_document(*args, **kwargs)
+        finally:
+            gate.reset_tenant(token)
+
+    def _process_document(
         self,
         text: str,
         document_id: Optional[str] = None,

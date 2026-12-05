@@ -154,7 +154,7 @@ class Settings(BaseSettings):
     EXTERNAL_APIS_ENABLED: bool = False
 
     # ------------------------------------------------------------------ LLM (Phase C; self-hosted only, G2)
-    LLM_PROVIDER: str = "disabled"            # disabled | fake (tests) | self_hosted
+    LLM_PROVIDER: str = "disabled"            # disabled | fake (tests) | self_hosted | groq (synthetic tenants only)
     # Self-hosted model server (vLLM / Ollama / llama.cpp / TGI, OpenAI-compatible API), e.g.
     # http://llm:8000/v1 with model "Qwen/Qwen2.5-7B-Instruct". Must resolve to a private address.
     LLM_SELF_HOSTED_URL: Optional[str] = None
@@ -163,7 +163,21 @@ class Settings(BaseSettings):
     LLM_SELF_HOSTED_TIMEOUT_SECONDS: float = 120.0
     LLM_EXTRACTION_ENSEMBLE: bool = False
     LLM_CODE_SELECTOR: bool = False
-    LLM_SELF_CONSISTENCY_N: int = 5
+    LLM_SELF_CONSISTENCY_N: int = 3
+    LLM_SELECTOR_TEMPERATURE: float = 0.5     # >0 so the n samples can disagree (user decision 2026-12-05)
+    # LLM query rewrite (src/coding/llm_rewrite.py): weak mentions -> standard clinical terms -> normal retrieval
+    LLM_QUERY_REWRITE: bool = False
+    # Groq (OpenAI-compatible; docs/adr/0004). External API: allowed ONLY for data_class "synthetic" tenants,
+    # with EXTERNAL_APIS_ENABLED, never in production. Key from GROQ_API_KEY (environment or .env), never logged.
+    GROQ_BASE_URL: str = "https://api.groq.com/openai/v1"
+    GROQ_MODEL: str = "openai/gpt-oss-120b"
+    GROQ_REASONING_EFFORT: Optional[str] = "low"      # gpt-oss models: limits hidden reasoning tokens
+    GROQ_TIMEOUT_SECONDS: float = 60.0
+    LLM_MIN_SECONDS_BETWEEN_CALLS: float = 2.0        # free tier: 30 requests/minute
+    LLM_TOKEN_RESERVE: int = 1500                     # wait for the per-minute token bucket below this
+    LLM_MAX_RETRIES: int = 5
+    LLM_MAX_CALLS_PER_RUN: int = 900                  # hard cap per process (free tier: 1,000 requests/day)
+    LLM_CACHE_PATH: Optional[Path] = None             # tuning/eval only (synthetic); refused in production
 
     # ------------------------------------------------------------------ routing / thresholds (FSD §3.8, BRU-5/6)
     CONFIDENCE_HIGH: float = 0.85

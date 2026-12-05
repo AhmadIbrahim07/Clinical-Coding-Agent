@@ -50,7 +50,7 @@ class ICDRetriever:
             if "no_codable_words" not in diagnosis.rule_flags:
                 diagnosis.rule_flags.append("no_codable_words")
             return []
-        candidates_raw = self.ranked_pool(cat, doc_text)
+        candidates_raw = self.candidate_pool(cat, doc_text, diagnosis)
         # B4 cut-off: drop weak candidates, cap at top-N. If nothing survives, the diagnosis
         # stays uncoded and is flagged for a coder (abstain over guess).
         min_score = settings.ICD_MIN_CANDIDATE_SCORE
@@ -85,17 +85,42 @@ class ICDRetriever:
                 confidence=conf,
                 evidence_spans=diagnosis.evidence,
                 rationale=f"Matched documented mention '{doc_text}' via {cand['match_type']}"
+                          + (f" (LLM rewrite '{cand['rewrite_term']}'; review required)" if cand.get("rewrite_term") else "")
                           + (f", reranked (cross-encoder {cand['rerank']:.3f})." if cand.get("rerank") is not None else "."),
                 rule_flags=code_entry.get("rule_flags", []),
                 clinician_query=spec_query,
-                status=status
+                status=status,
+                match_type=cand.get("match_type"),
             )
+            candidate.confidence_features["lexical_score"] = float(cand["score"])   # selector pin; ignored by combine()
             if cand.get("rerank") is not None:
                 # C5 feature for later calibration; calibration.combine() does not use it yet
                 candidate.confidence_features["rerank"] = round(float(cand["rerank"]), 4)
             candidates.append(candidate)
 
         return candidates
+
+    def candidate_pool(self, cat, text: str, diagnosis: Optional[CodedDiagnosis] = None) -> List[Dict[str, Any]]:
+        """ranked_pool() plus, when LLM_QUERY_REWRITE is on and the gate allows it, codes found by
+        retrieving LLM-proposed clinical terms for a weak mention (src/coding/llm_rewrite.py)."""
+        pool = self.ranked_pool(cat, text)
+        if not settings.LLM_QUERY_REWRITE:
+            return pool
+        from src.coding import llm_rewrite as RW
+        from src.llm.gate import llm_allowed
+        if not llm_allowed() or not RW.needs_rewrite(pool):
+            return pool
+        terms, why = RW.rewrite_terms(text, cat)
+        if why:
+            if diagnosis is not None and why.startswith("llm_rewrite_rejected")                     and "llm_rewrite_rejected" not in diagnosis.rule_flags:
+                diagnosis.rule_flags.append("llm_rewrite_rejected")
+            return pool
+        extra: Dict[str, Dict[str, Any]] = {}
+        for t in terms:
+            for c in self.ranked_pool(cat, t)[:settings.ICD_RERANKER_POOL]:
+                if c["code"] not in extra or c["score"] > extra[c["code"]]["score"]:
+                    extra[c["code"]] = dict(c, rewrite_term=t)
+        return RW.merge(pool, extra)
 
     def ranked_pool(self, cat, text: str) -> List[Dict[str, Any]]:
         """Candidates in final order, before the score cut-off.

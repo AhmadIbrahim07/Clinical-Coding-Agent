@@ -1,0 +1,306 @@
+{
+  "dataset": "data/eval/synthetic_dev.jsonl",
+  "models": {
+    "large": "openai/gpt-oss-120b",
+    "small": "openai/gpt-oss-20b"
+  },
+  "p95_budget_s": 15.0,
+  "rule": "misspelling and rare top-1 >= all-off; P95 (excluding free-tier rate-limit waits) <= 15 s/doc; max dev icd_top1_full; ties -> smaller model",
+  "all_off": {
+    "complete": true,
+    "icd_top1_full": 0.8155,
+    "icd_top1_3char": 0.8689,
+    "candidate_recall_at_10": 0.798,
+    "p95_wall_s": 1.2903,
+    "p95_excl_wait_s": 1.2903,
+    "by_tag_top1": {
+      "paraphrase": 0.36,
+      "abbreviation": 0.5455,
+      "misspelling": 0.9167,
+      "rare": 0.9375
+    },
+    "buckets": {
+      "correct": 168,
+      "ner_miss": 3,
+      "assertion_wrong": 0,
+      "retrieval_miss": 26,
+      "cutoff_drop": 6,
+      "ranking_miss": 3,
+      "abstained": 0,
+      "wrong_code_unattributed": 0
+    },
+    "usage": {
+      "calls": 0,
+      "cache_hits": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "retries": 0,
+      "wait_seconds": 0.0
+    }
+  },
+  "embeddings_only": {
+    "complete": true,
+    "icd_top1_full": 0.8155,
+    "icd_top1_3char": 0.8689,
+    "candidate_recall_at_10": 0.8325,
+    "p95_wall_s": 1.2505,
+    "p95_excl_wait_s": 1.2505,
+    "by_tag_top1": {
+      "paraphrase": 0.36,
+      "abbreviation": 0.5455,
+      "misspelling": 0.9167,
+      "rare": 0.9375
+    },
+    "buckets": {
+      "correct": 168,
+      "ner_miss": 3,
+      "assertion_wrong": 0,
+      "retrieval_miss": 19,
+      "cutoff_drop": 13,
+      "ranking_miss": 3,
+      "abstained": 0,
+      "wrong_code_unattributed": 0
+    },
+    "usage": {
+      "calls": 0,
+      "cache_hits": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "retries": 0,
+      "wait_seconds": 0.0
+    }
+  },
+  "grid": [
+    {
+      "complete": true,
+      "icd_top1_full": 0.8447,
+      "icd_top1_3char": 0.9223,
+      "candidate_recall_at_10": 0.8621,
+      "p95_wall_s": 20.3243,
+      "p95_excl_wait_s": 10.5059,
+      "by_tag_top1": {
+        "paraphrase": 0.56,
+        "abbreviation": 0.7576,
+        "misspelling": 0.8056,
+        "rare": 0.9375
+      },
+      "buckets": {
+        "correct": 174,
+        "ner_miss": 3,
+        "assertion_wrong": 0,
+        "retrieval_miss": 15,
+        "cutoff_drop": 9,
+        "ranking_miss": 5,
+        "abstained": 0,
+        "wrong_code_unattributed": 0
+      },
+      "usage": {
+        "calls": 280,
+        "cache_hits": 117,
+        "prompt_tokens": 108064,
+        "completion_tokens": 33591,
+        "retries": 0,
+        "wait_seconds": 404.77354259981075
+      },
+      "model_size": "small",
+      "model": "openai/gpt-oss-20b",
+      "config": "rewrite+selector",
+      "eligible": false,
+      "eligible_on_wall_clock_p95": false
+    },
+    {
+      "complete": true,
+      "icd_top1_full": 0.8495,
+      "icd_top1_3char": 0.9515,
+      "candidate_recall_at_10": 0.8719,
+      "p95_wall_s": 21.2489,
+      "p95_excl_wait_s": 11.3132,
+      "by_tag_top1": {
+        "paraphrase": 0.56,
+        "abbreviation": 0.7576,
+        "misspelling": 0.7778,
+        "rare": 0.9375
+      },
+      "buckets": {
+        "correct": 175,
+        "ner_miss": 3,
+        "assertion_wrong": 0,
+        "retrieval_miss": 11,
+        "cutoff_drop": 12,
+        "ranking_miss": 5,
+        "abstained": 0,
+        "wrong_code_unattributed": 0
+      },
+      "usage": {
+        "calls": 277,
+        "cache_hits": 117,
+        "prompt_tokens": 104734,
+        "completion_tokens": 30605,
+        "retries": 0,
+        "wait_seconds": 411.90338370011887
+      },
+      "model_size": "large",
+      "model": "openai/gpt-oss-120b",
+      "config": "rewrite+selector",
+      "eligible": false,
+      "eligible_on_wall_clock_p95": false
+    },
+    {
+      "complete": true,
+      "icd_top1_full": 0.835,
+      "icd_top1_3char": 0.9417,
+      "candidate_recall_at_10": 0.8719,
+      "p95_wall_s": 2.2169,
+      "p95_excl_wait_s": 2.2169,
+      "by_tag_top1": {
+        "paraphrase": 0.52,
+        "abbreviation": 0.6667,
+        "misspelling": 0.8056,
+        "rare": 0.9375
+      },
+      "buckets": {
+        "correct": 172,
+        "ner_miss": 3,
+        "assertion_wrong": 0,
+        "retrieval_miss": 11,
+        "cutoff_drop": 12,
+        "ranking_miss": 8,
+        "abstained": 0,
+        "wrong_code_unattributed": 0
+      },
+      "usage": {
+        "calls": 0,
+        "cache_hits": 154,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "retries": 0,
+        "wait_seconds": 0.0
+      },
+      "model_size": "large",
+      "model": "openai/gpt-oss-120b",
+      "config": "rewrite",
+      "eligible": false,
+      "eligible_on_wall_clock_p95": false
+    },
+    {
+      "complete": true,
+      "icd_top1_full": 0.8301,
+      "icd_top1_3char": 0.9175,
+      "candidate_recall_at_10": 0.8621,
+      "p95_wall_s": 2.9232,
+      "p95_excl_wait_s": 2.9232,
+      "by_tag_top1": {
+        "paraphrase": 0.56,
+        "abbreviation": 0.6667,
+        "misspelling": 0.8056,
+        "rare": 0.9375
+      },
+      "buckets": {
+        "correct": 171,
+        "ner_miss": 3,
+        "assertion_wrong": 0,
+        "retrieval_miss": 15,
+        "cutoff_drop": 9,
+        "ranking_miss": 8,
+        "abstained": 0,
+        "wrong_code_unattributed": 0
+      },
+      "usage": {
+        "calls": 0,
+        "cache_hits": 154,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "retries": 0,
+        "wait_seconds": 0.0
+      },
+      "model_size": "small",
+      "model": "openai/gpt-oss-20b",
+      "config": "rewrite",
+      "eligible": false,
+      "eligible_on_wall_clock_p95": false
+    },
+    {
+      "complete": true,
+      "icd_top1_full": 0.8204,
+      "icd_top1_3char": 0.8738,
+      "candidate_recall_at_10": 0.8325,
+      "p95_wall_s": 10.4637,
+      "p95_excl_wait_s": 6.3948,
+      "by_tag_top1": {
+        "paraphrase": 0.4,
+        "abbreviation": 0.5455,
+        "misspelling": 0.9167,
+        "rare": 0.9375
+      },
+      "buckets": {
+        "correct": 169,
+        "ner_miss": 3,
+        "assertion_wrong": 0,
+        "retrieval_miss": 19,
+        "cutoff_drop": 13,
+        "ranking_miss": 2,
+        "abstained": 0,
+        "wrong_code_unattributed": 0
+      },
+      "usage": {
+        "calls": 132,
+        "cache_hits": 78,
+        "prompt_tokens": 49962,
+        "completion_tokens": 13956,
+        "retries": 0,
+        "wait_seconds": 185.63116039993474
+      },
+      "model_size": "large",
+      "model": "openai/gpt-oss-120b",
+      "config": "selector",
+      "eligible": true,
+      "eligible_on_wall_clock_p95": true
+    },
+    {
+      "complete": true,
+      "icd_top1_full": 0.8155,
+      "icd_top1_3char": 0.8689,
+      "candidate_recall_at_10": 0.8325,
+      "p95_wall_s": 9.8756,
+      "p95_excl_wait_s": 5.887,
+      "by_tag_top1": {
+        "paraphrase": 0.36,
+        "abbreviation": 0.5455,
+        "misspelling": 0.9167,
+        "rare": 0.9375
+      },
+      "buckets": {
+        "correct": 168,
+        "ner_miss": 3,
+        "assertion_wrong": 0,
+        "retrieval_miss": 19,
+        "cutoff_drop": 13,
+        "ranking_miss": 3,
+        "abstained": 0,
+        "wrong_code_unattributed": 0
+      },
+      "usage": {
+        "calls": 147,
+        "cache_hits": 63,
+        "prompt_tokens": 55554,
+        "completion_tokens": 17334,
+        "retries": 0,
+        "wait_seconds": 204.86830120015657
+      },
+      "model_size": "small",
+      "model": "openai/gpt-oss-20b",
+      "config": "selector",
+      "eligible": true,
+      "eligible_on_wall_clock_p95": true
+    }
+  ],
+  "incomplete_runs": [],
+  "chosen": {
+    "model": "openai/gpt-oss-120b",
+    "model_size": "large",
+    "config": "selector",
+    "icd_top1_full": 0.8204,
+    "p95_excl_wait_s": 6.3948,
+    "p95_wall_s": 10.4637
+  }
+}

@@ -58,7 +58,7 @@ def test_headline_from_harness_report():
     h = baseline.headline(rep)
     assert h == {"icd_top1_3char": 0.8, "icd_top1_full": 0.7, "candidate_recall_at_10": 0.9,
                  "severe_alert_recall": 1.0, "alert_precision": 0.4, "ece": 0.08, "latency_p95_seconds": 2.5,
-                 "history_zcode_recall": 0.25}
+                 "history_zcode_recall": 0.25, "latency_p95_excluding_llm_wait_seconds": None}
     assert "history_zcode_recall" not in baseline.GATED                    # reported, not gated (yet)
 
 

@@ -134,7 +134,7 @@ class DocumentService:
             result = self.orchestrator.process_document(
                 text=text, document_id=doc.id, patient_id=doc.patient_ref, encounter_id=doc.encounter_ref,
                 date_of_service=doc.date_of_service, jurisdiction=doc.jurisdiction,
-                tenant=get_tenant_settings(doc.tenant_id),
+                tenant=get_tenant_settings(doc.tenant_id), tenant_id=doc.tenant_id,
                 ocr_uncertain_tokens=intake.flagged_tokens() if intake else None,
                 ocr_confidence=intake.mean_confidence if intake and intake.source != "text_layer" else None,
                 ocr_tokens=intake.tokens if intake and intake.tokens else None)

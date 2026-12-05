@@ -40,7 +40,7 @@ def raw_search_for(orch, date_of_service=None, jurisdiction=None):
     cat = orch.icd_service.select(date_of_service, jurisdiction).catalog
     if cat is None:
         return None
-    return lambda text: [c["code"] for c in orch.icd_retriever.ranked_pool(cat, text)][:10]
+    return lambda text: [c["code"] for c in orch.icd_retriever.candidate_pool(cat, text)][:10]
 
 
 def instrument_checkers(orch) -> Dict[str, str]:
@@ -69,27 +69,64 @@ def instrument_checkers(orch) -> Dict[str, str]:
     return checker_of
 
 
-def predict(records: Sequence[GoldRecord], orch=None, checker_of: Optional[Dict[str, str]] = None):
-    """Runs the pipeline. Returns (pairs, latencies by input type, cer triples)."""
+def ensure_synthetic_tenant(tenant_id: str, records: Sequence[GoldRecord]) -> None:
+    """Mark the evaluation tenant data_class "synthetic" so external LLM features may run for it
+    (src/llm/gate.py). Refused when any record is expert gold: real (de-identified) records must never
+    go to an external API. The change is audited like an admin tenant-config change."""
+    bad = [r.record_id for r in records if r.provenance == "expert_gold"]
+    if bad:
+        raise ValueError(f"refusing to mark tenant {tenant_id!r} synthetic: {len(bad)} expert_gold record(s)")
+    from src.storage.tenants import TenantSettings, get_tenant_settings, put_tenant_settings
+    cur = get_tenant_settings(tenant_id)
+    if cur.data_class != "synthetic":
+        cfg = TenantSettings(**dict(cur.model_dump(), data_class="synthetic"))
+        put_tenant_settings(tenant_id, cfg, "eval-harness")
+        from src.audit.logger import get_audit_logger
+        get_audit_logger().log_event("TENANT_CONFIG_UPDATED", None, {"tenant": tenant_id, "config": cfg.model_dump(),
+                                                                      "reason": "synthetic evaluation tenant"},
+                                     user_id="eval-harness")
+
+
+LLM_WAIT_LATENCIES: List[float] = []    # per-document latency minus external-LLM rate-limit waiting
+
+
+def predict(records: Sequence[GoldRecord], orch=None, checker_of: Optional[Dict[str, str]] = None,
+            tenant_id: Optional[str] = None):
+    """Runs the pipeline. Returns (pairs, latencies by input type, cer triples).
+
+    tenant_id is passed to process_document and also set for the candidate lookup, so external LLM
+    features run only for a synthetic tenant (src/llm/gate.py)."""
+    from src.llm import gate
+    from src.llm.provider import usage_snapshot
     from src.ocr.processor import DocumentProcessor, sniff_file_type
     orch = orch or _orchestrator()
     proc = None
     pairs, lat, cer_pairs = [], {"text": [], "scanned": []}, []
+    LLM_WAIT_LATENCIES.clear()
     for r in records:
-        t0 = time.perf_counter()
-        if r.file:
-            proc = proc or DocumentProcessor()
-            data = (Path(r.base_dir or ".") / r.file).read_bytes()
-            text, intake, _ = proc.extract_with_crops(data, sniff_file_type(data) or "unknown", r.file)
-            result = orch.process_document(text, document_id=f"eval-{r.record_id}", date_of_service=r.date_of_service,
-                                           ocr_uncertain_tokens=intake.flagged_tokens(), ocr_confidence=intake.mean_confidence,
-                                           ocr_tokens=intake.tokens)
-            cer_pairs.append((r.text, text, r.strata.get("handwriting_quality", "unknown")))
-        else:
-            result = orch.process_document(r.text, document_id=f"eval-{r.record_id}", date_of_service=r.date_of_service)
-        lat[r.input_type].append(time.perf_counter() - t0)       # candidate lookup below is not timed
-        raw = raw_search_for(orch, result.date_of_service or r.date_of_service)
-        pairs.append((r, metrics.prediction_from_result(result, raw_search=raw, checker_of=checker_of)))
+        tok = gate.set_tenant(tenant_id)
+        try:
+            w0 = usage_snapshot()["wait_seconds"]
+            t0 = time.perf_counter()
+            if r.file:
+                proc = proc or DocumentProcessor()
+                data = (Path(r.base_dir or ".") / r.file).read_bytes()
+                text, intake, _ = proc.extract_with_crops(data, sniff_file_type(data) or "unknown", r.file)
+                result = orch.process_document(text, document_id=f"eval-{r.record_id}", date_of_service=r.date_of_service,
+                                               ocr_uncertain_tokens=intake.flagged_tokens(),
+                                               ocr_confidence=intake.mean_confidence, ocr_tokens=intake.tokens,
+                                               tenant_id=tenant_id)
+                cer_pairs.append((r.text, text, r.strata.get("handwriting_quality", "unknown")))
+            else:
+                result = orch.process_document(r.text, document_id=f"eval-{r.record_id}",
+                                               date_of_service=r.date_of_service, tenant_id=tenant_id)
+            dt = time.perf_counter() - t0
+            lat[r.input_type].append(dt)       # candidate lookup below is not timed
+            LLM_WAIT_LATENCIES.append(max(0.0, dt - (usage_snapshot()["wait_seconds"] - w0)))
+            raw = raw_search_for(orch, result.date_of_service or r.date_of_service)
+            pairs.append((r, metrics.prediction_from_result(result, raw_search=raw, checker_of=checker_of)))
+        finally:
+            gate.reset_tenant(tok)
     return pairs, lat, cer_pairs
 
 
@@ -103,10 +140,15 @@ def select(records: Sequence[GoldRecord], split: str, lock_path: Optional[Path] 
 
 
 def run(records: Sequence[GoldRecord], split: str = "dev", lock_path: Optional[Path] = None,
-        min_n: int = 30, orch=None, checker_of: Optional[Dict[str, str]] = None) -> Dict:
+        min_n: int = 30, orch=None, checker_of: Optional[Dict[str, str]] = None,
+        tenant_id: Optional[str] = None) -> Dict:
     chosen, _ = select(records, split, lock_path)
-    pairs, lat, cer_pairs = predict(chosen, orch, checker_of)
+    if tenant_id:
+        ensure_synthetic_tenant(tenant_id, chosen)
+    pairs, lat, cer_pairs = predict(chosen, orch, checker_of, tenant_id)
     m = metrics.evaluate(pairs, lat, cer_pairs)
+    m["latency_p95_excluding_llm_wait_seconds"] = {"value": metrics.percentile(LLM_WAIT_LATENCIES, 0.95),
+                                                   "n": len(LLM_WAIT_LATENCIES)}
     editions = Counter(p.get("icd_edition") or "none" for _, p in pairs)
     strat = metrics.stratified(pairs, min_n=min_n)
     is_gold = bool(chosen) and all(r.provenance == "expert_gold" for r in chosen)
@@ -121,6 +163,8 @@ def run(records: Sequence[GoldRecord], split: str = "dev", lock_path: Optional[P
         "adjudicated_records": adjudicated,
         "versions": {"pipeline": settings.PIPELINE_VERSION, "rules": settings.RULES_VERSION},
         "editions_selected": dict(sorted(editions.items())),
+        "tenant_id": tenant_id,
+        "llm": _llm_summary(),
         "metrics": m,
         "targets": metrics.check_targets(m, strat["fairness"]),
         "strata": strat["strata"],
@@ -132,6 +176,15 @@ def run(records: Sequence[GoldRecord], split: str = "dev", lock_path: Optional[P
             "BO-7 human decision coverage": "computed from the review table: GET /v1/feedback/dashboard",
         },
     }
+
+
+def _llm_summary() -> Dict:
+    """LLM settings and per-run usage (calls, cache hits, tokens, retries, waiting). Never the key."""
+    from src.llm.provider import usage_snapshot
+    return {"provider": settings.LLM_PROVIDER, "model": settings.GROQ_MODEL if settings.LLM_PROVIDER == "groq" else None,
+            "query_rewrite": settings.LLM_QUERY_REWRITE, "code_selector": settings.LLM_CODE_SELECTOR,
+            "self_consistency_n": settings.LLM_SELF_CONSISTENCY_N, "selector_temperature": settings.LLM_SELECTOR_TEMPERATURE,
+            "usage": usage_snapshot()}
 
 
 def calibration_rows(records: Sequence[GoldRecord], assignment: Dict[str, str], orch=None) -> List[Dict]:
