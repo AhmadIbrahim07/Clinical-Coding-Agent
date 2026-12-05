@@ -11,7 +11,7 @@ step that may download it - retrieval loads it with local_files_only.
 
 Outputs next to the edition's SQLite store: <stem>.emb.npy (float16, L2-normalised) and
 <stem>.emb.codes.json, written atomically; the manifest entry of the edition gets "embeddings".
-The two score thresholds (ADR 0002) are computed here from the terminology alone.
+Score thresholds are query-side (per-query margin, ADR 0002) and live in config, not here.
 """
 import json
 import os
@@ -27,18 +27,6 @@ from src.terminology.ingest.common import now_iso
 
 MAX_TEXT_CHARS = 600             # p95 of the texts is ~320 chars; caps the rare very long ones
 MAX_INDEX_TERMS = 15
-# Strings that are not diagnoses: their best match is noise (ADR 0002 noise_floor).
-NOISE_STRINGS = [
-    "Diagnosis:", "Rx:", "Plan", "Follow up in 2 weeks", "Review after one month", "Allergies: NKDA", "Date: 2026-11-02",
-    "Age: 45 years", "Sex: Female", "Tab Amlodipine 5 mg OD x 30 days", "Cap Omeprazole 20 mg OD x 14 days",
-    "Tab Paracetamol 500 mg TDS x 5 days", "Tab Metformin 500 mg BD", "Inj Ceftriaxone 1 g IV BD", "Syrup Cough 10 ml TDS",
-    "Advice: drink plenty of fluids", "Investigations: CBC, LFT, RFT", "BP 120/80 mmHg", "Pulse 78/min", "Temp 98.6 F",
-    "Weight 70 kg", "Height 170 cm", "Signature", "Clinic stamp", "Next visit", "Continue same", "Stop after 5 days",
-    "Before meals", "After food", "At bedtime", "Morning and evening", "Take with water", "Do not drive",
-    "Blue", "Table", "Window", "Running", "Quickly", "Seventeen", "Paper", "Telephone number", "Address line",
-    "Page 2 of 3", "Reference number", "Invoice", "Thank you", "Hello", "Monday", "Tuesday morning", "Yes",
-]
-POSITIVE_SAMPLE = 1000
 
 
 def _texts(conn) -> (List[str], List[str]):
@@ -97,24 +85,6 @@ def build(entry: Dict, build_dir: Path, model_name: str = None, batch_size: int 
     if not np.all(np.linalg.norm(vec, axis=1) > 0.99):
         raise RuntimeError("some codes were not embedded (zero vectors); index not written")
 
-    def enc(strings):
-        e = np.vstack(list(model.embed(strings))).astype(np.float32)
-        return e / np.maximum(np.linalg.norm(e, axis=1, keepdims=True), 1e-12)
-
-    # ADR 0002 thresholds, from the terminology alone (never from the evaluation set)
-    noise_top1 = (enc(NOISE_STRINGS) @ vec.T).max(axis=1)
-    noise_floor = float(np.percentile(noise_top1, 99))
-    pos_terms, pos_rows = [], []
-    row_of = {c: i for i, c in enumerate(codes)}
-    sample = conn.execute("SELECT code, term FROM index_terms WHERE id % 37 = 0 ORDER BY id").fetchall()
-    for code, term in sample:
-        if code in row_of:
-            pos_terms.append(term.replace(" > ", " "))
-            pos_rows.append(row_of[code])
-        if len(pos_terms) >= POSITIVE_SAMPLE:
-            break
-    pos_cos = (enc(pos_terms) * vec[pos_rows]).sum(axis=1)
-    positive_median = float(np.median(pos_cos))
     conn.close()
 
     vec_name, codes_name = f"{stem}.emb.npy", f"{stem}.emb.codes.json"
@@ -136,9 +106,5 @@ def build(entry: Dict, build_dir: Path, model_name: str = None, batch_size: int 
         "codes_sha256": sha256_file(build_dir / codes_name),
         "edition_db_sha256": sha256_file(db),
         "text_recipe": "title; inclusion + includes notes on the code; up to 15 Alphabetic Index terms",
-        "noise_floor": round(noise_floor, 4),
-        "positive_median": round(positive_median, 4),
-        "threshold_sources": {"noise_floor": f"99th percentile top-1 cosine of {len(NOISE_STRINGS)} non-diagnosis strings",
-                              "positive_median": f"median cosine of {len(pos_terms)} Alphabetic Index terms to their own code"},
         "seconds": round(time.perf_counter() - t0, 1),
     }

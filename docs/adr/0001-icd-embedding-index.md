@@ -12,9 +12,9 @@ exact brute force with NumPy:
 
 - `data/build/<edition-db-stem>.emb.npy`: float16, rows L2-normalised (cosine = dot product)
 - `data/build/<edition-db-stem>.emb.codes.json`: row number -> ICD code
-- `data/build/manifest.json`, under the edition: model, dimension, fastembed version, build date,
-  row count, the sha256 of the codes file and of the edition database, and the two score thresholds
-  (see ADR 0002)
+- `data/build/manifest.json`, under the edition: model, model source and file sha256, dimension,
+  fastembed version, build date, row count, and the sha256 of the codes file and of the edition
+  database. The score thresholds are query-side and live in config (ADR 0002, revision 2).
 
 Only billable codes are embedded, and only for ICD-10-CM FY2027 for now. Other editions have no
 index: the retriever reports "index not built" and uses the lexical channels.

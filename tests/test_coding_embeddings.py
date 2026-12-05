@@ -1,12 +1,14 @@
 """
 Embedding retrieval channel (docs/adr/0001-icd-embedding-index.md, 0002-rrf-fusion-and-scores.md).
 
-- Fusion order (RRF, exact matches pinned) on hand-built rankings.
+- Fusion: the lexical ranking is never reordered; embedding-only codes are appended by cosine
+  (fixes the K50.90 -> K50.914 regression). rrf_fuse is kept and tested for later use.
 - Flag on but index missing / built for another edition or model -> honest status, lexical fallback
   with results identical to flag off, never an exception.
 - Closed set: the channel only returns codes that exist (billable) in the loaded edition.
-- Embedding-only scores: below the noise floor -> under the 0.60 cut-off; capped at 0.85 (never
-  auto-confirmed).
+- Embedding-only scores: per-query margin z; below MIN_Z -> under the 0.60 cut-off; capped at
+  0.85 (never auto-confirmed).
+- Queries carry the bge query instruction; indexed texts do not.
 - A real-model test, skipped unless the model is already in the local cache (always skipped in CI).
 """
 import json
@@ -16,7 +18,7 @@ import numpy as np
 import pytest
 
 from src.coding import hybrid
-from src.coding.hybrid import EmbeddingRetriever, embedding_score, fuse, rrf_fuse
+from src.coding.hybrid import EmbeddingRetriever, append_embedding_only, margin_score, margin_z, rrf_fuse
 from src.config import settings
 from src.terminology.loader import get_icd_catalog
 
@@ -33,35 +35,56 @@ def test_rrf_order_on_hand_built_rankings():
     assert rrf_fuse([["A", "X", "B"], ["C", "Y", "B"]], k=60)[0] == "B"
 
 
-def test_fuse_pins_exact_matches_and_keeps_lexical_scores():
-    lexical = {"I10": (1.0, "exact_title"), "I11.9": (0.70, "fts_title"), "I15.9": (0.65, "fts_index")}
-    rankings = [["I10", "I11.9", "I15.9"], ["I15.9", "I11.9"], ["R03.0", "I15.9", "I11.9"]]   # last = embedding
-    out = fuse(rankings, lexical, embedding={"R03.0": 0.95, "I15.9": 0.9}, noise_floor=0.7, positive_median=0.9)
-    codes = [c for c, _, _ in out]
-    assert codes[0] == "I10"                                   # exact match stays on top
-    assert codes.index("I15.9") < codes.index("I11.9")         # fused order, not lexical score order
-    scores = {c: (s, mt) for c, s, mt in out}
-    assert scores["I15.9"] == (0.65, "fts_index")              # an embedding hit never raises a lexical score
-    assert scores["R03.0"][1] == "embedding" and scores["R03.0"][0] == pytest.approx(0.85)
+def test_lexical_order_is_kept_and_embedding_only_codes_are_appended_by_cosine():
+    lexical = [{"code": "K50.90", "title": "t", "score": 0.98, "match_type": "exact_index"},
+               {"code": "K50.914", "title": "t", "score": 0.80, "match_type": "fts_title"}]
+    rows = {c: {"code": c, "title": c, "billable": b} for c, b in
+            [("K50.90", 1), ("K50.914", 1), ("K51.90", 1), ("K52.9", 1), ("K50", 0)]}
+    hits = {"K50.914": (0.95, 6.0), "K51.90": (0.90, 3.5), "K52.9": (0.93, 2.0), "K50": (0.99, 9.0)}
+    out = append_embedding_only(lexical, hits, rows.get, limit=10, min_z=3.0, full_z=4.5)
+    assert [c["code"] for c in out] == ["K50.90", "K50.914", "K52.9", "K51.90"]   # lexical first, then by cosine
+    assert out[1]["score"] == 0.80 and out[1]["match_type"] == "fts_title"        # embedding never raises a lexical score
+    assert out[2]["match_type"] == "embedding" and out[2]["score"] < 0.60         # z 2.0 < MIN_Z: cut off later
+    assert "K50" not in [c["code"] for c in out]                                  # non-billable never appended
 
 
-def test_embedding_only_score_mapping():
-    assert embedding_score(0.95, noise_floor=0.7, positive_median=0.9) == pytest.approx(0.85)   # capped
-    assert embedding_score(0.80, noise_floor=0.7, positive_median=0.9) == pytest.approx(0.725)
-    assert embedding_score(0.70, noise_floor=0.7, positive_median=0.9) == pytest.approx(0.60)
-    assert embedding_score(0.60, noise_floor=0.7, positive_median=0.9) < 0.60                   # cut off
-    assert embedding_score(1.00, noise_floor=0.7, positive_median=0.9) < 0.90                   # never auto-confirmed
+def test_margin_score_mapping_and_cap():
+    assert margin_score(3.0, min_z=3.0, full_z=4.5) == pytest.approx(0.60)
+    assert margin_score(3.75, min_z=3.0, full_z=4.5) == pytest.approx(0.725)
+    assert margin_score(9.0, min_z=3.0, full_z=4.5) == pytest.approx(0.85)          # capped
+    assert margin_score(2.0, min_z=3.0, full_z=4.5) < 0.60                          # cut off
+    assert margin_score(100.0) < 0.90                                               # never auto-confirmed
+
+
+def test_margin_z_uses_the_query_top_window():
+    sims = np.array([0.1] * 100 + [0.5, 0.5, 0.9])
+    mean, std = margin_z(sims, window=3)
+    assert mean == pytest.approx((0.5 + 0.5 + 0.9) / 3) and std > 0
+
+
+def test_queries_get_the_bge_instruction_and_passages_do_not():
+    seen = []
+
+    def enc(texts):
+        seen.extend(texts)
+        return np.ones((len(texts), 4), dtype=np.float32)
+    er = EmbeddingRetriever(enabled=True, encoder=enc)
+    er.encode(["sugar problem"], query=True)
+    er.encode(["Type 2 diabetes mellitus"])
+    assert seen == [settings.ICD_EMBEDDING_QUERY_PREFIX + "sugar problem", "Type 2 diabetes mellitus"]
+    assert settings.ICD_EMBEDDING_QUERY_PREFIX == "Represent this sentence for searching relevant passages: "
 
 
 # ------------------------------------------------------------------ fake index helpers
 class FakeEncoder:
-    """Deterministic 4-d vectors keyed by text; unknown text -> a fixed direction."""
+    """Deterministic 4-d vectors keyed by text (query prefix ignored); unknown text -> a fixed direction."""
     def __init__(self, table):
         self.table = table
 
     def __call__(self, texts):
         out = []
         for t in texts:
+            t = t.replace(settings.ICD_EMBEDDING_QUERY_PREFIX, "")
             v = np.array(self.table.get(t.lower(), [0, 0, 0, 1]), dtype=np.float32)
             out.append(v / np.linalg.norm(v))
         return np.vstack(out)
@@ -128,23 +151,39 @@ def test_closed_set_only_billable_codes_of_the_loaded_edition(tmp_path):
     er = EmbeddingRetriever(enabled=True, build_dir=tmp_path, encoder=FakeEncoder({"high blood pressure": [1, 0, 0, 0]}))
     assert er.available(cat), er.status(cat)
     hits = er.search(cat, "high blood pressure", top_k=10)
-    assert [c for c, _ in hits] == ["I10"]
+    assert [c for c, _, _ in hits] == ["I10"]
 
 
 @store
-def test_fused_search_uses_the_embedding_channel_and_stays_closed(tmp_path, monkeypatch):
+def test_fused_search_appends_embedding_codes_and_stays_closed(tmp_path, monkeypatch):
     from src.coding.retriever import ICDRetriever
     cat = _fy("FY2027")
-    _write_index(tmp_path, cat, ["I10", "ZZ9.99"], [[1, 0, 0, 0], [1, 0.01, 0, 0]])
-    er = EmbeddingRetriever(enabled=True, build_dir=tmp_path,
-                            encoder=FakeEncoder({"high blood pressure": [1, 0, 0, 0]}))
+    _write_index(tmp_path, cat, ["G35.D", "ZZ9.99"], [[1, 0, 0, 0], [1, 0.01, 0, 0]])
+    er = EmbeddingRetriever(enabled=True, build_dir=tmp_path, encoder=FakeEncoder({"zzq unknown words": [1, 0, 0, 0]}))
+    off = ICDRetriever()._search(cat, "zzq unknown words")
     monkeypatch.setattr(settings, "ICD_EMBEDDINGS_ENABLED", True)
     monkeypatch.setattr(hybrid, "_SHARED", er)
-    res = ICDRetriever()._search(cat, "high blood pressure")
+    res = ICDRetriever()._search(cat, "zzq unknown words")
     codes = [r["code"] for r in res]
-    assert "ZZ9.99" not in codes and "I10" in codes
-    i10 = next(r for r in res if r["code"] == "I10")
-    assert i10["score"] <= 0.85 or not i10["match_type"] == "embedding"
+    assert codes[:len(off)] == [r["code"] for r in off]          # lexical part unchanged
+    assert "G35.D" in codes and "ZZ9.99" not in codes             # closed set
+    assert all(r["score"] <= 0.85 for r in res if r["match_type"] == "embedding")
+
+
+@store
+def test_embedding_cannot_displace_the_lexical_top1_k50_regression(tmp_path, monkeypatch):
+    """Flag on once moved "Crohn's disease" from K50.90 to K50.914 ("with abscess", undocumented)."""
+    from src.coding.retriever import ICDRetriever
+    cat = _fy("FY2027")
+    # K50.914 is found by BM25 AND embeddings, K50.90 only by BM25: RRF used to put K50.914 first
+    _write_index(tmp_path, cat, ["K50.914", "G35.D"], [[1, 0, 0, 0], [0, 1, 0, 0]])
+    er = EmbeddingRetriever(enabled=True, build_dir=tmp_path, encoder=FakeEncoder({"crohn's disease": [1, 0, 0, 0]}))
+    off = ICDRetriever()._search(cat, "Crohn's disease")
+    monkeypatch.setattr(settings, "ICD_EMBEDDINGS_ENABLED", True)
+    monkeypatch.setattr(hybrid, "_SHARED", er)
+    on = ICDRetriever()._search(cat, "Crohn's disease")
+    assert off[0]["code"] == "K50.90" and on[0]["code"] == "K50.90"
+    assert [r["code"] for r in on[:len(off)]] == [r["code"] for r in off]
 
 
 # ------------------------------------------------------------------ store refactor keeps behaviour

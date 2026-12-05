@@ -1,0 +1,103 @@
+{
+  "dataset": "data/eval/synthetic_dev.jsonl",
+  "rule": "max dev icd_top1_full; ties -> larger MIN_Z; misspelling/rare top-1 >= flag off",
+  "off": {
+    "icd_top1_full": 0.8155,
+    "candidate_recall_at_10": 0.798,
+    "icd_top1_3char": 0.8689,
+    "by_tag_top1": {
+      "paraphrase": 0.36,
+      "abbreviation": 0.5455,
+      "misspelling": 0.9167,
+      "rare": 0.9375
+    },
+    "cutoff_drop": 6,
+    "retrieval_miss": 26
+  },
+  "grid": [
+    {
+      "min_z": 2.0,
+      "full_z": 3.5,
+      "icd_top1_full": 0.8155,
+      "candidate_recall_at_10": 0.8325,
+      "icd_top1_3char": 0.8835,
+      "by_tag_top1": {
+        "paraphrase": 0.36,
+        "abbreviation": 0.5455,
+        "misspelling": 0.9167,
+        "rare": 0.9375
+      },
+      "cutoff_drop": 9,
+      "retrieval_miss": 19,
+      "eligible": true
+    },
+    {
+      "min_z": 2.5,
+      "full_z": 4.0,
+      "icd_top1_full": 0.8155,
+      "candidate_recall_at_10": 0.8325,
+      "icd_top1_3char": 0.8835,
+      "by_tag_top1": {
+        "paraphrase": 0.36,
+        "abbreviation": 0.5455,
+        "misspelling": 0.9167,
+        "rare": 0.9375
+      },
+      "cutoff_drop": 13,
+      "retrieval_miss": 19,
+      "eligible": true
+    },
+    {
+      "min_z": 3.0,
+      "full_z": 4.5,
+      "icd_top1_full": 0.8155,
+      "candidate_recall_at_10": 0.8325,
+      "icd_top1_3char": 0.8689,
+      "by_tag_top1": {
+        "paraphrase": 0.36,
+        "abbreviation": 0.5455,
+        "misspelling": 0.9167,
+        "rare": 0.9375
+      },
+      "cutoff_drop": 13,
+      "retrieval_miss": 19,
+      "eligible": true
+    },
+    {
+      "min_z": 3.5,
+      "full_z": 5.0,
+      "icd_top1_full": 0.8155,
+      "candidate_recall_at_10": 0.8325,
+      "icd_top1_3char": 0.8689,
+      "by_tag_top1": {
+        "paraphrase": 0.36,
+        "abbreviation": 0.5455,
+        "misspelling": 0.9167,
+        "rare": 0.9375
+      },
+      "cutoff_drop": 13,
+      "retrieval_miss": 19,
+      "eligible": true
+    },
+    {
+      "min_z": 4.0,
+      "full_z": 5.5,
+      "icd_top1_full": 0.8155,
+      "candidate_recall_at_10": 0.8325,
+      "icd_top1_3char": 0.8689,
+      "by_tag_top1": {
+        "paraphrase": 0.36,
+        "abbreviation": 0.5455,
+        "misspelling": 0.9167,
+        "rare": 0.9375
+      },
+      "cutoff_drop": 13,
+      "retrieval_miss": 19,
+      "eligible": true
+    }
+  ],
+  "chosen": {
+    "min_z": 4.0,
+    "full_z": 5.5
+  }
+}

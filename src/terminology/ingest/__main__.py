@@ -102,8 +102,7 @@ def build_icd_embeddings(manifest, build_dir: Path, edition_arg: str = None):
         entry["embeddings"] = icd_embeddings.build(entry, build_dir)
         save_manifest(build_dir, manifest)             # after each edition, so a later failure keeps it
         e = entry["embeddings"]
-        print(f"[ok] embeddings {entry['edition']}: {e['count']} codes, dim {e['dim']}, "
-              f"noise_floor {e['noise_floor']}, positive_median {e['positive_median']}, {e['seconds']} s")
+        print(f"[ok] embeddings {entry['edition']}: {e['count']} codes, dim {e['dim']}, {e['seconds']} s")
 
 
 def main(argv):

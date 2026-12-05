@@ -10,9 +10,10 @@ Channels (all restricted to the loaded code set - rule 1):
      ICD_EMBEDDINGS_ENABLED (default off). The index is built per edition at ingest time
      (`python -m src.terminology.ingest icd-embeddings`); see docs/adr/0001-icd-embedding-index.md.
 
-When the embedding channel is on and available, the four rankings are combined with reciprocal
-rank fusion (RRF) for ORDER only; scores and the 0.60 cut-off are explained in
-docs/adr/0002-rrf-fusion-and-scores.md. When it is off or unavailable, retrieval is unchanged.
+When the embedding channel is on and available, the lexical ranking is kept exactly as it is and
+codes found ONLY by embeddings are appended after it, best cosine first, with a per-query margin
+score (docs/adr/0002-rrf-fusion-and-scores.md). rrf_fuse is kept for later use; it does not reorder
+lexical candidates. When the channel is off or unavailable, retrieval is unchanged.
 """
 
 import hashlib
@@ -28,8 +29,7 @@ from src.config import settings
 
 log = logging.getLogger(__name__)
 
-EXACT_PIN = 0.97                 # exact title / synonym / inclusion term / complete index entry
-EMBEDDING_FLOOR_SCORE = 0.60     # = ICD_MIN_CANDIDATE_SCORE: what a cosine at the noise floor maps to
+EMBEDDING_FLOOR_SCORE = 0.60     # = ICD_MIN_CANDIDATE_SCORE: what a margin of MIN_Z maps to
 EMBEDDING_MAX_SCORE = 0.85       # below the 0.90 auto-"confirmed" level: embedding-only codes need review
 
 
@@ -42,36 +42,44 @@ def rrf_fuse(rankings: Iterable[Sequence[str]], k: int = 60) -> List[str]:
     return sorted(scores, key=lambda x: (-scores[x], x))
 
 
-def embedding_score(cos: float, noise_floor: float, positive_median: float) -> float:
+def margin_z(sims: np.ndarray, window: int) -> Tuple[float, float]:
+    """(mean, std) of the query's top-`window` cosines: the query's own noise level."""
+    top = np.sort(sims)[-window:] if len(sims) > window else np.asarray(sims)
+    return float(top.mean()), float(max(top.std(), 1e-6))
+
+
+def margin_score(z: float, min_z: Optional[float] = None, full_z: Optional[float] = None) -> float:
     """Score for a code found ONLY by the embedding channel (ADR 0002).
 
-    noise_floor -> 0.60 (the cut-off), positive_median and above -> 0.85 (cap). Below the noise
-    floor the score falls under 0.60, so the unchanged cut-off drops the code."""
-    if cos < noise_floor:
-        return round(EMBEDDING_FLOOR_SCORE * max(cos, 0.0) / max(noise_floor, 1e-6), 3) if cos > 0 else 0.0
-    span = max(positive_median - noise_floor, 1e-6)
-    frac = min(1.0, (cos - noise_floor) / span)
+    z is how far the code's cosine stands above the query's top-W cosines, in standard deviations.
+    z = MIN_Z -> 0.60 (the cut-off), z >= FULL_Z -> 0.85 (cap). Below MIN_Z the score falls under
+    0.60, so the unchanged cut-off drops the code."""
+    min_z = settings.ICD_EMBEDDING_MIN_Z if min_z is None else min_z
+    full_z = settings.ICD_EMBEDDING_FULL_Z if full_z is None else full_z
+    if z < min_z:
+        return round(EMBEDDING_FLOOR_SCORE * max(z, 0.0) / max(min_z, 1e-6), 3)
+    frac = min(1.0, (z - min_z) / max(full_z - min_z, 1e-6))
     return round(EMBEDDING_FLOOR_SCORE + (EMBEDDING_MAX_SCORE - EMBEDDING_FLOOR_SCORE) * frac, 3)
 
 
-def fuse(rankings: Sequence[Sequence[str]], lexical: Dict[str, Tuple[float, str]], embedding: Dict[str, float],
-         noise_floor: float, positive_median: float, k: int = 60) -> List[Tuple[str, float, str]]:
-    """(code, score, match_type) in fused order.
+def append_embedding_only(lexical: List[Dict], hits: Dict[str, Tuple[float, float]], row_of: Callable,
+                          limit: int, min_z: Optional[float] = None, full_z: Optional[float] = None) -> List[Dict]:
+    """The lexical list unchanged, then codes found only by embeddings (best cosine first).
 
-    Order: exact matches (lexical score >= 0.97, match type exact_*) first by score, then RRF over
-    all rankings. Score: the best lexical score when the code was found lexically (an embedding hit
-    never raises it); otherwise the embedding score mapping above."""
-    order = rrf_fuse(rankings, k=k)
-    pinned = sorted((c for c, (s, mt) in lexical.items() if s >= EXACT_PIN and mt.startswith("exact")),
-                    key=lambda c: (-lexical[c][0], order.index(c) if c in order else 10 ** 6, c))
-    rest = [c for c in order if c not in set(pinned)]
-    out = []
-    for c in pinned + rest:
-        if c in lexical:
-            out.append((c, lexical[c][0], lexical[c][1]))
-        elif c in embedding:
-            out.append((c, embedding_score(embedding[c], noise_floor, positive_median), "embedding"))
-    return out
+    hits: code -> (cosine, z). row_of(code) -> store row or None (closed set)."""
+    seen = {c["code"] for c in lexical}
+    extra = []
+    for code, (cos, z) in sorted(hits.items(), key=lambda kv: (-kv[1][0], kv[0])):
+        if code in seen:
+            continue
+        row = row_of(code)
+        if row is None or not row["billable"]:
+            continue
+        extra.append({"code": row["code"], "title": row["title"], "score": margin_score(z, min_z, full_z),
+                      "match_type": "embedding", "billable": True})
+        if len(extra) >= limit:
+            break
+    return list(lexical) + extra
 
 
 def sha256_file(path: Path) -> str:
@@ -94,11 +102,9 @@ def _cached_sha(path: Path) -> str:
 
 
 class _Index:
-    def __init__(self, codes: List[str], vectors: np.ndarray, noise_floor: float, positive_median: float):
+    def __init__(self, codes: List[str], vectors: np.ndarray):
         self.codes = codes
         self.vectors = vectors                      # float32, L2-normalised rows
-        self.noise_floor = noise_floor
-        self.positive_median = positive_median
 
 
 class EmbeddingRetriever:
@@ -201,7 +207,7 @@ class EmbeddingRetriever:
             return f"index for {cat.label} could not be read ({type(exc).__name__}); using lexical channels"
         if vectors.shape != (len(codes), int(meta["dim"])):
             return f"index for {cat.label} has the wrong shape; rebuild it; using lexical channels"
-        return _Index(codes, vectors, float(meta["noise_floor"]), float(meta["positive_median"]))
+        return _Index(codes, vectors)
 
     def _load_model(self):
         if self._model is not None or self._model_error is not None:
@@ -217,7 +223,11 @@ class EmbeddingRetriever:
         return self._model
 
     # ------------------------------------------------------------ encoding / search
-    def encode(self, texts: List[str]) -> np.ndarray:
+    def encode(self, texts: List[str], query: bool = False) -> np.ndarray:
+        """Unit vectors. query=True adds the bge query instruction (never used for the indexed
+        code texts; fastembed 0.9.1 query_embed does not add it for this model)."""
+        if query:
+            texts = [settings.ICD_EMBEDDING_QUERY_PREFIX + t for t in texts]
         if self._encoder is not None:
             v = np.asarray(self._encoder(texts), dtype=np.float32)
         else:
@@ -227,28 +237,26 @@ class EmbeddingRetriever:
             v = np.vstack(list(model.embed(texts))).astype(np.float32)
         return v / np.maximum(np.linalg.norm(v, axis=1, keepdims=True), 1e-12)
 
-    def thresholds(self, cat) -> Tuple[float, float]:
-        idx = self._index(cat)
-        return (idx.noise_floor, idx.positive_median) if not isinstance(idx, str) else (1.0, 1.0)
-
-    def search(self, cat, text: str, top_k: int = 20) -> List[Tuple[str, float]]:
-        """[(code, cosine)] best first. Closed set: only billable codes of `cat` are returned."""
+    def search(self, cat, text: str, top_k: int = 20) -> List[Tuple[str, float, float]]:
+        """[(code, cosine, z)] best first; z = margin over the query's top-W cosines (ADR 0002).
+        Closed set: only billable codes of `cat` are returned."""
         if not self.available(cat):
             return []
         idx = self._index(cat)
         try:
-            q = self.encode([text])[0]
+            q = self.encode([text], query=True)[0]
         except Exception as exc:
             self._note(f"query encoding failed ({type(exc).__name__}); using lexical channels")
             return []
         sims = idx.vectors @ q
+        mean, std = margin_z(sims, settings.ICD_EMBEDDING_MARGIN_WINDOW)
         n = min(len(sims), top_k * 3)
         top = np.argpartition(-sims, n - 1)[:n] if n < len(sims) else np.arange(len(sims))
         out = []
         for i in sorted(top, key=lambda j: -sims[j]):
             code = idx.codes[i]
             if _billable_in(cat, code):
-                out.append((code, float(sims[i])))
+                out.append((code, float(sims[i]), (float(sims[i]) - mean) / std))
             if len(out) >= top_k:
                 break
         return out

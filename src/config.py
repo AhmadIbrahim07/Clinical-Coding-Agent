@@ -96,6 +96,13 @@ class Settings(BaseSettings):
     ICD_EMBEDDING_FASTEMBED_VERSION: str = "0.9.1"      # same pin as requirements.txt
     ICD_EMBEDDING_CACHE_DIR: Optional[Path] = None      # default: BUILD_DIR / "models" (gitignored)
     ICD_EMBEDDING_EDITIONS: List[str] = ["FY2027"]      # editions the ingest step builds by default
+    # bge-small-en-v1.5 query instruction: added to queries only, never to the indexed code texts
+    ICD_EMBEDDING_QUERY_PREFIX: str = "Represent this sentence for searching relevant passages: "
+    # Embedding-only score from the per-query margin z = (cos - mean(top-W)) / std(top-W) (ADR 0002).
+    # z >= MIN_Z passes the 0.60 cut-off; z >= FULL_Z reaches the 0.85 cap. Tuned on synthetic_dev only.
+    ICD_EMBEDDING_MARGIN_WINDOW: int = 20
+    ICD_EMBEDDING_MIN_Z: float = 4.0
+    ICD_EMBEDDING_FULL_Z: float = 5.5
     RXNAV_LIVE_ENABLED: bool = False
 
     # ------------------------------------------------------------------ knowledge base class (G3, client decision 2026-11-25)
