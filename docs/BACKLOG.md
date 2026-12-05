@@ -29,6 +29,8 @@ baselines regenerated in the same change.
   positive_median 0.838). Replaced by a per-query margin score tuned on synthetic_dev (ADR 0002).
 - [ ] **Lay-term synonym overlay from an external source** (not from eval records), e.g. sugar ->
   diabetes; unspecified diabetes defaults to E11 per OCG I.C.4.a.2.
+- [ ] **Reranker, second attempt** (ADR 0003: no setting passed). Options: rerank only when no lexical
+  candidate passes the 0.60 cut-off; a clinical cross-encoder (ONNX, latency-checked on the T460s).
 - [ ] **A dev set with phrases disjoint from synthetic_v1.** synthetic_dev shares no record text
   with synthetic_v1, but every diagnosis line comes from the same generator tables, so tuning on it
   is phrase-level leakage. Add separate dev phrase tables before tuning anything else.
