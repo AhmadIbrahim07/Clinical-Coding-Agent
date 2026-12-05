@@ -72,13 +72,27 @@ use `httpx.MockTransport` or a `FakeProvider`.
   - A reply is rejected whole if a term contains a token matching the full dotted code pattern
     (`E11.9`), or a `[A-Z]dd` token that is a code in the loaded edition (`E11`). "vitamin B12
     deficiency" is therefore accepted.
-  - Each term is retrieved as usual (lexical, plus embeddings when that flag is on).
+  - Each term is retrieved as usual (lexical, plus embeddings when that flag is on), restricted to
+    **billable codes of the loaded edition**, the same rule as the embedding channel. Before this,
+    "asthma" brought in the category J45.
   - The evidence span is always the original text.
 - **Merge** (fixed in round 2, see below):
   - An original candidate that a rewrite term re-finds is *corroborated*. Its score becomes
     max(original, min(rewrite score, 0.85)). It keeps its match type and position, its rationale
     says "corroborated by LLM rewrite '<term>'", and the `llm_corroborated` feature keeps it capped
     at 0.85 after calibration.
+  - **Re-sort, limited** (user decision 2026-12-05, made *before* the round-2 dev run). A
+    corroborated original may move up only when the term matched that code strongly (an exact/index
+    match, or a term score ≥ 0.90). It moves above uncorroborated originals that score below its new
+    (0.85-capped) score. It never moves above a pinned candidate (exact, or lexical ≥ 0.90), or above
+    an uncorroborated original scoring ≥ its new score. It stays capped at 0.85 and needs_review.
+    Weak corroborations (term score < 0.90) do not reorder.
+    *Interpretation added during implementation, to cover two cases the decision didn't settle:*
+    a strong corroboration may also pass weakly corroborated originals, and several strong ones are
+    ordered by their term match (exact first, then term score). Without this, "Atrial fibrilation"
+    stays wrong: "atrial fibrillation" weakly corroborates I48.20 (0.884) at rank 2 and strongly
+    corroborates I48.21 (0.91), I48.0 (0.907) and I48.91 (0.98, exact). All are lifted to the same
+    0.85, so I48.91 would stay behind I48.20, with I49.89 at rank 1. With the rule, I48.91 is rank 1.
   - Codes found only by the rewrite get match type `llm_rewrite` and a score of at most 0.85. They
     are appended after every original candidate that passes the cut-off (the same rule as
     embedding-only codes), so they can never outrank a passing original.

@@ -47,6 +47,15 @@ def _code_exists(cat, token: str) -> bool:
     return bool(cat.get_code(t)) if hasattr(cat, "get_code") else False
 
 
+def billable(cat, code: str) -> bool:
+    """A billable code of the loaded edition (rewrite retrieval is restricted to these)."""
+    if hasattr(cat, "_row"):
+        row = cat._row(code)
+        return bool(row is not None and row["billable"])
+    entry = cat.get_code(code) if hasattr(cat, "get_code") else None
+    return bool(entry) and entry.get("billable", True) is not False
+
+
 def term_rejection(term: str, cat) -> Optional[str]:
     """None when the term is acceptable, else why it is rejected."""
     t = (term or "").strip()
@@ -93,22 +102,56 @@ def rewrite_terms(mention: str, cat) -> Tuple[List[str], Optional[str]]:
     return out, None
 
 
-def merge(pool: List[Dict], extra: Dict[str, Dict], min_score: Optional[float] = None) -> List[Dict]:
-    """Merge codes retrieved for the rewrite terms into the original pool (ADR 0004, merge-order fix).
+def _pinned(c: Dict) -> bool:
+    """Strong lexical candidate (exact or >= 0.90): the rewrite never moves anything above it."""
+    mt = c.get("match_type") or ""
+    return mt not in ("embedding", "llm_rewrite") and (mt.startswith("exact") or c["score"] >= LEXICAL_STRONG)
 
-    - Originals keep their relative order and are never lowered. An original that a rewrite term
-      re-finds is corroborated: score = max(original, min(rewrite score, 0.85)), noted in
-      "corroborated_by"; its match type stays the original one.
-    - Rewrite-only codes (score capped at 0.85, match type "llm_rewrite", best first) go after
-      every original that passes the cut-off - the same rule as embedding-only codes - so they can
-      never outrank a passing original. Originals below the cut-off come after them."""
+
+def _strong(e: Dict) -> bool:
+    """The rewrite term matched this code strongly: exact/index match or term score >= 0.90."""
+    return (e.get("match_type") or "").startswith("exact") or e["score"] >= LEXICAL_STRONG
+
+
+def merge(pool: List[Dict], extra: Dict[str, Dict], min_score: Optional[float] = None) -> List[Dict]:
+    """Merge codes retrieved for the rewrite terms into the original pool (ADR 0004).
+
+    - Corroboration: an original that a rewrite term re-finds gets
+      score = max(original, min(rewrite score, 0.85)), "corroborated_by" = the term; its match type
+      stays the original one. Originals are never lowered.
+    - Re-sort (user decision 2026-12-05): a STRONGLY corroborated original (term matched it exactly
+      or >= 0.90) moves up past uncorroborated originals scoring below its new score and past weakly
+      corroborated originals. It never passes a pinned candidate (exact or lexical >= 0.90), an
+      uncorroborated original scoring >= its new score, or a stronger strong one. Strong ones are
+      ordered by their term match (exact first, then term score). Weak ones do not move.
+    - Rewrite-only codes (score <= 0.85, match type "llm_rewrite", best first) go after every
+      original that passes the cut-off (same rule as embedding-only codes); originals below the
+      cut-off come after them."""
     cut = settings.ICD_MIN_CANDIDATE_SCORE if min_score is None else min_score
-    out = []
+    out, strong = [], []
     for c in pool:
         e = extra.get(c["code"])
         lifted = min(e["score"], REVIEW_ONLY_MAX) if e else None
-        out.append(dict(c, score=lifted, corroborated_by=e.get("rewrite_term"))
-                   if lifted is not None and lifted > c["score"] else c)
+        if lifted is not None and lifted > c["score"]:
+            c = dict(c, score=lifted, corroborated_by=e.get("rewrite_term"))
+            if _strong(e) and not _pinned(c):
+                strong.append((c, e))
+        out.append(c)
+    if strong:
+        above = {id(c): {id(x) for x in out[:i]} for i, c in enumerate(out)}
+        order = [c for c, _ in sorted(strong, key=lambda ce: (not (ce[1].get("match_type") or "").startswith("exact"),
+                                                               -ce[1]["score"], out.index(ce[0])))]
+        moving = {id(c) for c in order}
+        res, placed = [c for c in out if id(c) not in moving], set()
+        for s in order:
+            last = -1
+            for i, x in enumerate(res):
+                if id(x) in placed or (id(x) in above[id(s)] and (
+                        _pinned(x) or (not x.get("corroborated_by") and x["score"] >= s["score"]))):
+                    last = i
+            res.insert(last + 1, s)
+            placed.add(id(s))
+        out = res
     have = {c["code"] for c in pool}
     added = sorted((dict(c, score=min(c["score"], REVIEW_ONLY_MAX), match_type="llm_rewrite")
                     for code, c in extra.items() if code not in have), key=lambda c: -c["score"])

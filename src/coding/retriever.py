@@ -122,6 +122,8 @@ class ICDRetriever:
         extra: Dict[str, Dict[str, Any]] = {}
         for t in terms:
             for c in self.ranked_pool(cat, t)[:settings.ICD_RERANKER_POOL]:
+                if not RW.billable(cat, c["code"]):
+                    continue                     # same rule as the embedding channel: billable codes only
                 if c["code"] not in extra or c["score"] > extra[c["code"]]["score"]:
                     extra[c["code"]] = dict(c, rewrite_term=t)
         return RW.merge(pool, extra)

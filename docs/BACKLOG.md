@@ -40,8 +40,10 @@ baselines regenerated in the same change.
   every passing original.
 - [ ] **Rank-1 qualifier check** (ADR 0004): demote or flag a top-1 whose title adds a qualifier
   the mention doesn't document (pregnancy/O-codes, episode of care, laterality).
-- [ ] **Rewrite retrieval can return non-billable category codes** (e.g. J45 for "asthma"). Check
-  that they are always dropped before export, or filter them in the rewrite merge.
+- [x] **Rewrite retrieval returned non-billable category codes** (e.g. J45 for "asthma"). Rewrite
+  retrieval is now restricted to billable codes of the loaded edition (ADR 0004).
+- [ ] **Verify that non-billable codes never reach the FHIR export**, from any channel (separate
+  verification item).
 
 ## Pharmacist decisions pending
 

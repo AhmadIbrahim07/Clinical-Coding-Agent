@@ -250,6 +250,60 @@ def test_rewrite_only_code_never_outranks_a_passing_original():
     assert pool[0]["score"] == 0.62                                            # input not mutated
 
 
+def _p(code, score, mt):
+    return {"code": code, "score": score, "match_type": mt}
+
+
+def test_strong_corroboration_moves_up_within_limits():
+    # user decision 2026-12-05 (ADR 0004): a strongly corroborated original (term matched it exactly or
+    # >= 0.90) moves above lower-scoring uncorroborated and weakly corroborated originals, never above a
+    # pinned candidate or an uncorroborated one scoring >= its new 0.85; strong ones ordered by term match.
+    from src.coding.llm_rewrite import merge
+    pool = [_p("P", 0.97, "exact_index"), _p("H", 0.87, "fuzzy_char"), _p("U", 0.80, "fuzzy_char"),
+            _p("W", 0.70, "fts_title"), _p("S2", 0.65, "fts_title"), _p("S1", 0.62, "fts_title")]
+    extra = {"W": dict(_p("W", 0.86, "fts_title"), rewrite_term="t"),
+             "S2": dict(_p("S2", 0.91, "fts_title"), rewrite_term="t"),
+             "S1": dict(_p("S1", 0.98, "exact_index"), rewrite_term="t")}
+    out = merge(pool, extra, min_score=0.60)
+    assert [c["code"] for c in out] == ["P", "H", "S1", "S2", "U", "W"]
+    assert all(c["score"] <= 0.85 for c in out if c.get("corroborated_by"))
+
+
+def test_weak_corroboration_does_not_reorder():
+    from src.coding.llm_rewrite import merge
+    pool = [_p("U", 0.80, "fuzzy_char"), _p("W", 0.62, "fts_title")]
+    out = merge(pool, {"W": dict(_p("W", 0.89, "fts_title"), rewrite_term="t")}, min_score=0.60)
+    assert [c["code"] for c in out] == ["U", "W"] and out[1]["score"] == 0.85 and out[1]["corroborated_by"] == "t"
+
+
+@store
+@pytest.mark.parametrize("emb", [False, True])
+def test_rewrite_moves_strongly_corroborated_code_to_rank_1(groq_on, monkeypatch, emb):
+    # dev hard-00050: "Atrial fibrilation" lexical top-1 is I49.89 (fuzzy 0.775); gold I48.91 is an original
+    # candidate that "atrial fibrillation" matches exactly
+    from src.coding.retriever import ICDRetriever
+    monkeypatch.setattr(settings, "LLM_QUERY_REWRITE", True)
+    monkeypatch.setattr(settings, "ICD_EMBEDDINGS_ENABLED", emb)
+    monkeypatch.setattr(P, "get_provider", lambda: P.FakeProvider([json.dumps({"terms": ["atrial fibrillation"]})]))
+    cat = next(e for e in get_icd_catalog().editions if e.edition == "FY2027")
+    cands = ICDRetriever().retrieve_for_diagnosis(_diag("Atrial fibrilation"), catalog=cat)
+    top = cands[0]
+    assert top.code == "I48.91" and "corroborated by LLM rewrite" in top.rationale
+    assert top.confidence <= 0.85 and top.status == CodingStatus.NEEDS_REVIEW
+    assert "I49.89" in [c.code for c in cands[1:]]
+
+
+@store
+def test_rewrite_retrieval_is_billable_only(groq_on, monkeypatch):
+    from src.coding.retriever import ICDRetriever
+    monkeypatch.setattr(settings, "LLM_QUERY_REWRITE", True)
+    monkeypatch.setattr(P, "get_provider", lambda: P.FakeProvider([json.dumps({"terms": ["asthma"]})]))
+    cat = next(e for e in get_icd_catalog().editions if e.edition == "FY2027")
+    pool = ICDRetriever().candidate_pool(cat, "Asthama")
+    rw = [c["code"] for c in pool if c.get("match_type") == "llm_rewrite"]
+    assert rw and "J45" not in rw and all(cat._row(c)["billable"] for c in rw)
+
+
 @store
 @pytest.mark.parametrize("emb", [False, True])
 @pytest.mark.parametrize("mention,terms,gold", [
