@@ -1,0 +1,161 @@
+# ADR 0004: LLM query rewrite and LLM code selector (Groq, synthetic data only)
+
+- Status: **in progress**. Both flags are off by default. Round 1 on dev found a merge-order bug in
+  the rewrite, which is now fixed. The dev grid is re-run and the single synthetic_v1 evaluation
+  done after the Groq quota resets.
+- Date: 2026-12-05
+- Applies to: `src/llm/provider.py` (`GroqProvider`), `src/llm/gate.py`,
+  `src/coding/llm_rewrite.py`, `src/coding/selector.py`, `ICDRetriever.candidate_pool`
+  (`src/coding/retriever.py`), `src/coding/calibration.py`
+
+## Context
+
+Paraphrases and abbreviations are still the weakest tags. On dev, paraphrase top-1 is 0.36 and
+abbreviation top-1 is 0.545. Neither the local embeddings (ADR 0002) nor the cross-encoder
+(ADR 0003) changed that. This ADR tries a large hosted LLM in two roles:
+
+1. Rewrite a weak mention into standard clinical terms, then send those terms through the usual
+   closed-set retrieval.
+2. Choose among the final candidates.
+
+The client decision of November 2026 still holds: **no external AI on PHI**. The Groq API is used
+only for synthetic tenants.
+
+## Gating (same rules as the vision LLM)
+
+A call is made only when all of these hold:
+
+- `LLM_PROVIDER=groq`;
+- `EXTERNAL_APIS_ENABLED=true`;
+- `ENVIRONMENT != production`;
+- the document's tenant has `data_class` "synthetic";
+- `GROQ_API_KEY` is set (read from the environment or `.env`).
+
+The tenant reaches the coding stage through a context variable set by
+`process_document(tenant_id=...)`. With no tenant, no call is made. The key is never logged,
+printed or written to reports, and the provider's repr masks it. The eval harness runs as the
+synthetic tenant `eval-synthetic` and refuses `expert_gold` records. CI never calls the API: tests
+use `httpx.MockTransport` or a `FakeProvider`.
+
+## Provider
+
+- Groq OpenAI-compatible chat completions with `response_format: json_object` and
+  `reasoning_effort: low`.
+- Models (from `GET /models`, 2026-12-05):
+  - large: `openai/gpt-oss-120b`;
+  - small: `openai/gpt-oss-20b`.
+- Free-tier limits seen in the `x-ratelimit-*` headers: 1,000 requests a day and 8,000 tokens a
+  minute per model. There is also a daily token quota that the headers do not show. On
+  2026-12-05 it stopped the large model after about 230k tokens (see "Round 1").
+- Rate handling:
+  - pacing: at least 2 s between calls, plus waiting for the per-minute token reset;
+  - 429 and 5xx responses are retried with Retry-After or exponential backoff;
+  - `LLM_MAX_CALLS_PER_RUN` (900) caps each run.
+- **Pause, never score a partial run.** These raise `LLMBudgetExhausted`:
+  - the daily request limit;
+  - a Retry-After over 120 s;
+  - a 429 that is still returned after the retries.
+
+  `eval_baseline.py` then writes `<out>.incomplete.json` and exits with code 3. Any other failed
+  call is counted in `errors`, and a run with any errors is also reported incomplete. The reason:
+  the selector silently falls back on a failed call, which would bias the score.
+- Prompt-hash cache:
+  - the key is sha256 of model, system prompt, prompt, temperature, sample index and JSON flag;
+  - stored under `data/build/` (git-ignored) and refused in production;
+  - resuming a run costs nothing for calls already made.
+
+## Design
+
+- **Rewrite** (`LLM_QUERY_REWRITE`, temperature 0):
+  - Triggers only when the lexical top-1 is below 0.90, or no candidate passes the 0.60 cut-off.
+  - Only the mention is sent, as data, and the reply is up to 3 clinical terms.
+  - A reply is rejected whole if a term contains a token matching the full dotted code pattern
+    (`E11.9`), or a `[A-Z]dd` token that is a code in the loaded edition (`E11`). "vitamin B12
+    deficiency" is therefore accepted.
+  - Each term is retrieved as usual (lexical, plus embeddings when that flag is on).
+  - The evidence span is always the original text.
+- **Merge** (fixed in round 2, see below):
+  - An original candidate that a rewrite term re-finds is *corroborated*. Its score becomes
+    max(original, min(rewrite score, 0.85)). It keeps its match type and position, its rationale
+    says "corroborated by LLM rewrite '<term>'", and the `llm_corroborated` feature keeps it capped
+    at 0.85 after calibration.
+  - Codes found only by the rewrite get match type `llm_rewrite` and a score of at most 0.85. They
+    are appended after every original candidate that passes the cut-off (the same rule as
+    embedding-only codes), so they can never outrank a passing original.
+- **Selector** (`LLM_CODE_SELECTOR`):
+  - Closed set with NONE allowed, a verbatim evidence check, and a majority vote over n=3 samples
+    at temperature 0.5 (user decision 2026-12-05). The vote share becomes `self_consistency`.
+  - Pinned: when the lexical top-1 is ≥ 0.90, the selector is not called.
+  - Rewrite-only and embedding-only winners stay capped at 0.85 after calibration.
+
+## Selection rule (fixed in advance, dev only)
+
+The grid is {rewrite, selector, rewrite+selector} × {large, small}, with embeddings on, on
+`data/eval/synthetic_dev.jsonl`. A configuration is eligible when:
+
+- dev misspelling top-1 and rare top-1 are ≥ their all-off values, and
+- P95 is ≤ 15 s per document.
+
+P95 is judged without the free-tier rate-limit waiting; wall-clock P95 is reported next to it. Among
+eligible configurations, the highest dev `icd_top1_full` wins, and ties go to the smaller model.
+
+## Round 1 (2026-12-05, before the merge-order fix; superseded)
+
+The table is from `reports/llm_tuning.json`, computed on dev. It is kept for the record; the rewrite
+rows measure the bug described next.
+
+| Run | top-1 | misspelling | rare | paraphrase | abbreviation | P95 s (excl. waits / wall) | calls | cache hits | tokens (prompt + completion) | eligible |
+|---|---|---|---|---|---|---|---|---|---|---|
+| all off | 0.8155 | 0.917 | 0.938 | 0.360 | 0.545 | 1.3 / 1.3 | 0 | 0 | 0 | - |
+| embeddings only | 0.8155 | 0.917 | 0.938 | 0.360 | 0.545 | 1.3 / 1.3 | 0 | 0 | 0 | - |
+| large rewrite+selector | 0.8495 | 0.778 | 0.938 | 0.560 | 0.758 | 11.3 / 21.2 | 277 | 117 | 104,734 + 30,605 | no |
+| small rewrite+selector | 0.8447 | 0.806 | 0.938 | 0.560 | 0.758 | 10.5 / 20.3 | 280 | 117 | 108,064 + 33,591 | no |
+| large rewrite | 0.8350 | 0.806 | 0.938 | 0.520 | 0.667 | 2.2 / 2.2 | 0 | 154 | (cached) | no |
+| small rewrite | 0.8301 | 0.806 | 0.938 | 0.560 | 0.667 | 2.9 / 2.9 | 0 | 154 | (cached) | no |
+| large selector | 0.8204 | 0.917 | 0.938 | 0.400 | 0.545 | 6.4 / 10.5 | 132 | 78 | 49,962 + 13,956 | yes (chosen) |
+| small selector | 0.8155 | 0.917 | 0.938 | 0.360 | 0.545 | 5.9 / 9.9 | 147 | 63 | 55,554 + 17,334 | yes |
+
+The rewrite helped paraphrase (0.36 → 0.56) and abbreviation (0.545 → 0.758), but every rewrite
+configuration lost misspelling top-1, so none was eligible.
+
+**Diagnosis (merge-order bug).** In round 1, a rewrite-only code with its score capped at 0.85 was
+inserted above any original candidate that scored lower. Misspellings are matched by the weaker
+fuzzy and FTS channels (0.64–0.849), so codes the LLM's correct term pulled in jumped above the
+correct original:
+
+- **"Essential hypertenshun"** (gold I10; original top-1 I10 at 0.641, FTS). The term "essential
+  hypertension" also retrieves O10.0xx (pre-existing hypertension complicating pregnancy) at about
+  0.85, so the top-1 became O10.013, a pregnancy code for an undocumented pregnancy.
+- **"Asthama"** (gold J45.909 at 0.849, fuzzy): J45.998 at 0.85 took rank 1.
+- **"Atrial fibrilation"** (gold I48.91): I49.89 became I48.9.
+
+**Where the examples come from.** The diagnosis was made on **dev**, from the dev response caches
+(`llm_cache_dev_*`) only, with no API calls. No synthetic_v1 LLM run existed at that point. The
+records are dev `hard-00019` and `hard-00099` (hypertenshun), `hard-00012` and `hard-00114`
+(asthama), and `hard-00050`, `hard-00095` and `hard-00123` (fibrilation). The same phrases also
+appear in synthetic_v1, 16 times, because the two sets share phrase tables (ADR 0002 caveat).
+
+**Stopped v1 run.** One synthetic_v1 evaluation of the round-1 choice (large, selector only) was
+started. The daily token quota stopped it before it scored anything: it made 60 calls and then got
+Retry-After 298 s. The first attempt, before the long-wait fix, slept on the limit and was killed;
+it also scored nothing. Both runs are **superseded** by the merge-order fix and were never reported.
+
+## Round 2 (pending, after the quota resets)
+
+1. Re-run the dev grid with the same fixed rule. Most calls should be cache hits; report how many
+   new calls were needed.
+2. Run ONE synthetic_v1 evaluation with the chosen configuration: all off, embeddings, embeddings +
+   LLM. The all-off run must reproduce `reports/baseline.json`. A drop in misspelling or rare top-1
+   means stop and report.
+
+## Caveats
+
+- Dev and synthetic_v1 share phrase tables, so dev tuning leaks at the phrase level (ADR 0002). The
+  synthetic_v1 numbers are not an independent test of generalisation.
+- Synthetic, engineer-labelled records: not evidence of clinical performance.
+
+## Backlog
+
+- A rank-1 qualifier check: a top-1 whose title adds an undocumented qualifier (pregnancy, episode
+  of care, laterality and similar) should be demoted or flagged. The merge fix stops the observed
+  O10.013 case, but the same thing could come in through other channels.

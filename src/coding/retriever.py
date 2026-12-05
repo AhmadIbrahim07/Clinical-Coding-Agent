@@ -86,6 +86,8 @@ class ICDRetriever:
                 evidence_spans=diagnosis.evidence,
                 rationale=f"Matched documented mention '{doc_text}' via {cand['match_type']}"
                           + (f" (LLM rewrite '{cand['rewrite_term']}'; review required)" if cand.get("rewrite_term") else "")
+                          + (f" (corroborated by LLM rewrite '{cand['corroborated_by']}'; review required)"
+                             if cand.get("corroborated_by") else "")
                           + (f", reranked (cross-encoder {cand['rerank']:.3f})." if cand.get("rerank") is not None else "."),
                 rule_flags=code_entry.get("rule_flags", []),
                 clinician_query=spec_query,
@@ -93,6 +95,8 @@ class ICDRetriever:
                 match_type=cand.get("match_type"),
             )
             candidate.confidence_features["lexical_score"] = float(cand["score"])   # selector pin; ignored by combine()
+            if cand.get("corroborated_by"):
+                candidate.confidence_features["llm_corroborated"] = 1.0   # keeps it review-only after calibration
             if cand.get("rerank") is not None:
                 # C5 feature for later calibration; calibration.combine() does not use it yet
                 candidate.confidence_features["rerank"] = round(float(cand["rerank"]), 4)

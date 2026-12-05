@@ -170,8 +170,9 @@ def apply(candidates, extra_features: Optional[Dict[str, float]] = None) -> None
         else:
             c.confidence = round(raw, 3)
             c.confidence_calibrated = False
-        if getattr(c, "match_type", None) in REVIEW_ONLY:
-            # codes found only by embeddings or an LLM rewrite stay review-only (ADR 0002 / 0004)
+        if getattr(c, "match_type", None) in REVIEW_ONLY or c.confidence_features.get("llm_corroborated"):
+            # codes found only by embeddings or an LLM rewrite, or lifted by an LLM rewrite, stay
+            # review-only (ADR 0002 / 0004)
             c.confidence = min(c.confidence, REVIEW_ONLY_MAX)
 
 

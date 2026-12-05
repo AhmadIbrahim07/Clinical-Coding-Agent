@@ -93,16 +93,25 @@ def rewrite_terms(mention: str, cat) -> Tuple[List[str], Optional[str]]:
     return out, None
 
 
-def merge(pool: List[Dict], extra: Dict[str, Dict]) -> List[Dict]:
-    """Original candidates keep their scores AND their relative order. Each rewrite-only code
-    (score capped at 0.85) is inserted before the first original candidate that scores lower;
-    an original candidate wins ties."""
+def merge(pool: List[Dict], extra: Dict[str, Dict], min_score: Optional[float] = None) -> List[Dict]:
+    """Merge codes retrieved for the rewrite terms into the original pool (ADR 0004, merge-order fix).
+
+    - Originals keep their relative order and are never lowered. An original that a rewrite term
+      re-finds is corroborated: score = max(original, min(rewrite score, 0.85)), noted in
+      "corroborated_by"; its match type stays the original one.
+    - Rewrite-only codes (score capped at 0.85, match type "llm_rewrite", best first) go after
+      every original that passes the cut-off - the same rule as embedding-only codes - so they can
+      never outrank a passing original. Originals below the cut-off come after them."""
+    cut = settings.ICD_MIN_CANDIDATE_SCORE if min_score is None else min_score
+    out = []
+    for c in pool:
+        e = extra.get(c["code"])
+        lifted = min(e["score"], REVIEW_ONLY_MAX) if e else None
+        out.append(dict(c, score=lifted, corroborated_by=e.get("rewrite_term"))
+                   if lifted is not None and lifted > c["score"] else c)
     have = {c["code"] for c in pool}
     added = sorted((dict(c, score=min(c["score"], REVIEW_ONLY_MAX), match_type="llm_rewrite")
                     for code, c in extra.items() if code not in have), key=lambda c: -c["score"])
-    out = list(pool)
-    for a in added:
-        pos = next((i for i, c in enumerate(out) if c.get("match_type") != "llm_rewrite" and c["score"] < a["score"]),
-                   len(out))      # `added` is best-first, so earlier rewrite codes stay ahead
-        out.insert(pos, a)
-    return out
+    passing = [i for i, c in enumerate(out) if c["score"] >= cut]
+    pos = passing[-1] + 1 if passing else 0
+    return out[:pos] + added + out[pos:]

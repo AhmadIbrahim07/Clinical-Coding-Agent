@@ -224,6 +224,52 @@ def test_rewrite_only_code_is_capped_and_needs_review(groq_on, monkeypatch):
     assert len(fake.calls) == 1 and "sugar problem" in fake.calls[0]["prompt"]
 
 
+def test_rewrite_only_code_never_outranks_a_passing_original():
+    # merge-order fix (ADR 0004): rewrite-only codes go after every original that passes the cut-off;
+    # a re-found original is corroborated: max(original, min(rewrite, 0.85)), its order kept.
+    from src.coding.llm_rewrite import merge
+    pool = [{"code": "A", "score": 0.62, "match_type": "fuzzy_char"},
+            {"code": "B", "score": 0.95, "match_type": "exact_index"},
+            {"code": "C", "score": 0.61, "match_type": "embedding"},
+            {"code": "D", "score": 0.40, "match_type": "fts_title"}]
+    extra = {"X": {"code": "X", "score": 0.99, "match_type": "exact_index", "rewrite_term": "t"},
+             "A": {"code": "A", "score": 0.98, "match_type": "exact_index", "rewrite_term": "t"},
+             "B": {"code": "B", "score": 0.99, "match_type": "exact_index", "rewrite_term": "t"},
+             "D": {"code": "D", "score": 0.70, "match_type": "fts_title", "rewrite_term": "t"},
+             "Y": {"code": "Y", "score": 0.50, "match_type": "fts_title", "rewrite_term": "t"}}
+    pool.append({"code": "E", "score": 0.30, "match_type": "fts_title"})     # below the cut-off: after rewrite codes
+    out = merge(pool, extra, min_score=0.60)
+    # D (0.40) is lifted to 0.70 by corroboration, so it passes and stays ahead of every rewrite-only code
+    assert [c["code"] for c in out] == ["A", "B", "C", "D", "X", "Y", "E"]
+    by = {c["code"]: c for c in out}
+    assert by["A"]["score"] == 0.85 and by["A"]["match_type"] == "fuzzy_char" and by["A"]["corroborated_by"] == "t"
+    assert by["B"]["score"] == 0.95 and "corroborated_by" not in by["B"]      # never lowered, nothing to corroborate
+    assert by["D"]["score"] == 0.70 and by["D"]["corroborated_by"] == "t"     # original order still kept
+    assert by["X"]["score"] == 0.85 and by["X"]["match_type"] == "llm_rewrite"
+    assert by["Y"]["score"] == 0.50
+    assert pool[0]["score"] == 0.62                                            # input not mutated
+
+
+@store
+@pytest.mark.parametrize("emb", [False, True])
+@pytest.mark.parametrize("mention,terms,gold", [
+    ("Essential hypertenshun", ["essential hypertension", "hypertension"], "I10"),   # was O10.013 (dev hard-00019)
+    ("Asthama", ["asthma", "bronchial asthma"], "J45.909")])                        # was J45.998 (dev hard-00012)
+def test_rewrite_keeps_original_misspelling_match_at_rank_1(groq_on, monkeypatch, emb, mention, terms, gold):
+    from src.coding.retriever import ICDRetriever
+    monkeypatch.setattr(settings, "LLM_QUERY_REWRITE", True)
+    monkeypatch.setattr(settings, "ICD_EMBEDDINGS_ENABLED", emb)
+    monkeypatch.setattr(P, "get_provider", lambda: P.FakeProvider([json.dumps({"terms": terms})]))
+    cat = next(e for e in get_icd_catalog().editions if e.edition == "FY2027")
+    cands = ICDRetriever().retrieve_for_diagnosis(_diag(mention), catalog=cat)
+    top = cands[0]
+    assert top.code == gold and top.match_type != "llm_rewrite"
+    assert "corroborated by LLM rewrite" in top.rationale
+    assert top.confidence <= 0.85 and top.status == CodingStatus.NEEDS_REVIEW
+    assert top.confidence_features.get("llm_corroborated") == 1.0
+    assert top.evidence_spans[0].text == mention
+
+
 @store
 def test_rewrite_reply_with_a_code_is_rejected(groq_on, monkeypatch):
     from src.coding.retriever import ICDRetriever
@@ -307,6 +353,15 @@ def test_review_only_codes_stay_capped_after_calibration():
     from src.coding import calibration
     c = CodeCandidate(code="E11.9", title="t", confidence=0.85, match_type="llm_rewrite",
                       confidence_features={"retrieval": 0.85, "self_consistency": 1.0})
+    calibration.apply([c])
+    assert c.confidence <= 0.85
+
+
+def test_llm_corroborated_original_stays_capped_after_calibration():
+    # a lexical code lifted only by an LLM rewrite must not become auto-confirmed through calibration
+    from src.coding import calibration
+    c = CodeCandidate(code="I10", title="t", confidence=0.85, match_type="fts_title",
+                      confidence_features={"retrieval": 0.85, "self_consistency": 1.0, "llm_corroborated": 1.0})
     calibration.apply([c])
     assert c.confidence <= 0.85
 

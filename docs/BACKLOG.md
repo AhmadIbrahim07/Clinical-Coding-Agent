@@ -34,6 +34,14 @@ baselines regenerated in the same change.
 - [ ] **A dev set with phrases disjoint from synthetic_v1.** synthetic_dev shares no record text
   with synthetic_v1, but every diagnosis line comes from the same generator tables, so tuning on it
   is phrase-level leakage. Add separate dev phrase tables before tuning anything else.
+- [x] **LLM rewrite merge order** (ADR 0004): rewrite-only codes (score up to 0.85) outranked weaker
+  original candidates and cost misspelling top-1 on dev, e.g. "Essential hypertenshun" became
+  O10.013. Fixed: originals that a rewrite re-finds are corroborated; rewrite-only codes go after
+  every passing original.
+- [ ] **Rank-1 qualifier check** (ADR 0004): demote or flag a top-1 whose title adds a qualifier
+  the mention doesn't document (pregnancy/O-codes, episode of care, laterality).
+- [ ] **Rewrite retrieval can return non-billable category codes** (e.g. J45 for "asthma"). Check
+  that they are always dropped before export, or filter them in the rewrite merge.
 
 ## Pharmacist decisions pending
 
