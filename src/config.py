@@ -103,6 +103,15 @@ class Settings(BaseSettings):
     ICD_EMBEDDING_MARGIN_WINDOW: int = 20
     ICD_EMBEDDING_MIN_Z: float = 4.0
     ICD_EMBEDDING_FULL_Z: float = 5.5
+    # Cross-encoder reranker (docs/adr/0003): REJECTED for now - no setting passed the dev guard (MiniLM
+    # drops misspelling top-1; bge-reranker-base 33 s/doc). Off; model/threshold below are placeholders.
+    ICD_RERANKER_ENABLED: bool = False
+    ICD_RERANKER_MODEL: str = "Xenova/ms-marco-MiniLM-L-6-v2"
+    ICD_RERANKER_MIN_SCORE: float = 0.5        # embedding-only codes: calibrated rerank score that maps to 0.60
+    ICD_RERANKER_POOL: int = 20                # lexical top-N (+ embedding top-N) the reranker sees
+    ICD_RERANKER_PIN_LEXICAL: float = 0.90     # a lexical top-1 at or above this keeps rank 1 (user decision)
+    ICD_RERANKER_DOC_TEXT: Literal["enriched", "title"] = "enriched"
+    ICD_RERANKER_CACHE_PATH: Optional[Path] = None   # tuning/eval only (synthetic text); refused in production
     RXNAV_LIVE_ENABLED: bool = False
 
     # ------------------------------------------------------------------ knowledge base class (G3, client decision 2026-11-25)

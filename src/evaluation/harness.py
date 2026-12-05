@@ -35,11 +35,12 @@ def _orchestrator():
 
 def raw_search_for(orch, date_of_service=None, jurisdiction=None):
     """The retriever's ranked candidates (top 10) before the score cut-off, for the edition in force
-    on the date of service. Read-only: the same lookup the pipeline runs; nothing is changed."""
+    on the date of service - after reranking when the reranker is on. Read-only: the same lookup
+    the pipeline runs; nothing is changed."""
     cat = orch.icd_service.select(date_of_service, jurisdiction).catalog
     if cat is None:
         return None
-    return lambda text: [c["code"] for c in orch.icd_retriever._search(cat, text)][:10]
+    return lambda text: [c["code"] for c in orch.icd_retriever.ranked_pool(cat, text)][:10]
 
 
 def instrument_checkers(orch) -> Dict[str, str]:

@@ -16,7 +16,7 @@ from src.schemas.canonical import (
 from src.nlp.document_checks import multiple_patients, other_scripts
 from src.nlp.ner import ClinicalNER
 from src.coding.retriever import ICDRetriever
-from src.coding.reranker import ICDReranker
+from src.coding.reranker import CombinationResolver
 from src.coding.selector import CandidateSelector
 from src.coding import calibration, plausibility
 from src.coding.rule_engine import ICDRuleEngine
@@ -132,7 +132,7 @@ class ClinicalPipelineOrchestrator:
         self.ner = ClinicalNER()
         self.icd_service = get_icd_catalog()
         self.icd_retriever = ICDRetriever()
-        self.icd_reranker = ICDReranker()
+        self.combination_resolver = CombinationResolver()
         self.selector = CandidateSelector()
         self.icd_rule_engine = ICDRuleEngine()
         self.indication_checker = IndicationChecker()
@@ -222,7 +222,7 @@ class ClinicalPipelineOrchestrator:
                     diag.entity_type = "symptom"
 
             # 3. ICD Combination Code Resolution & Re-ranking
-            diagnoses = self.icd_reranker.rerank_and_resolve_combinations(diagnoses, catalog=icd)
+            diagnoses = self.combination_resolver.resolve_combinations(diagnoses, catalog=icd)
             plausibility.apply(diagnoses, vitals_labs.get("age_years"), vitals_labs.get("gender"))
             plausibility.apply_qualifiers(diagnoses, text)   # alternatives with undocumented qualifiers
 

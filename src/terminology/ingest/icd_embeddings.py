@@ -25,8 +25,7 @@ from src.coding.hybrid import sha256_file
 from src.config import settings
 from src.terminology.ingest.common import now_iso
 
-MAX_TEXT_CHARS = 600             # p95 of the texts is ~320 chars; caps the rare very long ones
-MAX_INDEX_TERMS = 15
+from src.terminology.code_text import MAX_TEXT_CHARS, compose  # noqa: E402  (shared with the reranker)
 
 
 def _texts(conn) -> (List[str], List[str]):
@@ -39,15 +38,8 @@ def _texts(conn) -> (List[str], List[str]):
         incl.setdefault(scope, []).append(text)
     terms: Dict[str, List[str]] = {}
     for code, term in conn.execute("SELECT code, term FROM index_terms ORDER BY id"):
-        terms.setdefault(code, []).append(term.replace(" > ", " "))
-    texts = []
-    for c in codes:
-        parts, seen = [titles[c]], {titles[c].lower()}
-        for t in incl.get(c, []) + terms.get(c, [])[:MAX_INDEX_TERMS]:
-            if t.lower() not in seen:
-                seen.add(t.lower())
-                parts.append(t)
-        texts.append("; ".join(parts)[:MAX_TEXT_CHARS])
+        terms.setdefault(code, []).append(term)
+    texts = [compose(titles[c], incl.get(c, []), terms.get(c, []), MAX_TEXT_CHARS) for c in codes]
     return codes, texts
 
 

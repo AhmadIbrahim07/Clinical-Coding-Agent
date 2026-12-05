@@ -50,7 +50,7 @@ class ICDRetriever:
             if "no_codable_words" not in diagnosis.rule_flags:
                 diagnosis.rule_flags.append("no_codable_words")
             return []
-        candidates_raw = self._search(cat, doc_text)
+        candidates_raw = self.ranked_pool(cat, doc_text)
         # B4 cut-off: drop weak candidates, cap at top-N. If nothing survives, the diagnosis
         # stays uncoded and is flagged for a coder (abstain over guess).
         min_score = settings.ICD_MIN_CANDIDATE_SCORE
@@ -84,16 +84,33 @@ class ICDRetriever:
                 rank=rank,
                 confidence=conf,
                 evidence_spans=diagnosis.evidence,
-                rationale=f"Matched documented mention '{doc_text}' via {cand['match_type']}.",
+                rationale=f"Matched documented mention '{doc_text}' via {cand['match_type']}"
+                          + (f", reranked (cross-encoder {cand['rerank']:.3f})." if cand.get("rerank") is not None else "."),
                 rule_flags=code_entry.get("rule_flags", []),
                 clinician_query=spec_query,
                 status=status
             )
+            if cand.get("rerank") is not None:
+                # C5 feature for later calibration; calibration.combine() does not use it yet
+                candidate.confidence_features["rerank"] = round(float(cand["rerank"]), 4)
             candidates.append(candidate)
 
         return candidates
 
-    def _search(self, cat, text: str) -> List[Dict[str, Any]]:
+    def ranked_pool(self, cat, text: str) -> List[Dict[str, Any]]:
+        """Candidates in final order, before the score cut-off.
+
+        With ICD_RERANKER_ENABLED and the model available: a wider pool (lexical top-N plus embedding
+        top-N when embeddings are on) reranked by the cross-encoder under fixed safety rules
+        (src/coding/cross_encoder.py, docs/adr/0003). Otherwise exactly _search()."""
+        if settings.ICD_RERANKER_ENABLED:
+            from src.coding.cross_encoder import get_cross_encoder
+            rr = get_cross_encoder()
+            if rr.available():
+                return rr.rerank(cat, text, self._search(cat, text, lexical_top_k=settings.ICD_RERANKER_POOL))
+        return self._search(cat, text)
+
+    def _search(self, cat, text: str, lexical_top_k: Optional[int] = None) -> List[Dict[str, Any]]:
         """Search the literal text and its abbreviation-expanded form; best score per code wins.
 
         With ICD_EMBEDDINGS_ENABLED and an index built for this edition, codes found ONLY by the
@@ -103,7 +120,7 @@ class ICDRetriever:
         expanded = expand_condition_abbreviations(text)
         if expanded.lower() != text.lower():
             variants.append(expanded)
-        lexical = self._lexical_search(cat, variants)
+        lexical = self._lexical_search(cat, variants, lexical_top_k)
         if settings.ICD_EMBEDDINGS_ENABLED and hasattr(cat, "_row"):
             from src.coding.hybrid import get_embedding_retriever
             emb = get_embedding_retriever()
@@ -111,10 +128,11 @@ class ICDRetriever:
                 return self._with_embeddings(cat, variants, lexical, emb)
         return lexical
 
-    def _lexical_search(self, cat, variants: List[str]) -> List[Dict[str, Any]]:
+    def _lexical_search(self, cat, variants: List[str], top_k: Optional[int] = None) -> List[Dict[str, Any]]:
         best: Dict[str, Dict[str, Any]] = {}
+        k = top_k or max(10, settings.ICD_MAX_CANDIDATES * 2)
         for v in variants:
-            for c in cat.search_candidates(v, top_k=max(10, settings.ICD_MAX_CANDIDATES * 2)):
+            for c in cat.search_candidates(v, top_k=k):
                 if c["code"] not in best or c["score"] > best[c["code"]]["score"]:
                     best[c["code"]] = c
         return sorted(best.values(), key=lambda c: c["score"], reverse=True)

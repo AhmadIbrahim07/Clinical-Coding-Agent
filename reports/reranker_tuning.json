@@ -1,0 +1,449 @@
+{
+  "dataset": "data/eval/synthetic_dev.jsonl",
+  "t_grid": [
+    0.01,
+    0.05,
+    0.1,
+    0.3,
+    0.5,
+    0.7,
+    0.9
+  ],
+  "latency_budget_s": 5.0,
+  "all_off": {
+    "icd_top1_full": 0.8155,
+    "icd_top1_3char": 0.8689,
+    "candidate_recall_at_10": 0.798,
+    "latency_p95_seconds": 2.495,
+    "by_tag_top1": {
+      "paraphrase": 0.36,
+      "abbreviation": 0.5455,
+      "misspelling": 0.9167,
+      "rare": 0.9375
+    },
+    "buckets": {
+      "correct": 168,
+      "ner_miss": 3,
+      "assertion_wrong": 0,
+      "retrieval_miss": 26,
+      "cutoff_drop": 6,
+      "ranking_miss": 3,
+      "abstained": 0,
+      "wrong_code_unattributed": 0
+    }
+  },
+  "embeddings_only": {
+    "icd_top1_full": 0.8155,
+    "icd_top1_3char": 0.8689,
+    "candidate_recall_at_10": 0.8325,
+    "latency_p95_seconds": 1.8599,
+    "by_tag_top1": {
+      "paraphrase": 0.36,
+      "abbreviation": 0.5455,
+      "misspelling": 0.9167,
+      "rare": 0.9375
+    },
+    "buckets": {
+      "correct": 168,
+      "ner_miss": 3,
+      "assertion_wrong": 0,
+      "retrieval_miss": 19,
+      "cutoff_drop": 13,
+      "ranking_miss": 3,
+      "abstained": 0,
+      "wrong_code_unattributed": 0
+    }
+  },
+  "bge_screen": {
+    "records": 20,
+    "p95_seconds": 33.1815,
+    "decision": "rejected: latency"
+  },
+  "grid": [
+    {
+      "icd_top1_full": 0.7476,
+      "icd_top1_3char": 0.835,
+      "candidate_recall_at_10": 0.803,
+      "latency_p95_seconds": 5.507,
+      "by_tag_top1": {
+        "paraphrase": 0.32,
+        "abbreviation": 0.4545,
+        "misspelling": 0.6944,
+        "rare": 0.9375
+      },
+      "buckets": {
+        "correct": 154,
+        "ner_miss": 3,
+        "assertion_wrong": 0,
+        "retrieval_miss": 22,
+        "cutoff_drop": 15,
+        "ranking_miss": 12,
+        "abstained": 0,
+        "wrong_code_unattributed": 0
+      },
+      "model": "Xenova/ms-marco-MiniLM-L-6-v2",
+      "doc_text": "enriched",
+      "min_score": 0.01,
+      "p95_uncached": 5.507,
+      "eligible": false
+    },
+    {
+      "icd_top1_full": 0.7476,
+      "icd_top1_3char": 0.835,
+      "candidate_recall_at_10": 0.803,
+      "latency_p95_seconds": 1.9324,
+      "by_tag_top1": {
+        "paraphrase": 0.32,
+        "abbreviation": 0.4545,
+        "misspelling": 0.6944,
+        "rare": 0.9375
+      },
+      "buckets": {
+        "correct": 154,
+        "ner_miss": 3,
+        "assertion_wrong": 0,
+        "retrieval_miss": 22,
+        "cutoff_drop": 15,
+        "ranking_miss": 12,
+        "abstained": 0,
+        "wrong_code_unattributed": 0
+      },
+      "model": "Xenova/ms-marco-MiniLM-L-6-v2",
+      "doc_text": "enriched",
+      "min_score": 0.05,
+      "p95_uncached": 5.507,
+      "eligible": false
+    },
+    {
+      "icd_top1_full": 0.7476,
+      "icd_top1_3char": 0.8301,
+      "candidate_recall_at_10": 0.803,
+      "latency_p95_seconds": 2.7336,
+      "by_tag_top1": {
+        "paraphrase": 0.32,
+        "abbreviation": 0.4545,
+        "misspelling": 0.6944,
+        "rare": 0.9375
+      },
+      "buckets": {
+        "correct": 154,
+        "ner_miss": 3,
+        "assertion_wrong": 0,
+        "retrieval_miss": 22,
+        "cutoff_drop": 15,
+        "ranking_miss": 12,
+        "abstained": 0,
+        "wrong_code_unattributed": 0
+      },
+      "model": "Xenova/ms-marco-MiniLM-L-6-v2",
+      "doc_text": "enriched",
+      "min_score": 0.1,
+      "p95_uncached": 5.507,
+      "eligible": false
+    },
+    {
+      "icd_top1_full": 0.7573,
+      "icd_top1_3char": 0.8641,
+      "candidate_recall_at_10": 0.803,
+      "latency_p95_seconds": 2.2689,
+      "by_tag_top1": {
+        "paraphrase": 0.32,
+        "abbreviation": 0.4545,
+        "misspelling": 0.6944,
+        "rare": 0.9375
+      },
+      "buckets": {
+        "correct": 156,
+        "ner_miss": 3,
+        "assertion_wrong": 0,
+        "retrieval_miss": 20,
+        "cutoff_drop": 15,
+        "ranking_miss": 12,
+        "abstained": 0,
+        "wrong_code_unattributed": 0
+      },
+      "model": "Xenova/ms-marco-MiniLM-L-6-v2",
+      "doc_text": "enriched",
+      "min_score": 0.3,
+      "p95_uncached": 5.507,
+      "eligible": false
+    },
+    {
+      "icd_top1_full": 0.7621,
+      "icd_top1_3char": 0.8689,
+      "candidate_recall_at_10": 0.803,
+      "latency_p95_seconds": 1.3562,
+      "by_tag_top1": {
+        "paraphrase": 0.36,
+        "abbreviation": 0.4545,
+        "misspelling": 0.6944,
+        "rare": 0.9375
+      },
+      "buckets": {
+        "correct": 157,
+        "ner_miss": 3,
+        "assertion_wrong": 0,
+        "retrieval_miss": 20,
+        "cutoff_drop": 14,
+        "ranking_miss": 12,
+        "abstained": 0,
+        "wrong_code_unattributed": 0
+      },
+      "model": "Xenova/ms-marco-MiniLM-L-6-v2",
+      "doc_text": "enriched",
+      "min_score": 0.5,
+      "p95_uncached": 5.507,
+      "eligible": false
+    },
+    {
+      "icd_top1_full": 0.7621,
+      "icd_top1_3char": 0.8689,
+      "candidate_recall_at_10": 0.803,
+      "latency_p95_seconds": 1.4645,
+      "by_tag_top1": {
+        "paraphrase": 0.36,
+        "abbreviation": 0.4545,
+        "misspelling": 0.6944,
+        "rare": 0.9375
+      },
+      "buckets": {
+        "correct": 157,
+        "ner_miss": 3,
+        "assertion_wrong": 0,
+        "retrieval_miss": 20,
+        "cutoff_drop": 14,
+        "ranking_miss": 12,
+        "abstained": 0,
+        "wrong_code_unattributed": 0
+      },
+      "model": "Xenova/ms-marco-MiniLM-L-6-v2",
+      "doc_text": "enriched",
+      "min_score": 0.7,
+      "p95_uncached": 5.507,
+      "eligible": false
+    },
+    {
+      "icd_top1_full": 0.7621,
+      "icd_top1_3char": 0.8689,
+      "candidate_recall_at_10": 0.803,
+      "latency_p95_seconds": 1.3999,
+      "by_tag_top1": {
+        "paraphrase": 0.36,
+        "abbreviation": 0.4545,
+        "misspelling": 0.6944,
+        "rare": 0.9375
+      },
+      "buckets": {
+        "correct": 157,
+        "ner_miss": 3,
+        "assertion_wrong": 0,
+        "retrieval_miss": 20,
+        "cutoff_drop": 14,
+        "ranking_miss": 12,
+        "abstained": 0,
+        "wrong_code_unattributed": 0
+      },
+      "model": "Xenova/ms-marco-MiniLM-L-6-v2",
+      "doc_text": "enriched",
+      "min_score": 0.9,
+      "p95_uncached": 5.507,
+      "eligible": false
+    },
+    {
+      "icd_top1_full": 0.733,
+      "icd_top1_3char": 0.8544,
+      "candidate_recall_at_10": 0.7734,
+      "latency_p95_seconds": 1.7643,
+      "by_tag_top1": {
+        "paraphrase": 0.24,
+        "abbreviation": 0.4545,
+        "misspelling": 0.6111,
+        "rare": 0.9375
+      },
+      "buckets": {
+        "correct": 151,
+        "ner_miss": 3,
+        "assertion_wrong": 0,
+        "retrieval_miss": 26,
+        "cutoff_drop": 16,
+        "ranking_miss": 10,
+        "abstained": 0,
+        "wrong_code_unattributed": 0
+      },
+      "model": "Xenova/ms-marco-MiniLM-L-6-v2",
+      "doc_text": "title",
+      "min_score": 0.01,
+      "p95_uncached": 1.7643,
+      "eligible": false
+    },
+    {
+      "icd_top1_full": 0.7427,
+      "icd_top1_3char": 0.8641,
+      "candidate_recall_at_10": 0.7734,
+      "latency_p95_seconds": 1.3891,
+      "by_tag_top1": {
+        "paraphrase": 0.32,
+        "abbreviation": 0.4545,
+        "misspelling": 0.6111,
+        "rare": 0.9375
+      },
+      "buckets": {
+        "correct": 153,
+        "ner_miss": 3,
+        "assertion_wrong": 0,
+        "retrieval_miss": 24,
+        "cutoff_drop": 13,
+        "ranking_miss": 13,
+        "abstained": 0,
+        "wrong_code_unattributed": 0
+      },
+      "model": "Xenova/ms-marco-MiniLM-L-6-v2",
+      "doc_text": "title",
+      "min_score": 0.05,
+      "p95_uncached": 1.7643,
+      "eligible": false
+    },
+    {
+      "icd_top1_full": 0.7427,
+      "icd_top1_3char": 0.8641,
+      "candidate_recall_at_10": 0.7734,
+      "latency_p95_seconds": 1.3878,
+      "by_tag_top1": {
+        "paraphrase": 0.32,
+        "abbreviation": 0.4545,
+        "misspelling": 0.6111,
+        "rare": 0.9375
+      },
+      "buckets": {
+        "correct": 153,
+        "ner_miss": 3,
+        "assertion_wrong": 0,
+        "retrieval_miss": 24,
+        "cutoff_drop": 13,
+        "ranking_miss": 13,
+        "abstained": 0,
+        "wrong_code_unattributed": 0
+      },
+      "model": "Xenova/ms-marco-MiniLM-L-6-v2",
+      "doc_text": "title",
+      "min_score": 0.1,
+      "p95_uncached": 1.7643,
+      "eligible": false
+    },
+    {
+      "icd_top1_full": 0.7427,
+      "icd_top1_3char": 0.8641,
+      "candidate_recall_at_10": 0.7734,
+      "latency_p95_seconds": 1.3501,
+      "by_tag_top1": {
+        "paraphrase": 0.32,
+        "abbreviation": 0.4545,
+        "misspelling": 0.6111,
+        "rare": 0.9375
+      },
+      "buckets": {
+        "correct": 153,
+        "ner_miss": 3,
+        "assertion_wrong": 0,
+        "retrieval_miss": 24,
+        "cutoff_drop": 13,
+        "ranking_miss": 13,
+        "abstained": 0,
+        "wrong_code_unattributed": 0
+      },
+      "model": "Xenova/ms-marco-MiniLM-L-6-v2",
+      "doc_text": "title",
+      "min_score": 0.3,
+      "p95_uncached": 1.7643,
+      "eligible": false
+    },
+    {
+      "icd_top1_full": 0.7476,
+      "icd_top1_3char": 0.8689,
+      "candidate_recall_at_10": 0.7734,
+      "latency_p95_seconds": 1.5117,
+      "by_tag_top1": {
+        "paraphrase": 0.36,
+        "abbreviation": 0.4545,
+        "misspelling": 0.6111,
+        "rare": 0.9375
+      },
+      "buckets": {
+        "correct": 154,
+        "ner_miss": 3,
+        "assertion_wrong": 0,
+        "retrieval_miss": 23,
+        "cutoff_drop": 13,
+        "ranking_miss": 13,
+        "abstained": 0,
+        "wrong_code_unattributed": 0
+      },
+      "model": "Xenova/ms-marco-MiniLM-L-6-v2",
+      "doc_text": "title",
+      "min_score": 0.5,
+      "p95_uncached": 1.7643,
+      "eligible": false
+    },
+    {
+      "icd_top1_full": 0.7476,
+      "icd_top1_3char": 0.8689,
+      "candidate_recall_at_10": 0.7734,
+      "latency_p95_seconds": 1.3694,
+      "by_tag_top1": {
+        "paraphrase": 0.36,
+        "abbreviation": 0.4545,
+        "misspelling": 0.6111,
+        "rare": 0.9375
+      },
+      "buckets": {
+        "correct": 154,
+        "ner_miss": 3,
+        "assertion_wrong": 0,
+        "retrieval_miss": 23,
+        "cutoff_drop": 13,
+        "ranking_miss": 13,
+        "abstained": 0,
+        "wrong_code_unattributed": 0
+      },
+      "model": "Xenova/ms-marco-MiniLM-L-6-v2",
+      "doc_text": "title",
+      "min_score": 0.7,
+      "p95_uncached": 1.7643,
+      "eligible": false
+    },
+    {
+      "icd_top1_full": 0.7476,
+      "icd_top1_3char": 0.8689,
+      "candidate_recall_at_10": 0.7734,
+      "latency_p95_seconds": 1.3589,
+      "by_tag_top1": {
+        "paraphrase": 0.36,
+        "abbreviation": 0.4545,
+        "misspelling": 0.6111,
+        "rare": 0.9375
+      },
+      "buckets": {
+        "correct": 154,
+        "ner_miss": 3,
+        "assertion_wrong": 0,
+        "retrieval_miss": 23,
+        "cutoff_drop": 13,
+        "ranking_miss": 13,
+        "abstained": 0,
+        "wrong_code_unattributed": 0
+      },
+      "model": "Xenova/ms-marco-MiniLM-L-6-v2",
+      "doc_text": "title",
+      "min_score": 0.9,
+      "p95_uncached": 1.7643,
+      "eligible": false
+    }
+  ],
+  "minilm_best_by_doc_text": {
+    "enriched": null,
+    "title": null
+  },
+  "doc_text_chosen": "enriched",
+  "rule": "P95 <= 5 s/doc; dev misspelling and rare top-1 >= all-off; max dev icd_top1_full; ties -> smaller model, then higher T; enriched unless title strictly better",
+  "chosen": null
+}
