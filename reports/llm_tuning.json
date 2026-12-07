@@ -11,8 +11,8 @@
     "icd_top1_full": 0.8155,
     "icd_top1_3char": 0.8689,
     "candidate_recall_at_10": 0.798,
-    "p95_wall_s": 1.2903,
-    "p95_excl_wait_s": 1.2903,
+    "p95_wall_s": 1.7804,
+    "p95_excl_wait_s": 1.7804,
     "by_tag_top1": {
       "paraphrase": 0.36,
       "abbreviation": 0.5455,
@@ -35,6 +35,7 @@
       "prompt_tokens": 0,
       "completion_tokens": 0,
       "retries": 0,
+      "errors": 0,
       "wait_seconds": 0.0
     }
   },
@@ -43,8 +44,8 @@
     "icd_top1_full": 0.8155,
     "icd_top1_3char": 0.8689,
     "candidate_recall_at_10": 0.8325,
-    "p95_wall_s": 1.2505,
-    "p95_excl_wait_s": 1.2505,
+    "p95_wall_s": 1.3951,
+    "p95_excl_wait_s": 1.3951,
     "by_tag_top1": {
       "paraphrase": 0.36,
       "abbreviation": 0.5455,
@@ -67,103 +68,106 @@
       "prompt_tokens": 0,
       "completion_tokens": 0,
       "retries": 0,
+      "errors": 0,
       "wait_seconds": 0.0
     }
   },
   "grid": [
     {
       "complete": true,
-      "icd_top1_full": 0.8447,
-      "icd_top1_3char": 0.9223,
-      "candidate_recall_at_10": 0.8621,
-      "p95_wall_s": 20.3243,
-      "p95_excl_wait_s": 10.5059,
-      "by_tag_top1": {
-        "paraphrase": 0.56,
-        "abbreviation": 0.7576,
-        "misspelling": 0.8056,
-        "rare": 0.9375
-      },
-      "buckets": {
-        "correct": 174,
-        "ner_miss": 3,
-        "assertion_wrong": 0,
-        "retrieval_miss": 15,
-        "cutoff_drop": 9,
-        "ranking_miss": 5,
-        "abstained": 0,
-        "wrong_code_unattributed": 0
-      },
-      "usage": {
-        "calls": 280,
-        "cache_hits": 117,
-        "prompt_tokens": 108064,
-        "completion_tokens": 33591,
-        "retries": 0,
-        "wait_seconds": 404.77354259981075
-      },
-      "model_size": "small",
-      "model": "openai/gpt-oss-20b",
-      "config": "rewrite+selector",
-      "eligible": false,
-      "eligible_on_wall_clock_p95": false
-    },
-    {
-      "complete": true,
-      "icd_top1_full": 0.8495,
-      "icd_top1_3char": 0.9515,
+      "icd_top1_full": 0.9369,
+      "icd_top1_3char": 0.9709,
       "candidate_recall_at_10": 0.8719,
-      "p95_wall_s": 21.2489,
-      "p95_excl_wait_s": 11.3132,
+      "p95_wall_s": 20.3516,
+      "p95_excl_wait_s": 10.9912,
       "by_tag_top1": {
-        "paraphrase": 0.56,
-        "abbreviation": 0.7576,
-        "misspelling": 0.7778,
+        "paraphrase": 0.68,
+        "abbreviation": 0.9091,
+        "misspelling": 1.0,
         "rare": 0.9375
       },
       "buckets": {
-        "correct": 175,
+        "correct": 193,
         "ner_miss": 3,
         "assertion_wrong": 0,
-        "retrieval_miss": 11,
-        "cutoff_drop": 12,
-        "ranking_miss": 5,
+        "retrieval_miss": 6,
+        "cutoff_drop": 0,
+        "ranking_miss": 4,
         "abstained": 0,
         "wrong_code_unattributed": 0
       },
       "usage": {
-        "calls": 277,
-        "cache_hits": 117,
-        "prompt_tokens": 104734,
-        "completion_tokens": 30605,
-        "retries": 0,
-        "wait_seconds": 411.90338370011887
+        "calls": 168,
+        "cache_hits": 229,
+        "prompt_tokens": 72621,
+        "completion_tokens": 18747,
+        "retries": 5,
+        "errors": 0,
+        "wait_seconds": 298.722239699855
       },
       "model_size": "large",
       "model": "openai/gpt-oss-120b",
       "config": "rewrite+selector",
-      "eligible": false,
+      "eligible": true,
       "eligible_on_wall_clock_p95": false
     },
     {
       "complete": true,
-      "icd_top1_full": 0.835,
-      "icd_top1_3char": 0.9417,
-      "candidate_recall_at_10": 0.8719,
-      "p95_wall_s": 2.2169,
-      "p95_excl_wait_s": 2.2169,
+      "icd_top1_full": 0.9223,
+      "icd_top1_3char": 0.9757,
+      "candidate_recall_at_10": 0.8768,
+      "p95_wall_s": 19.5937,
+      "p95_excl_wait_s": 9.418,
       "by_tag_top1": {
-        "paraphrase": 0.52,
-        "abbreviation": 0.6667,
-        "misspelling": 0.8056,
+        "paraphrase": 0.72,
+        "abbreviation": 0.8485,
+        "misspelling": 1.0,
         "rare": 0.9375
       },
       "buckets": {
-        "correct": 172,
+        "correct": 190,
+        "ner_miss": 3,
+        "assertion_wrong": 0,
+        "retrieval_miss": 3,
+        "cutoff_drop": 4,
+        "ranking_miss": 6,
+        "abstained": 0,
+        "wrong_code_unattributed": 0
+      },
+      "usage": {
+        "calls": 177,
+        "cache_hits": 220,
+        "prompt_tokens": 76434,
+        "completion_tokens": 22066,
+        "retries": 14,
+        "errors": 0,
+        "wait_seconds": 400.4670021996135
+      },
+      "model_size": "small",
+      "model": "openai/gpt-oss-20b",
+      "config": "rewrite+selector",
+      "eligible": true,
+      "eligible_on_wall_clock_p95": false
+    },
+    {
+      "complete": true,
+      "icd_top1_full": 0.8932,
+      "icd_top1_3char": 0.9369,
+      "candidate_recall_at_10": 0.8719,
+      "p95_wall_s": 1.9432,
+      "p95_excl_wait_s": 1.9432,
+      "by_tag_top1": {
+        "paraphrase": 0.6,
+        "abbreviation": 0.697,
+        "misspelling": 1.0,
+        "rare": 0.9375
+      },
+      "buckets": {
+        "correct": 184,
         "ner_miss": 3,
         "assertion_wrong": 0,
         "retrieval_miss": 11,
-        "cutoff_drop": 12,
+        "cutoff_drop": 0,
         "ranking_miss": 8,
         "abstained": 0,
         "wrong_code_unattributed": 0
@@ -174,33 +178,34 @@
         "prompt_tokens": 0,
         "completion_tokens": 0,
         "retries": 0,
+        "errors": 0,
         "wait_seconds": 0.0
       },
       "model_size": "large",
       "model": "openai/gpt-oss-120b",
       "config": "rewrite",
-      "eligible": false,
-      "eligible_on_wall_clock_p95": false
+      "eligible": true,
+      "eligible_on_wall_clock_p95": true
     },
     {
       "complete": true,
-      "icd_top1_full": 0.8301,
-      "icd_top1_3char": 0.9175,
-      "candidate_recall_at_10": 0.8621,
-      "p95_wall_s": 2.9232,
-      "p95_excl_wait_s": 2.9232,
+      "icd_top1_full": 0.8786,
+      "icd_top1_3char": 0.9369,
+      "candidate_recall_at_10": 0.8768,
+      "p95_wall_s": 2.909,
+      "p95_excl_wait_s": 2.909,
       "by_tag_top1": {
-        "paraphrase": 0.56,
+        "paraphrase": 0.6,
         "abbreviation": 0.6667,
-        "misspelling": 0.8056,
+        "misspelling": 1.0,
         "rare": 0.9375
       },
       "buckets": {
-        "correct": 171,
+        "correct": 181,
         "ner_miss": 3,
         "assertion_wrong": 0,
-        "retrieval_miss": 15,
-        "cutoff_drop": 9,
+        "retrieval_miss": 10,
+        "cutoff_drop": 4,
         "ranking_miss": 8,
         "abstained": 0,
         "wrong_code_unattributed": 0
@@ -211,21 +216,22 @@
         "prompt_tokens": 0,
         "completion_tokens": 0,
         "retries": 0,
+        "errors": 0,
         "wait_seconds": 0.0
       },
       "model_size": "small",
       "model": "openai/gpt-oss-20b",
       "config": "rewrite",
-      "eligible": false,
-      "eligible_on_wall_clock_p95": false
+      "eligible": true,
+      "eligible_on_wall_clock_p95": true
     },
     {
       "complete": true,
       "icd_top1_full": 0.8204,
       "icd_top1_3char": 0.8738,
       "candidate_recall_at_10": 0.8325,
-      "p95_wall_s": 10.4637,
-      "p95_excl_wait_s": 6.3948,
+      "p95_wall_s": 2.1137,
+      "p95_excl_wait_s": 2.1137,
       "by_tag_top1": {
         "paraphrase": 0.4,
         "abbreviation": 0.5455,
@@ -243,12 +249,13 @@
         "wrong_code_unattributed": 0
       },
       "usage": {
-        "calls": 132,
-        "cache_hits": 78,
-        "prompt_tokens": 49962,
-        "completion_tokens": 13956,
+        "calls": 0,
+        "cache_hits": 210,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
         "retries": 0,
-        "wait_seconds": 185.63116039993474
+        "errors": 0,
+        "wait_seconds": 0.0
       },
       "model_size": "large",
       "model": "openai/gpt-oss-120b",
@@ -261,8 +268,8 @@
       "icd_top1_full": 0.8155,
       "icd_top1_3char": 0.8689,
       "candidate_recall_at_10": 0.8325,
-      "p95_wall_s": 9.8756,
-      "p95_excl_wait_s": 5.887,
+      "p95_wall_s": 1.834,
+      "p95_excl_wait_s": 1.834,
       "by_tag_top1": {
         "paraphrase": 0.36,
         "abbreviation": 0.5455,
@@ -280,12 +287,13 @@
         "wrong_code_unattributed": 0
       },
       "usage": {
-        "calls": 147,
-        "cache_hits": 63,
-        "prompt_tokens": 55554,
-        "completion_tokens": 17334,
+        "calls": 0,
+        "cache_hits": 210,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
         "retries": 0,
-        "wait_seconds": 204.86830120015657
+        "errors": 0,
+        "wait_seconds": 0.0
       },
       "model_size": "small",
       "model": "openai/gpt-oss-20b",
@@ -298,9 +306,9 @@
   "chosen": {
     "model": "openai/gpt-oss-120b",
     "model_size": "large",
-    "config": "selector",
-    "icd_top1_full": 0.8204,
-    "p95_excl_wait_s": 6.3948,
-    "p95_wall_s": 10.4637
+    "config": "rewrite+selector",
+    "icd_top1_full": 0.9369,
+    "p95_excl_wait_s": 10.9912,
+    "p95_wall_s": 20.3516
   }
 }

@@ -1,8 +1,8 @@
 # ADR 0004: LLM query rewrite and LLM code selector (Groq, synthetic data only)
 
 - Status: **in progress**. Both flags are off by default. Round 1 on dev found a merge-order bug in
-  the rewrite, which is now fixed. The dev grid is re-run and the single synthetic_v1 evaluation
-  done after the Groq quota resets.
+  the rewrite, which is now fixed. Round 2 on dev chose large rewrite+selector; the single
+  synthetic_v1 evaluation is pending.
 - Date: 2026-12-05
 - Applies to: `src/llm/provider.py` (`GroqProvider`), `src/llm/gate.py`,
   `src/coding/llm_rewrite.py`, `src/coding/selector.py`, `ICDRetriever.candidate_pool`
@@ -154,13 +154,56 @@ started. The daily token quota stopped it before it scored anything: it made 60 
 Retry-After 298 s. The first attempt, before the long-wait fix, slept on the limit and was killed;
 it also scored nothing. Both runs are **superseded** by the merge-order fix and were never reported.
 
-## Round 2 (pending, after the quota resets)
+## Round 2 (2026-12-07, after the merge-order fix and the limited re-sort)
 
-1. Re-run the dev grid with the same fixed rule. Most calls should be cache hits; report how many
-   new calls were needed.
-2. Run ONE synthetic_v1 evaluation with the chosen configuration: all off, embeddings, embeddings +
-   LLM. The all-off run must reproduce `reports/baseline.json`. A drop in misspelling or rare top-1
-   means stop and report.
+Dev grid, same rule fixed in advance (`reports/llm_tuning.json`; all runs complete, 0 errors).
+
+| Run | top-1 | misspelling | rare | paraphrase | abbreviation | P95 s (excl. waits / wall-clock) | new calls | cache hits | tokens (prompt + completion) | eligible |
+|---|---|---|---|---|---|---|---|---|---|---|
+| all off | 0.8155 | 0.917 | 0.938 | 0.360 | 0.545 | 1.8 / 1.8 | 0 | 0 | 0 | - |
+| embeddings only | 0.8155 | 0.917 | 0.938 | 0.360 | 0.545 | 1.4 / 1.4 | 0 | 0 | 0 | - |
+| **large rewrite+selector (chosen)** | **0.9369** | 1.000 | 0.938 | 0.680 | 0.909 | 11.0 / 20.4 | 168 | 229 | 72,621 + 18,747 | yes |
+| small rewrite+selector | 0.9223 | 1.000 | 0.938 | 0.720 | 0.849 | 9.4 / 19.6 | 177 | 220 | 76,434 + 22,066 | yes |
+| large rewrite | 0.8932 | 1.000 | 0.938 | 0.600 | 0.697 | 1.9 / 1.9 | 0 | 154 | (cached) | yes |
+| small rewrite | 0.8786 | 1.000 | 0.938 | 0.600 | 0.667 | 2.9 / 2.9 | 0 | 154 | (cached) | yes |
+| large selector | 0.8204 | 0.917 | 0.938 | 0.400 | 0.545 | 2.1 / 2.1 | 0 | 210 | (cached) | yes |
+| small selector | 0.8155 | 0.917 | 0.938 | 0.360 | 0.545 | 1.8 / 1.8 | 0 | 210 | (cached) | yes |
+
+- **New calls beyond the cache: 345** (168 large, 177 small). Rewrite-only and selector-only runs
+  were served entirely from the cache. The fix changed the candidate lists, so the rewrite+selector
+  runs sent new selector prompts.
+- The fix removed the misspelling regression: every rewrite configuration now scores 1.000 (round 1:
+  0.778–0.806). Selector-only results are identical to round 1, as expected.
+- Error attribution, chosen configuration: 193 of 206 correct; retrieval_miss 19 → 6 and
+  cutoff_drop 13 → 0 against selector only.
+
+**Choice: `openai/gpt-oss-120b`, rewrite + selector** (dev top-1 0.9369), under the rule as written
+(user decision 2026-12-07: keep the rule).
+
+**Latency: both P95 figures.**
+- P95 excluding rate-limit waits: **11.0 s per document**, within the 15 s budget. The rule judges this
+  figure.
+- Wall-clock P95 on the Groq free tier: **20.4 s per document**, over the budget.
+- The difference is the time the provider spends *waiting*, not computing:
+  - the free tier allows 8,000 tokens a minute per model;
+  - a rewrite+selector document sends several calls of about 400–500 tokens each (1 rewrite plus
+    3 selector samples per weak mention);
+  - so the client paces itself, or sleeps on Retry-After, to stay under that limit.
+- This is an artefact of the free tier, not of the pipeline, and it disappears with a paid or
+  self-hosted endpoint. The harness reports latency minus the measured wait
+  (`latency_p95_excluding_llm_wait_seconds`) next to the wall-clock figure. Judged on wall-clock
+  P95 alone, no rewrite+selector configuration would be eligible.
+
+**Fast-mode alternative (documented for the demo): `openai/gpt-oss-120b`, rewrite only.**
+- Dev top-1 0.893, misspelling 1.000, rare 0.938, P95 1.9 s, both excluding waits and wall-clock.
+- One call per weak mention, temperature 0, no selector samples, so the free-tier waits barely
+  arise.
+- Use it when interactive latency matters more than the extra ~4 points of top-1. It is not
+  separately evaluated on synthetic_v1.
+
+**synthetic_v1 (one evaluation, chosen configuration):** pending. It needs on the order of 1,000
+new calls, so it may hit the free-tier daily quota. In that case it pauses (reported incomplete,
+never scored) and resumes from the cache the next day.
 
 ## Caveats
 
