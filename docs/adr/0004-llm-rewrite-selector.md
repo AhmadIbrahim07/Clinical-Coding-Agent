@@ -1,8 +1,9 @@
 # ADR 0004: LLM query rewrite and LLM code selector (Groq, synthetic data only)
 
 - Status: **in progress**. Both flags are off by default. Round 1 on dev found a merge-order bug in
-  the rewrite, which is now fixed. Round 2 on dev chose large rewrite+selector; the single
-  synthetic_v1 evaluation is pending.
+  the rewrite, which is now fixed. Round 2 on dev chose large rewrite+selector. The single
+  synthetic_v1 evaluation completed on 2026-12-08: top-1 0.816 → 0.948, with no misspelling or rare
+  drop. Use is limited to synthetic tenants.
 - Date: 2026-12-05
 - Applies to: `src/llm/provider.py` (`GroqProvider`), `src/llm/gate.py`,
   `src/coding/llm_rewrite.py`, `src/coding/selector.py`, `ICDRetriever.candidate_pool`
@@ -201,9 +202,70 @@ Dev grid, same rule fixed in advance (`reports/llm_tuning.json`; all runs comple
 - Use it when interactive latency matters more than the extra ~4 points of top-1. It is not
   separately evaluated on synthetic_v1.
 
-**synthetic_v1 (one evaluation, chosen configuration):** pending. It needs on the order of 1,000
-new calls, so it may hit the free-tier daily quota. In that case it pauses (reported incomplete,
-never scored) and resumes from the cache the next day.
+### synthetic_v1: one evaluation of the chosen configuration (2026-12-08)
+
+The chosen configuration is `openai/gpt-oss-120b`, rewrite + selector, with embeddings on, run as the
+synthetic tenant `eval-synthetic`. Results are in `reports/llm_eval.json` and `.md`.
+
+- **The all-off run reproduces `reports/baseline.json`: True.**
+- **Misspelling and rare top-1 did not drop.**
+
+| Metric | all off (baseline) | embeddings | embeddings + LLM |
+|---|---|---|---|
+| icd_top1_full | 0.8161 | 0.8161 | **0.9482** |
+| icd_top1_3char | 0.8679 | 0.8679 | 0.9715 |
+| candidate_recall_at_10 | 0.7895 | 0.8289 | 0.8684 |
+| ece | 0.0670 | 0.0670 | 0.0198 |
+| severe_alert_recall | 1.0000 | 1.0000 | 1.0000 |
+| P95 s, wall-clock (free tier) | 2.63 | 3.16 | 13.29 |
+| P95 s, excluding rate-limit waits | 2.63 | 3.16 | 9.42 |
+
+| Top-1 by tag | all off | embeddings | embeddings + LLM |
+|---|---|---|---|
+| paraphrase | 0.408 (20/49) | 0.408 (20/49) | 0.775 (38/49) |
+| abbreviation | 0.482 (27/56) | 0.482 (27/56) | 0.893 (50/56) |
+| misspelling | 0.910 (61/67) | 0.910 (61/67) | 1.000 (67/67) |
+| rare | 0.951 (58/61) | 0.951 (58/61) | 0.951 (58/61) |
+| combination | 0.942 (65/69) | 0.942 (65/69) | 1.000 (69/69) |
+| control | 1.000 (84/84) | 1.000 (84/84) | 1.000 (84/84) |
+
+| Error bucket | all off | embeddings | embeddings + LLM |
+|---|---|---|---|
+| correct | 315 | 315 | 366 |
+| ner_miss | 6 | 6 | 6 |
+| retrieval_miss | 50 | 35 | 9 |
+| cutoff_drop | 10 | 25 | 0 |
+| ranking_miss | 5 | 5 | 5 |
+| assertion_wrong / abstained / unattributed | 0 | 0 | 0 |
+
+**LLM usage.** The daily token quota paused the run twice before it completed:
+
+| Session | New calls | Tokens (prompt + completion) | Outcome |
+|---|---|---|---|
+| 2026-12-07 | 270 | 105,534 + 28,882 | paused |
+| 2026-12-07 | 5 | not recorded (small) | paused |
+| 2026-12-08 | 180 | 73,443 + 21,766 | completed |
+
+Total: about 455 new calls. The completing session also had 549 cache hits, 0 retries and 0 errors,
+and spent 260 s waiting on rate limits. No partial run was ever scored.
+
+**Reading.**
+- Top-1 rises 13 points (0.816 to 0.948). The gains are in paraphrase (+37 points) and abbreviation
+  (+41 points).
+- Misspelling (0.910 to 1.000) and combination (0.942 to 1.000) also improve; rare is unchanged.
+- Retrieval misses fall from 50 to 9 and cut-off drops from 10 to 0. NER misses (6) and ranking
+  misses (5) are untouched: they lie outside what the rewrite and selector can reach.
+- Severe-alert recall stays 1.000, as expected: the safety checks are deterministic and do not
+  use the LLM.
+- Every rewrite-derived code stays at 0.85 or below and needs review.
+- ECE falls to 0.020. The calibrator was not refitted for this configuration, so read this as
+  indicative only.
+
+**Status of the flags.**
+- Both stay **off by default**.
+- They are usable only for synthetic tenants, with external APIs enabled outside production.
+- Real-data use needs a self-hosted or otherwise approved endpoint (client decision: no external AI
+  on PHI).
 
 ## Caveats
 
