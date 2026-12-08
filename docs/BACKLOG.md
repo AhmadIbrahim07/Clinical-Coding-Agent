@@ -44,17 +44,22 @@ baselines regenerated in the same change.
   retrieval is now restricted to billable codes of the loaded edition (ADR 0004).
 - [ ] **Verify that non-billable codes never reach the FHIR export**, from any channel (separate
   verification item).
-- [ ] **HIGH PRIORITY: "CKD4" is coded N18.9 instead of N18.4.** A stage written without a space
-  (`CKD4`) is not read as stage 4.
-  - Example: dev record `hard-00034`, diagnosis lines "HTN / CKD4 / CHF". Gold: N18.4 for CKD4 and
-    I13.0 for HTN. The pipeline codes N18.9.
-  - The same mention is in `hard-00067`, `hard-00118` and `hard-00143`.
-  - The CKD stage also selects the combination code: I12.0 vs I12.9, and I13.0 vs I13.2 with heart
-    failure.
-  - It surfaced through an LLM explanation that the validator withheld (ADR 0005).
-- [ ] **"pins and needles in hands" is split on "and"** into two diagnoses ("pins", "needles in
-  hands"), both coded R20.2; the gold is one diagnosis (dev). Found in the ADR 0005 round-2 sample.
-  Coordination splitting needs a list of fixed expressions.
+- [x] **"CKD4" was coded N18.9 instead of N18.4** (fixed on `fix-ckd-stage`). Compact stage forms
+  ("CKD4", "CKD-4", "CKD IV", "CKD stage IIIb", "stage IV CKD"; stages 1-5, 3a/3b) are now expanded
+  to "Chronic kidney disease stage N" before retrieval. The HTN + CKD combination then picks
+  I12.9/I12.0 and I13.0/I13.2 by stage.
+  - Regression tests: dev `hard-00034`, `hard-00067`, `hard-00118`, `hard-00143` (CKD4) and
+    `hard-00013` (CKD3), in `tests/test_ckd_stage_fixed_phrases.py`.
+  - Side effect (intended): contraindications keyed on N18.4/N18.5 condition codes
+    (`src/safety/dose_checker.py`) can now fire for "CKD4"/"CKD5" notes, where N18.9 did not match
+    before. The baseline's alert metrics did not change.
+- [x] **"pins and needles in hands" was split on "and"** (fixed on `fix-ckd-stage`). The compound
+  splitter keeps an explicit list of fixed phrases (`FIXED_PHRASES` in `src/nlp/compound.py`:
+  "pins and needles", "hand, foot and mouth disease"); separators inside one never split.
+  "no diabetes and no hypertension" still splits into two negated parts.
+- [ ] **Candidate fixed phrase: "nausea and vomiting".** ICD-10-CM has a combination code (R11.2);
+  today it splits into nausea + vomiting. Not added: it changes coding beyond the reported bug and
+  needs a decision.
 - [ ] **Age/sex edit → OCG I.C.16.a.4 mapping: disabled.** The section's heading is "Use of
   Chapter 16 Codes after the Perinatal Period", which does not match an age/sex edit, so this is a
   MISMATCH in `reports/ocg_citation_map.md`. No guideline evidence is shown for this rule. If one is

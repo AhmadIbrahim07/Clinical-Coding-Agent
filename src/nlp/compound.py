@@ -5,6 +5,10 @@ Splits "no diabetes and no hypertension" / "HTN, DM; asthma" / "HTN/DM" into par
 that are each asserted with their own scope, while keeping single diagnoses whose
 right-hand side is a qualifier intact ("T2DM with CKD", "Diabetes mellitus, type 2",
 "Pneumonia, left lower lobe", "CKD stage 3").
+
+A known fixed phrase whose words include a separator ("pins and needles", "hand, foot and mouth
+disease") is one concept: separators inside it never split. The list is explicit and matched on
+word boundaries only; everything outside the phrase splits as before.
 """
 
 import re
@@ -31,6 +35,14 @@ _QUALIFIER_START = re.compile(
 )
 
 
+# Single concepts that contain a separator word or comma. Extend deliberately, one phrase at a time.
+FIXED_PHRASES = re.compile(
+    r"\bpins\s+and\s+needles\b"
+    r"|\bhand\s*,?\s*foot\s*,?\s*and\s+mouth\s+disease\b",
+    re.IGNORECASE,
+)
+
+
 @dataclass
 class Part:
     text: str
@@ -53,7 +65,10 @@ def split_compound(line: str) -> List[Part]:
     parts: List[Part] = []
     pos = 0
     pending_sep: Optional[str] = None
+    protected = [(f.start(), f.end()) for f in FIXED_PHRASES.finditer(line)]
     for m in _SPLIT.finditer(line):
+        if any(a < m.end() and m.start() < b for a, b in protected):
+            continue
         seg = line[pos:m.start()]
         if seg.strip():
             parts.append(Part(seg.strip(), pos + (len(seg) - len(seg.lstrip())), pending_sep))
