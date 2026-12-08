@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-04T14:51:27.096047+00:00",
+  "generated_at": "2026-12-08T14:04:54.998331+00:00",
   "backend": "store",
   "edition": "FY2027",
   "editions_selected": {
@@ -17,13 +17,14 @@
   "warning": "NOT a gold set: records are not expert-annotated gold; these numbers are not evidence of clinical performance.",
   "headline": {
     "icd_top1_3char": 0.8679,
-    "icd_top1_full": 0.8161,
-    "candidate_recall_at_10": 0.7895,
+    "icd_top1_full": 0.8446,
+    "candidate_recall_at_10": 0.8184,
     "severe_alert_recall": 1.0,
     "alert_precision": 0.6716,
-    "ece": 0.067,
-    "latency_p95_seconds": 1.4551,
-    "history_zcode_recall": 0.0
+    "ece": 0.0419,
+    "latency_p95_seconds": 1.3761,
+    "history_zcode_recall": 0.0,
+    "latency_p95_excluding_llm_wait_seconds": 1.3761
   },
   "gate": {
     "metrics": [
@@ -33,13 +34,31 @@
     "tolerance": 0.02,
     "note": "latency is never gated; history_zcode_recall is reported, not gated yet"
   },
+  "tenant_id": null,
+  "llm": {
+    "provider": "disabled",
+    "model": null,
+    "query_rewrite": false,
+    "code_selector": false,
+    "self_consistency_n": 3,
+    "selector_temperature": 0.5,
+    "usage": {
+      "calls": 0,
+      "cache_hits": 0,
+      "prompt_tokens": 0,
+      "completion_tokens": 0,
+      "retries": 0,
+      "errors": 0,
+      "wait_seconds": 0.0
+    }
+  },
   "per_stage": {
     "ner_f1_diagnoses": {
-      "value": 0.9916,
-      "precision": 0.9944,
+      "value": 0.9944,
+      "precision": 1.0,
       "recall": 0.9888,
       "tp": 530,
-      "fp": 3,
+      "fp": 0,
       "fn": 6
     },
     "ner_f1_drugs": {
@@ -107,41 +126,41 @@
       }
     },
     "candidate_recall_at_10": {
-      "value": 0.7895,
-      "k": 300,
+      "value": 0.8184,
+      "k": 311,
       "n": 380,
       "ci95": [
-        0.7457,
-        0.8275
+        0.7765,
+        0.8539
       ],
       "scope": "present gold codes whose mention NER found; raw retriever top-10 before the score cut-off"
     },
     "candidate_recall_final": {
-      "value": 0.8421,
-      "k": 320,
+      "value": 0.8711,
+      "k": 331,
       "n": 380,
       "ci95": [
-        0.802,
-        0.8753
+        0.8336,
+        0.9011
       ],
       "scope": "same mentions; candidates left after the cut-off, plausibility and assertion gating"
     },
     "icd_top1_full": {
-      "value": 0.8161,
-      "k": 315,
+      "value": 0.8446,
+      "k": 326,
       "n": 386,
       "ci95": [
-        0.7744,
-        0.8515
+        0.805,
+        0.8773
       ]
     },
     "icd_error_attribution": {
       "n": 386,
       "buckets": {
-        "correct": 315,
+        "correct": 326,
         "ner_miss": 6,
         "assertion_wrong": 0,
-        "retrieval_miss": 50,
+        "retrieval_miss": 39,
         "cutoff_drop": 10,
         "ranking_miss": 5,
         "abstained": 0,
@@ -172,7 +191,7 @@
     "history_zcode_as_active": 8
   },
   "report": {
-    "generated_at": "2026-12-04T14:51:27.093466+00:00",
+    "generated_at": "2026-12-08T14:04:54.994055+00:00",
     "split": "all",
     "n_records": 300,
     "is_gold_set": false,
@@ -185,14 +204,32 @@
     "editions_selected": {
       "ICD-10-CM FY2027": 300
     },
+    "tenant_id": null,
+    "llm": {
+      "provider": "disabled",
+      "model": null,
+      "query_rewrite": false,
+      "code_selector": false,
+      "self_consistency_n": 3,
+      "selector_temperature": 0.5,
+      "usage": {
+        "calls": 0,
+        "cache_hits": 0,
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "retries": 0,
+        "errors": 0,
+        "wait_seconds": 0.0
+      }
+    },
     "metrics": {
       "icd_top1_full": {
-        "value": 0.8161,
-        "k": 315,
+        "value": 0.8446,
+        "k": 326,
         "n": 386,
         "ci95": [
-          0.7744,
-          0.8515
+          0.805,
+          0.8773
         ]
       },
       "icd_top1_3char": {
@@ -214,11 +251,11 @@
         ]
       },
       "ner_f1_diagnoses": {
-        "value": 0.9916,
-        "precision": 0.9944,
+        "value": 0.9944,
+        "precision": 1.0,
         "recall": 0.9888,
         "tp": 530,
-        "fp": 3,
+        "fp": 0,
         "fn": 6
       },
       "ner_f1_drugs": {
@@ -327,36 +364,36 @@
         "scope": "alerts of moderate severity or worse"
       },
       "ece": {
-        "value": 0.067,
+        "value": 0.0419,
         "n": 357
       },
       "candidate_recall_at_10": {
-        "value": 0.7895,
-        "k": 300,
+        "value": 0.8184,
+        "k": 311,
         "n": 380,
         "ci95": [
-          0.7457,
-          0.8275
+          0.7765,
+          0.8539
         ],
         "scope": "present gold codes whose mention NER found; raw retriever top-10 before the score cut-off"
       },
       "candidate_recall_final": {
-        "value": 0.8421,
-        "k": 320,
+        "value": 0.8711,
+        "k": 331,
         "n": 380,
         "ci95": [
-          0.802,
-          0.8753
+          0.8336,
+          0.9011
         ],
         "scope": "same mentions; candidates left after the cut-off, plausibility and assertion gating"
       },
       "icd_error_attribution": {
         "n": 386,
         "buckets": {
-          "correct": 315,
+          "correct": 326,
           "ner_miss": 6,
           "assertion_wrong": 0,
-          "retrieval_miss": 50,
+          "retrieval_miss": 39,
           "cutoff_drop": 10,
           "ranking_miss": 5,
           "abstained": 0,
@@ -437,21 +474,21 @@
           "records": 56,
           "alerts_raised": 6,
           "icd_top1_full": {
-            "value": 0.4821,
-            "k": 27,
+            "value": 0.6071,
+            "k": 34,
             "n": 56,
             "ci95": [
-              0.3567,
-              0.6099
+              0.4763,
+              0.7242
             ]
           },
           "candidate_recall_at_10": {
-            "value": 0.54,
-            "k": 27,
+            "value": 0.68,
+            "k": 34,
             "n": 50,
             "ci95": [
-              0.404,
-              0.6703
+              0.5419,
+              0.7924
             ]
           },
           "assertion_accuracy": {
@@ -485,21 +522,21 @@
           "records": 30,
           "alerts_raised": 0,
           "icd_top1_full": {
-            "value": 0.942,
-            "k": 65,
+            "value": 1.0,
+            "k": 69,
             "n": 69,
             "ci95": [
-              0.8602,
-              0.9772
+              0.9473,
+              1.0
             ]
           },
           "candidate_recall_at_10": {
-            "value": 0.5072,
-            "k": 35,
+            "value": 0.5652,
+            "k": 39,
             "n": 69,
             "ci95": [
-              0.3921,
-              0.6217
+              0.4479,
+              0.6757
             ]
           },
           "assertion_accuracy": {
@@ -961,10 +998,10 @@
         }
       ],
       "latency_p95_seconds": {
-        "value": 1.4551,
+        "value": 1.3761,
         "by_input": {
           "text": {
-            "p95": 1.4551,
+            "p95": 1.3761,
             "n": 300
           },
           "scanned": {
@@ -974,7 +1011,7 @@
         }
       },
       "latency_p95_text_seconds": {
-        "value": 1.4551,
+        "value": 1.3761,
         "n": 300
       },
       "latency_p95_scanned_seconds": {
@@ -988,6 +1025,10 @@
       "ocr_cer_handwritten": {
         "value": null,
         "n": 0
+      },
+      "latency_p95_excluding_llm_wait_seconds": {
+        "value": 1.3761,
+        "n": 300
       }
     },
     "targets": {
@@ -998,7 +1039,7 @@
       },
       "icd_top1_full": {
         "target": ">= 0.85",
-        "value": 0.8161,
+        "value": 0.8446,
         "met": false
       },
       "severe_alert_recall": {
@@ -1013,8 +1054,8 @@
       },
       "ece": {
         "target": "<= 0.05",
-        "value": 0.067,
-        "met": false
+        "value": 0.0419,
+        "met": true
       },
       "ocr_cer_printed": {
         "target": "<= 0.02",
@@ -1028,7 +1069,7 @@
       },
       "ner_f1_diagnoses": {
         "target": ">= 0.85",
-        "value": 0.9916,
+        "value": 0.9944,
         "met": true
       },
       "medication_attribute_f1": {
@@ -1038,7 +1079,7 @@
       },
       "latency_p95_text_seconds": {
         "target": "<= 15.0",
-        "value": 1.4551,
+        "value": 1.3761,
         "met": true
       },
       "latency_p95_scanned_seconds": {
@@ -1048,7 +1089,7 @@
       },
       "fairness_gap_points": {
         "target": "<= 5.0",
-        "value": 13.8,
+        "value": 15.26,
         "met": false
       }
     },
@@ -1057,12 +1098,12 @@
         "40-64": {
           "n_records": 138,
           "icd_top1_full": {
-            "value": 0.7955,
-            "k": 140,
+            "value": 0.8239,
+            "k": 145,
             "n": 176,
             "ci95": [
-              0.7299,
-              0.8484
+              0.7608,
+              0.873
             ]
           },
           "severe_alert_recall": {
@@ -1086,12 +1127,12 @@
         "18-39": {
           "n_records": 122,
           "icd_top1_full": {
-            "value": 0.8701,
-            "k": 134,
+            "value": 0.9026,
+            "k": 139,
             "n": 154,
             "ci95": [
-              0.8079,
-              0.9143
+              0.8455,
+              0.9401
             ]
           },
           "severe_alert_recall": {
@@ -1115,12 +1156,12 @@
         "65+": {
           "n_records": 40,
           "icd_top1_full": {
-            "value": 0.7321,
-            "k": 41,
+            "value": 0.75,
+            "k": 42,
             "n": 56,
             "ci95": [
-              0.6041,
-              0.8304
+              0.6231,
+              0.8448
             ]
           },
           "severe_alert_recall": {
@@ -1146,12 +1187,12 @@
         "F": {
           "n_records": 139,
           "icd_top1_full": {
-            "value": 0.8362,
-            "k": 148,
+            "value": 0.8531,
+            "k": 151,
             "n": 177,
             "ci95": [
-              0.7746,
-              0.8834
+              0.7935,
+              0.8977
             ]
           },
           "severe_alert_recall": {
@@ -1175,12 +1216,12 @@
         "M": {
           "n_records": 161,
           "icd_top1_full": {
-            "value": 0.799,
-            "k": 167,
+            "value": 0.8373,
+            "k": 175,
             "n": 209,
             "ci95": [
-              0.7395,
-              0.8478
+              0.7813,
+              0.8812
             ]
           },
           "severe_alert_recall": {
@@ -1206,12 +1247,12 @@
         "en": {
           "n_records": 300,
           "icd_top1_full": {
-            "value": 0.8161,
-            "k": 315,
+            "value": 0.8446,
+            "k": 326,
             "n": 386,
             "ci95": [
-              0.7744,
-              0.8515
+              0.805,
+              0.8773
             ]
           },
           "severe_alert_recall": {
@@ -1237,12 +1278,12 @@
         "printed": {
           "n_records": 300,
           "icd_top1_full": {
-            "value": 0.8161,
-            "k": 315,
+            "value": 0.8446,
+            "k": 326,
             "n": 386,
             "ci95": [
-              0.7744,
-              0.8515
+              0.805,
+              0.8773
             ]
           },
           "severe_alert_recall": {
@@ -1268,12 +1309,12 @@
         "general_medicine": {
           "n_records": 300,
           "icd_top1_full": {
-            "value": 0.8161,
-            "k": 315,
+            "value": 0.8446,
+            "k": 326,
             "n": 386,
             "ci95": [
-              0.7744,
-              0.8515
+              0.805,
+              0.8773
             ]
           },
           "severe_alert_recall": {
@@ -1299,12 +1340,12 @@
         "site_c": {
           "n_records": 101,
           "icd_top1_full": {
-            "value": 0.7937,
-            "k": 100,
+            "value": 0.8333,
+            "k": 105,
             "n": 126,
             "ci95": [
-              0.7148,
-              0.8551
+              0.7586,
+              0.8883
             ]
           },
           "severe_alert_recall": {
@@ -1328,12 +1369,12 @@
         "site_a": {
           "n_records": 100,
           "icd_top1_full": {
-            "value": 0.814,
-            "k": 105,
+            "value": 0.845,
+            "k": 109,
             "n": 129,
             "ci95": [
-              0.7381,
-              0.8717
+              0.7726,
+              0.8973
             ]
           },
           "severe_alert_recall": {
@@ -1357,12 +1398,12 @@
         "site_b": {
           "n_records": 99,
           "icd_top1_full": {
-            "value": 0.8397,
-            "k": 110,
+            "value": 0.855,
+            "k": 112,
             "n": 131,
             "ci95": [
-              0.7673,
-              0.8927
+              0.7846,
+              0.9051
             ]
           },
           "severe_alert_recall": {
@@ -1388,7 +1429,7 @@
     "fairness": {
       "age_band": {
         "icd_top1_full": {
-          "gap_points": 13.8,
+          "gap_points": 15.26,
           "exceeds_target": true,
           "groups_with_min_n": 3
         },
@@ -1405,7 +1446,7 @@
       },
       "sex": {
         "icd_top1_full": {
-          "gap_points": 3.72,
+          "gap_points": 1.58,
           "exceeds_target": false,
           "groups_with_min_n": 2
         },
@@ -1473,7 +1514,7 @@
       },
       "site": {
         "icd_top1_full": {
-          "gap_points": 4.6,
+          "gap_points": 2.17,
           "exceeds_target": false,
           "groups_with_min_n": 3
         },

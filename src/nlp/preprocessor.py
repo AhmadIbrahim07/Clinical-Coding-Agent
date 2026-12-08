@@ -72,9 +72,30 @@ CONDITION_ABBREVIATIONS = {
 }
 
 
+# Staged CKD written compactly: "CKD4", "CKD-4", "CKD IV", "CKD stage IIIb", "stage IV CKD".
+# Kept out of CONDITION_ABBREVIATIONS on purpose: NER derives its abbreviation phrases from those
+# pattern strings, and roman numerals must never become standalone abbreviations. Stages 1-5 only
+# (3a/3b included); anything else (CKD6, CKD 0, CKD alone) is left for the plain CKD expansion.
+_CKD_STAGE = r"(?P<{g}>3\s*[ab]|[1-5]|III\s*[ab]|IV|V|III|II|I)"
+_CKD_AFTER = re.compile(r"(?i)\bCKD(?:\s*-\s*|\s*)(?:stage\s*-?\s*)?" + _CKD_STAGE.format(g="s") + r"(?![A-Za-z0-9])")
+_CKD_BEFORE = re.compile(r"(?i)\bstage\s*-?\s*" + _CKD_STAGE.format(g="s") + r"\s+CKD\b")
+_ROMAN = {"i": "1", "ii": "2", "iii": "3", "iv": "4", "v": "5"}
+
+
+def _ckd_stage(m: "re.Match") -> str:
+    s = re.sub(r"\s+", "", m.group("s")).lower()
+    sub = s[-1] if s[-1] in "ab" and s not in ("iv", "v") else ""
+    base = s[:-1] if sub else s
+    return f"Chronic kidney disease stage {_ROMAN.get(base, base)}{sub}"
+
+
+def expand_ckd_stage(text: str) -> str:
+    return _CKD_BEFORE.sub(_ckd_stage, _CKD_AFTER.sub(_ckd_stage, text))
+
+
 def expand_condition_abbreviations(text: str) -> str:
     """Expand diagnosis abbreviations only (frequency/form abbreviations are left alone)."""
-    out = text
+    out = expand_ckd_stage(text)
     for pattern, replacement in CONDITION_ABBREVIATIONS.items():
         out = re.sub(pattern, replacement, out)
     return out
