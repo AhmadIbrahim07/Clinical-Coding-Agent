@@ -131,9 +131,11 @@ budget pauses apply.
 **Validator, per sentence:**
 1. no citation → dropped;
 2. `[OCG x]` not among the provided passages → dropped;
-3. another ICD code named → dropped. *This rule was added during implementation; it was not in the
-   request.*
-4. a quoted string that is not an exact substring of the note span → dropped;
+3. another ICD code named → dropped. The explained code and chapter or category ranges such as
+   `D50-D89` are allowed. *This rule was added during implementation; the ranges exception was added
+   in round 2 (user decision).*
+4. a quoted string that is not an exact substring of the note span → dropped. Trailing `, . ; :`
+   inside the quotes is ignored (round 2).
 5. `[note]` without at least one such quote → dropped (user tightening).
 
 At most 3 sentences are kept. If none remain, `explanation.status = "explanation_rejected"` and no
@@ -162,28 +164,74 @@ Caveat: the queries were written by the engineer from the same document they sea
 whether known sections can be found. It is not evidence of clinical usefulness, and recall is near the
 ceiling.
 
-### Explanation faithfulness
+### Explanation faithfulness: round 1 and round 2
 
-Setup: the first 50 coded diagnoses of `synthetic_dev`, `openai/gpt-oss-120b`, tenant `eval-synthetic`.
+**Round 1** used the original validator and prompt, on the first 50 coded diagnoses of
+`synthetic_dev` (32 records).
 
-| Metric | Value |
-|---|---|
-| Explanations produced | 74 % (37 / 50) |
-| Rejected (no valid sentence) | 26 % (13 / 50) |
-| Sentences with valid citations | 66.7 % (38 / 57) |
-| Dropped: quote not in the note | 9 |
-| Dropped: names another code | 10 |
-| Groq usage | 45 calls, 6 cache hits, 38,870 + 6,469 tokens, 0 errors |
+After round 1 the user made three **spec fixes** (2026-12-08). They were decided before any new data
+was looked at, and are not tuning:
+1. The "names another code" rule allows chapter and category **ranges** (`D50-D89`, `I10–I15`) and
+   the code being explained.
+2. Trailing `, . ; :` **inside quotes** is stripped before the substring check.
+3. The prompt says: quote only text inside `<note>`, never the code title; cite an `[OCG …]` section
+   only if it directly supports the sentence, otherwise cite `[note]` only.
+
+All three have tests, written first.
+
+**Round 2** used the fixed validator and prompt on a **fresh sample**: the next 50 coded diagnoses
+from `synthetic_dev`, skipping every record used in round 1. That is 32 records, with no overlap.
+
+The middle column re-scores round 1's stored sentences with the fixed validator. It makes no new
+calls, and it separates the validator fix from the prompt fix.
+
+| Metric | Round 1 | Round 1, re-scored with the fixed validator | **Round 2 (fresh sample)** |
+|---|---|---|---|
+| Diagnoses | 50 | 50 | 50 |
+| Explanations produced | 74 % (37) | 86 % (43) | **86 % (43)** |
+| Rejected (no valid sentence) | 26 % (13) | 14 % (7) | **14 % (7)** |
+| Sentences with valid citations | 66.7 % (38/57) | 86.0 % (49/57) | **88.0 % (44/50)** |
+| Dropped: quote not in the note | 9 | 7 | 4 |
+| Dropped: names another code | 10 | 1 | 1 |
+| Dropped: uncited | 0 | 0 | 1 |
+| Groq calls (cache hits) | 45 (6) | 0 | 42 (8) |
+| Tokens (prompt + completion) | 38,870 + 6,469 | - | 37,707 + 5,137 |
+| Errors | 0 | - | 0 (1 retry) |
 
 **Reading.**
-- Quote drops are mostly the model quoting the *code title* or words like "unspecified" as if they
-  were note text; one is a punctuation artefact (`“T2DM,”`).
-- "Other code" drops are mostly chapter *ranges* ("D50‑D89", "I10‑I15"), not competing codes. One was
-  a real disagreement: the note says "CKD4", the code is N18.9, and the LLM argued for N18.4 citing
-  I.C.14.a.1. The sentence was correctly withheld, since explanations must not suggest code changes,
-  but it points to a likely coding miss ("CKD4" was not read as stage 4). This is recorded in the
-  backlog.
-- The validator was **not** tuned on these results; doing so would be tuning on the eval.
+- Most of the round-1 gain comes from the range fix: 9 of 10 "other code" drops were chapter ranges.
+- The prompt fix lowers quote drops (9 → 4 on fresh data).
+- The remaining quote drops are correct under the spec. The model quotes guideline words such as
+  "unspecified" as if they were note text.
+- The one "other code" drop in each round is the same real disagreement, on different records:
+  - the note says "CKD4", the code is N18.9, and the model argues for N18.4;
+  - it is withheld correctly, because explanations never suggest changes;
+  - it is a **high-priority coding bug** in the backlog (example `hard-00034`).
+- Round 2 kept 17 `[OCG …]` citations.
+
+**Five round-1 examples (kept sentences).**
+- K64.9 — "piles" without type or severity, so the unspecified code [note] "piles" [OCG I.A.9.b].
+- F41.1 — "Generalised anxeity disorder" corresponds to F41.1 [note].
+- N18.5 — "CKD stage 5" corresponds to N18.5 [note] [OCG I.C.14.a.1].
+- J45.909 — "Asthama" indicates asthma [note] [OCG I.C.10.a.1].
+- I10 — "HTN" indicates hypertension [note] [OCG I.C.9.a.8]. **Weak support:** I.C.9.a.8 is
+  "Hypertension, Controlled". The citation is valid but does not support the sentence, which shows
+  the limitation below.
+
+**Five round-2 examples.**
+- L93.0 — "Discoid lupus erythematosus" [note].
+- J02.9 — "Acute pharyngitus", no specific etiology, so the unspecified code [note] [OCG I.A.9.b].
+- I25.10 — "CAD" indicates coronary artery disease [note] [OCG I.C.9.b].
+- R20.2 — "pins", a sensory disturbance consistent with paresthesia [note] [OCG IV.D].
+- R20.2 — "needles in hands" [note]; symptom coding when no diagnosis is established [OCG IV.D].
+
+  The two R20.2 examples expose a separate extraction bug: "pins and needles in hands" is split on
+  "and" into two diagnoses (backlog).
+
+**Limitation, unchanged.** A valid citation is not support; the validator checks ids and quotes, not
+entailment. Side-by-side reviews for human judgement:
+- `reports/explanation_review.md` (round 1);
+- `reports/explanation_review_round2.md` (round 2).
 
 ## Consequences
 
@@ -197,8 +245,9 @@ Setup: the first 50 coded diagnoses of `synthetic_dev`, `openai/gpt-oss-120b`, t
 
 ## Backlog
 
-- Decide whether the "other code" rule should allow chapter ranges such as `D50-D89`.
-- Decide whether a trailing comma inside a quote should be tolerated.
-- Look into "CKD4" coded as N18.9 rather than N18.4.
+- The age/sex edit → I.C.16.a.4 mapping stays **disabled** (MISMATCH). It is in the backlog.
+- HIGH: "CKD4" coded as N18.9 rather than N18.4 (`hard-00034`); this also affects the I12/I13
+  combination code.
+- "pins and needles" is split on "and" during extraction.
 - Refit the evidence mapping when the FY2028 guidelines arrive. A section-id shift shows up as
   MISMATCH or NOT_FOUND in the mapping report.

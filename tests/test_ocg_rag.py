@@ -352,3 +352,42 @@ def test_new_fields_are_not_exported_to_fhir():
         d.guideline_evidence = [GuidelineEvidence(section_id="I.A.13", heading="h", page=10, text="t", cited_by="x")]
         d.explanation = {"sentences": ["s [note]"], "citations": ["note"]}
     assert norm(build_fhir_bundle(r)) == plain
+
+
+# ------------------------------------------------------------------ validator spec fixes (user decisions, round 2)
+@pytest.mark.parametrize("sentence", [
+    "Anemias are classified in Chapter 3 (D50-D89) [OCG I.C.3].",
+    "Anemias are classified in Chapter 3 (D50‑D89) [OCG I.C.3].",           # non-breaking hyphen
+    "Hypertension is assigned to categories I10–I15 [OCG I.C.3].",           # en dash
+    "Code E11.9 fits the documented diabetes [OCG I.C.3]."])                     # the explained code itself
+def test_ranges_and_the_explained_code_are_not_other_codes(sentence):
+    from src.coding.explain import validate
+    kept, dropped = validate([sentence], NOTE, {"I.C.3"}, code="E11.9")
+    assert kept == [sentence], dropped
+
+
+def test_a_real_other_code_is_still_dropped():
+    from src.coding.explain import validate
+    _, dropped = validate(['N18.4 fits "CKD stage 3" better [note].', "See D50-D89 and E11.22 [OCG I.C.3]."],
+                          NOTE, {"I.C.3"}, code="E11.9")
+    assert [d["reason"] for d in dropped] == ["other_code", "other_code"]
+
+
+@pytest.mark.parametrize("q", ['"Type 2 diabetes mellitus,"', '"CKD stage 3."', '"CKD stage 3;"', '“CKD stage 3:”'])
+def test_trailing_punctuation_inside_quotes_is_ignored(q):
+    from src.coding.explain import validate
+    kept, dropped = validate([f"The note documents {q} [note]."], NOTE, set(), code="E11.22")
+    assert len(kept) == 1, dropped
+
+
+def test_inner_punctuation_still_must_match():
+    from src.coding.explain import validate
+    _, dropped = validate(['The note documents "diabetes, CKD" [note].'], NOTE, set(), code="E11.22")
+    assert dropped and dropped[0]["reason"] == "quote_not_in_note"
+
+
+def test_prompt_rules_quote_only_note_and_cite_only_supporting_sections():
+    from src.coding.explain import SYSTEM
+    s = SYSTEM.lower()
+    assert "quote only text inside <note>" in s and "never the code title" in s
+    assert "only if it directly supports the sentence" in s and "otherwise cite [note] only" in s

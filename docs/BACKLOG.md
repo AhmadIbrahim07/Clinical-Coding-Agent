@@ -44,11 +44,25 @@ baselines regenerated in the same change.
   retrieval is now restricted to billable codes of the loaded edition (ADR 0004).
 - [ ] **Verify that non-billable codes never reach the FHIR export**, from any channel (separate
   verification item).
-- [ ] **"CKD4" is coded N18.9 instead of N18.4** (gold N18.4 on dev). The stage written without a
-  space is not read. It surfaced through an explanation the validator withheld (ADR 0005).
-- [ ] **Explanation validator decisions** (ADR 0005), for the user to decide:
-  - Should the "names another code" rule allow chapter ranges such as `D50-D89` (10 of 19 drops)?
-  - Should a trailing comma inside a quote be tolerated (`"T2DM,"`)?
+- [ ] **HIGH PRIORITY: "CKD4" is coded N18.9 instead of N18.4.** A stage written without a space
+  (`CKD4`) is not read as stage 4.
+  - Example: dev record `hard-00034`, diagnosis lines "HTN / CKD4 / CHF". Gold: N18.4 for CKD4 and
+    I13.0 for HTN. The pipeline codes N18.9.
+  - The same mention is in `hard-00067`, `hard-00118` and `hard-00143`.
+  - The CKD stage also selects the combination code: I12.0 vs I12.9, and I13.0 vs I13.2 with heart
+    failure.
+  - It surfaced through an LLM explanation that the validator withheld (ADR 0005).
+- [ ] **"pins and needles in hands" is split on "and"** into two diagnoses ("pins", "needles in
+  hands"), both coded R20.2; the gold is one diagnosis (dev). Found in the ADR 0005 round-2 sample.
+  Coordination splitting needs a list of fixed expressions.
+- [ ] **Age/sex edit → OCG I.C.16.a.4 mapping: disabled.** The section's heading is "Use of
+  Chapter 16 Codes after the Perinatal Period", which does not match an age/sex edit, so this is a
+  MISMATCH in `reports/ocg_citation_map.md`. No guideline evidence is shown for this rule. If one is
+  wanted, find the right section; the age/sex limits come from the Tabular List chapter notes, not
+  from an OCG section.
+- [x] **Explanation validator decisions** (user, ADR 0005 round 2): the "names another code" rule
+  allows chapter and category ranges (`D50-D89`) and the explained code itself. Trailing `, . ; :`
+  inside quotes is ignored.
 - [ ] **Explanation support review**: a human must check `reports/explanation_review.md`. Citation
   validity does not prove the cited passage supports the sentence.
 

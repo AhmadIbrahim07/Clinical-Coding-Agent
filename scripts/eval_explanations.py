@@ -3,6 +3,8 @@ Explanation faithfulness eval (docs/adr/0005-guideline-rag.md). Synthetic data o
 
     python scripts/eval_explanations.py [--model openai/gpt-oss-120b] [--n 50]
         -> reports/explanation_eval.json, reports/explanation_review.md
+    python scripts/eval_explanations.py --exclude-from reports/explanation_eval.json --suffix _round2
+        -> a FRESH sample: the next N coded diagnoses from records not used in that earlier run
 
 Runs the pipeline on data/eval/synthetic_dev.jsonl as the synthetic tenant "eval-synthetic" with
 LLM_EXPLANATIONS and OCG_GUIDELINE_EVIDENCE on (rewrite and selector off: coding stays the
@@ -30,7 +32,14 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="openai/gpt-oss-120b")
     ap.add_argument("--n", type=int, default=50)
+    ap.add_argument("--exclude-from", default=None,
+                    help="an earlier explanation_eval json: its records are skipped (fresh sample)")
+    ap.add_argument("--suffix", default="", help="output name suffix, e.g. _round2")
     a = ap.parse_args(argv)
+    excluded = set()
+    if a.exclude_from:
+        prev = json.loads((ROOT / a.exclude_from).read_text(encoding="utf-8"))
+        excluded = {it["record_id"] for it in prev["items"]}
 
     from src.config import settings
     settings.ENVIRONMENT = "test" if settings.ENVIRONMENT == "production" else settings.ENVIRONMENT
@@ -61,6 +70,8 @@ def main(argv=None):
     items = []
     try:
         for rec in records:
+            if rec.record_id in excluded:
+                continue
             r = orch.process_document(rec.text, date_of_service=rec.date_of_service, tenant_id=TENANT)
             for d in r.diagnoses:
                 if _eligible(d) and len(items) < a.n:
@@ -72,7 +83,7 @@ def main(argv=None):
             if len(items) >= a.n:
                 break
     except P.LLMBudgetExhausted as exc:
-        out = ROOT / "reports" / "explanation_eval.incomplete.json"
+        out = ROOT / "reports" / f"explanation_eval{a.suffix}.incomplete.json"
         out.write_text(json.dumps({"incomplete": True, "reason": str(exc), "done": len(items),
                                    "usage": P.usage_snapshot()}, indent=2), encoding="utf-8")
         print(f"INCOMPLETE: {exc} - rerun later (cached calls are free)")
@@ -99,13 +110,15 @@ def main(argv=None):
         "llm_usage": usage,
     }
     out = {"dataset": "data/eval/synthetic_dev.jsonl", "tenant": TENANT, "model": a.model,
+           "excluded_records_from": a.exclude_from, "excluded_records": len(excluded),
            "limitation": LIMITATION, "metrics": metrics, "items": items}
-    (ROOT / "reports" / "explanation_eval.json").write_text(json.dumps(out, indent=2, default=str) + "\n",
+    (ROOT / "reports" / f"explanation_eval{a.suffix}.json").write_text(json.dumps(out, indent=2, default=str) + "\n",
                                                             encoding="utf-8", newline="\n")
-    (ROOT / "reports" / "explanation_eval.incomplete.json").unlink(missing_ok=True)
+    (ROOT / "reports" / f"explanation_eval{a.suffix}.incomplete.json").unlink(missing_ok=True)
 
     produced = [it for it in items if (it["explanation"] or {}).get("status") == "ok"]
-    md = [f"# Explanation review ({a.model}, synthetic_dev, first {n} coded diagnoses)", "", f"> {LIMITATION}", "",
+    sample = f"next {n} coded diagnoses, excluding the {len(excluded)} records of {a.exclude_from}" if excluded         else f"first {n} coded diagnoses"
+    md = [f"# Explanation review ({a.model}, synthetic_dev, {sample})", "", f"> {LIMITATION}", "",
           "| Metric | Value |", "|---|---|"]
     for k in ("diagnoses", "explanations_produced_pct", "rejected_pct", "unavailable", "sentences_total",
               "sentences_valid_citation_pct"):
@@ -125,7 +138,7 @@ def main(argv=None):
             md += ["", f"**Cited passage OCG {sid}: {sec.get('heading')} (p. {sec.get('page')})**", "",
                    "> " + (text[:900] + (" ..." if len(text) > 900 else ""))]
         md += ["", "Supported? ☐ yes ☐ partly ☐ no", ""]
-    (ROOT / "reports" / "explanation_review.md").write_text("\n".join(md) + "\n", encoding="utf-8", newline="\n")
+    (ROOT / "reports" / f"explanation_review{a.suffix}.md").write_text("\n".join(md) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps(metrics, indent=2))
     for it in produced[:5]:
         print(f"\n{it['code']} {it['title']} | note: {it['note_span']!r}")
