@@ -167,6 +167,11 @@ class Settings(BaseSettings):
     LLM_SELECTOR_TEMPERATURE: float = 0.5     # >0 so the n samples can disagree (user decision 2026-12-05)
     # LLM query rewrite (src/coding/llm_rewrite.py): weak mentions -> standard clinical terms -> normal retrieval
     LLM_QUERY_REWRITE: bool = False
+    # Grounded explanations (src/coding/explain.py, docs/adr/0005): cited, validated; never change codes.
+    # Same gating as the rewrite/selector (synthetic tenants, never production).
+    LLM_EXPLANATIONS: bool = False
+    # OCG guideline evidence (src/knowledge/citations.py, docs/adr/0005): display only, verified mappings.
+    OCG_GUIDELINE_EVIDENCE: bool = False
     # Groq (OpenAI-compatible; docs/adr/0004). External API: allowed ONLY for data_class "synthetic" tenants,
     # with EXTERNAL_APIS_ENABLED, never in production. Key from GROQ_API_KEY (environment or .env), never logged.
     GROQ_BASE_URL: str = "https://api.groq.com/openai/v1"

@@ -44,6 +44,13 @@ baselines regenerated in the same change.
   retrieval is now restricted to billable codes of the loaded edition (ADR 0004).
 - [ ] **Verify that non-billable codes never reach the FHIR export**, from any channel (separate
   verification item).
+- [ ] **"CKD4" is coded N18.9 instead of N18.4** (gold N18.4 on dev). The stage written without a
+  space is not read. It surfaced through an explanation the validator withheld (ADR 0005).
+- [ ] **Explanation validator decisions** (ADR 0005), for the user to decide:
+  - Should the "names another code" rule allow chapter ranges such as `D50-D89` (10 of 19 drops)?
+  - Should a trailing comma inside a quote be tolerated (`"T2DM,"`)?
+- [ ] **Explanation support review**: a human must check `reports/explanation_review.md`. Citation
+  validity does not prove the cited passage supports the sentence.
 
 ## Pharmacist decisions pending
 

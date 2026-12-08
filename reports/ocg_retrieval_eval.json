@@ -1,0 +1,1278 @@
+{
+  "queries": 40,
+  "store": {
+    "edition": "FY2027",
+    "count": 479,
+    "db_sha256": "3f1c432425f818c877ad0c8dbf11675d4c869cf1cd9bd0d283a581a04581800e",
+    "source_sha256": "1f0065b609b678e98f85bf047b3b012c6a88ba3222e42be2f2435889e05738ab"
+  },
+  "caveat": "Queries and gold were written by the engineer from the same guideline document that is searched; this measures findability of known sections, not clinical usefulness.",
+  "metrics": {
+    "bm25": {
+      "recall_at_3": 0.975,
+      "mrr_at_10": 0.9,
+      "misses_at_3": [
+        "ocg-008"
+      ]
+    },
+    "embedding": {
+      "recall_at_3": 1.0,
+      "mrr_at_10": 0.9083,
+      "misses_at_3": []
+    },
+    "fused": {
+      "recall_at_3": 1.0,
+      "mrr_at_10": 0.925,
+      "misses_at_3": []
+    }
+  },
+  "per_query": [
+    {
+      "id": "ocg-001",
+      "query": "hypertension with chronic kidney disease",
+      "gold": [
+        "I.C.9.a.2"
+      ],
+      "bm25": {
+        "top3": [
+          "I.C.9.a.3",
+          "I.C.9.a.2",
+          "I.C.15.d"
+        ],
+        "rank": 2
+      },
+      "embedding": {
+        "top3": [
+          "I.C.9.a.3",
+          "I.C.9.a.2",
+          "I.C.14.a.3"
+        ],
+        "rank": 2
+      },
+      "fused": {
+        "top3": [
+          "I.C.9.a.3",
+          "I.C.9.a.2",
+          "I.C.14.a.3"
+        ],
+        "rank": 2
+      }
+    },
+    {
+      "id": "ocg-002",
+      "query": "type of diabetes not documented",
+      "gold": [
+        "I.C.4.a.2"
+      ],
+      "bm25": {
+        "top3": [
+          "I.C.4.a.2",
+          "I.C.4.a.1.b",
+          "I.C.4.a.1.a"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.C.4.a.2",
+          "I.C.4.a.1",
+          "I.C.4.a.1.b"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.C.4.a.2",
+          "I.C.4.a.1.b",
+          "I.C.4.a.1"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-003",
+      "query": "code first etiology manifestation",
+      "gold": [
+        "I.A.13"
+      ],
+      "bm25": {
+        "top3": [
+          "I.A.13",
+          "I.B.7",
+          "I.C.1.g.1.d"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.B.7",
+          "I.A.13",
+          "I.C.21.c.15"
+        ],
+        "rank": 2
+      },
+      "fused": {
+        "top3": [
+          "I.A.13",
+          "I.B.7",
+          "I.B.9"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-004",
+      "query": "can two codes be reported together when one has an Excludes1 note",
+      "gold": [
+        "I.A.12.a"
+      ],
+      "bm25": {
+        "top3": [
+          "I.A.12.a",
+          "I.A.12.b",
+          "I.C.2.i"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.A.12.a",
+          "I.A.12.b",
+          "I.A.12"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.A.12.a",
+          "I.A.12.b",
+          "I.A.12"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-005",
+      "query": "Excludes2 note: condition not part of the condition represented by the code",
+      "gold": [
+        "I.A.12.b"
+      ],
+      "bm25": {
+        "top3": [
+          "I.A.12.b",
+          "I.B.7",
+          "I.A.17"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.A.12.b",
+          "I.A.12.a",
+          "I.A.12"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.A.12.b",
+          "I.B.7",
+          "I.A.12.a"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-006",
+      "query": "the word with in the index presumes a causal relationship between two conditions",
+      "gold": [
+        "I.A.15"
+      ],
+      "bm25": {
+        "top3": [
+          "I.A.15",
+          "I.C.9.a",
+          "I.C.1.d.5.a"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.A.15",
+          "I.C.9.a",
+          "II.B"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.A.15",
+          "I.C.9.a",
+          "II.B"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-007",
+      "query": "placeholder character X to allow future expansion",
+      "gold": [
+        "I.A.4"
+      ],
+      "bm25": {
+        "top3": [
+          "I.A.4",
+          "I.A.5",
+          "I.C.11"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.A.4",
+          "I.A.5",
+          "I.C.19.a"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.A.4",
+          "I.A.5",
+          "I.C.7.a.5"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-008",
+      "query": "seventh character required for a valid code",
+      "gold": [
+        "I.A.5"
+      ],
+      "bm25": {
+        "top3": [
+          "I.C.7.a.5",
+          "I.A.4",
+          "I.C.7.a.2"
+        ],
+        "rank": 6
+      },
+      "embedding": {
+        "top3": [
+          "I.A.5",
+          "IV.F.2",
+          "I.C.19.a"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "IV.F.2",
+          "I.A.5",
+          "I.A.3"
+        ],
+        "rank": 2
+      }
+    },
+    {
+      "id": "ocg-009",
+      "query": "meaning of NEC and NOS abbreviations",
+      "gold": [
+        "I.A.6.a",
+        "I.A.6.b"
+      ],
+      "bm25": {
+        "top3": [
+          "I.A.6.b",
+          "I.A.6.a",
+          "I.A.6"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.A.6.b",
+          "I.A.6.a",
+          "I.C.15.a.6"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.A.6.b",
+          "I.A.6.a",
+          "I.A.9.a"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-010",
+      "query": "default code listed next to a main term in the alphabetic index",
+      "gold": [
+        "I.A.18"
+      ],
+      "bm25": {
+        "top3": [
+          "I.A.18",
+          "I.A.16",
+          "I.A.7"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.A.18",
+          "I.B.1",
+          "I.A.6.a"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.A.18",
+          "I.A.16",
+          "I.B.1"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-011",
+      "query": "signs and symptoms routinely associated with a disease should not be coded separately",
+      "gold": [
+        "I.B.5"
+      ],
+      "bm25": {
+        "top3": [
+          "I.B.6",
+          "I.C.18.b",
+          "I.B.5"
+        ],
+        "rank": 3
+      },
+      "embedding": {
+        "top3": [
+          "I.B.6",
+          "I.B.5",
+          "I.C.18.b"
+        ],
+        "rank": 2
+      },
+      "fused": {
+        "top3": [
+          "I.B.6",
+          "I.B.5",
+          "I.C.18.b"
+        ],
+        "rank": 2
+      }
+    },
+    {
+      "id": "ocg-012",
+      "query": "symptom codes acceptable when no definitive diagnosis has been established",
+      "gold": [
+        "I.B.4"
+      ],
+      "bm25": {
+        "top3": [
+          "I.C.18.a",
+          "I.B.4",
+          "I.B.18"
+        ],
+        "rank": 2
+      },
+      "embedding": {
+        "top3": [
+          "I.B.18",
+          "I.C.18.b",
+          "I.B.4"
+        ],
+        "rank": 3
+      },
+      "fused": {
+        "top3": [
+          "I.B.18",
+          "I.B.4",
+          "I.C.18.a"
+        ],
+        "rank": 2
+      }
+    },
+    {
+      "id": "ocg-013",
+      "query": "condition described as both acute and chronic",
+      "gold": [
+        "I.B.8"
+      ],
+      "bm25": {
+        "top3": [
+          "I.B.8",
+          "I.C.9.a.2",
+          "I.C.10.a.1"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.B.8",
+          "II.D",
+          "IV.I"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.B.8",
+          "I.C.10.a.1",
+          "I.C.10.b.3"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-014",
+      "query": "residual effect after the acute phase of an illness has ended",
+      "gold": [
+        "I.B.10"
+      ],
+      "bm25": {
+        "top3": [
+          "I.B.10",
+          "I.C.1.g.1.j",
+          "I.C.13.c"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.B.10",
+          "I.C.20.i.3",
+          "I.C.21.c.8"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.B.10",
+          "I.C.20.i.3",
+          "I.C.10.b.2"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-015",
+      "query": "condition described as impending or threatened at discharge",
+      "gold": [
+        "I.B.11"
+      ],
+      "bm25": {
+        "top3": [
+          "I.B.11",
+          "I.C.12.a.5",
+          "I.B.8"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.B.11",
+          "III.C",
+          "II.H"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.B.11",
+          "III.C",
+          "II.H"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-016",
+      "query": "right, left or bilateral side of the condition",
+      "gold": [
+        "I.B.13"
+      ],
+      "bm25": {
+        "top3": [
+          "I.B.13",
+          "I.C.6.a",
+          "I.C.9.d.1"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.B.13",
+          "II.D",
+          "I.C.6.a"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.B.13",
+          "I.C.6.a",
+          "I.C.9.d.1"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-017",
+      "query": "body mass index documented by a dietitian rather than the provider",
+      "gold": [
+        "I.B.14"
+      ],
+      "bm25": {
+        "top3": [
+          "I.B.14",
+          "I.A.1",
+          "I.C.2"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.B.14",
+          "I.C.4.b",
+          "I.C.4.b.1"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.B.14",
+          "I.A.15",
+          "I.C.5.b.5"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-018",
+      "query": "borderline diagnosis coded as confirmed",
+      "gold": [
+        "I.B.17"
+      ],
+      "bm25": {
+        "top3": [
+          "I.B.17",
+          "II.D",
+          "I.C.10.e"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.B.17",
+          "II.H",
+          "III.C"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.B.17",
+          "I.C.1.f.1",
+          "I.C.1.g.1.a"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-019",
+      "query": "complication of care requires a cause-and-effect relationship",
+      "gold": [
+        "I.B.16"
+      ],
+      "bm25": {
+        "top3": [
+          "I.B.16",
+          "I.C.20.i.3",
+          "I.C.19.g.4"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.B.16",
+          "I.C.19.g",
+          "I.C.19.g.4"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.B.16",
+          "I.C.19.g.4",
+          "II.G"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-020",
+      "query": "patient takes insulin and oral hypoglycemic drugs long-term use codes",
+      "gold": [
+        "I.C.4.a.3"
+      ],
+      "bm25": {
+        "top3": [
+          "I.C.4.a.6.a",
+          "I.C.4.a.3",
+          "I.C.15.i"
+        ],
+        "rank": 2
+      },
+      "embedding": {
+        "top3": [
+          "I.C.4.a.6.a",
+          "I.C.4.a.3",
+          "I.C.15.h"
+        ],
+        "rank": 2
+      },
+      "fused": {
+        "top3": [
+          "I.C.4.a.6.a",
+          "I.C.4.a.3",
+          "I.C.15.h"
+        ],
+        "rank": 2
+      }
+    },
+    {
+      "id": "ocg-021",
+      "query": "secondary diabetes caused by drugs or another condition",
+      "gold": [
+        "I.C.4.a.6"
+      ],
+      "bm25": {
+        "top3": [
+          "I.C.4.a.6",
+          "I.C.4.a.6.b.ii",
+          "I.C.4.a.6.a"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.C.4.a.6.b.ii",
+          "I.C.4.a.6",
+          "I.C.4.a.6.a"
+        ],
+        "rank": 2
+      },
+      "fused": {
+        "top3": [
+          "I.C.4.a.6",
+          "I.C.4.a.6.b.ii",
+          "I.C.4.a.6.a"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-022",
+      "query": "gestational diabetes during pregnancy",
+      "gold": [
+        "I.C.15.i",
+        "I.C.4.a.4",
+        "I.C.15.g"
+      ],
+      "bm25": {
+        "top3": [
+          "I.C.15.i",
+          "I.C.4.a.4",
+          "I.C.15.g"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.C.15.i",
+          "I.C.15.g",
+          "I.C.4.a.4"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.C.15.i",
+          "I.C.15.g",
+          "I.C.4.a.4"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-023",
+      "query": "hypertension with heart failure causal relationship presumed",
+      "gold": [
+        "I.C.9.a.1"
+      ],
+      "bm25": {
+        "top3": [
+          "I.C.9.a.1",
+          "I.C.9.a",
+          "I.C.9.a.3"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.C.9.a",
+          "I.C.9.a.1",
+          "I.C.9.a.6"
+        ],
+        "rank": 2
+      },
+      "fused": {
+        "top3": [
+          "I.C.9.a",
+          "I.C.9.a.1",
+          "I.C.9.a.3"
+        ],
+        "rank": 2
+      }
+    },
+    {
+      "id": "ocg-024",
+      "query": "hypertension with both heart disease and chronic kidney disease",
+      "gold": [
+        "I.C.9.a.3"
+      ],
+      "bm25": {
+        "top3": [
+          "I.C.9.a.3",
+          "I.C.15.d",
+          "I.C.9.a.2"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.C.9.a.3",
+          "I.C.9.a",
+          "I.C.9.a.2"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.C.9.a.3",
+          "I.C.9.a.2",
+          "I.C.15.d"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-025",
+      "query": "elevated blood pressure reading without a diagnosis of hypertension",
+      "gold": [
+        "I.C.9.a.7"
+      ],
+      "bm25": {
+        "top3": [
+          "I.C.9.a.7",
+          "I.C.9.a.12",
+          "I.B.14"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.C.9.a.7",
+          "I.C.9.a.9",
+          "I.C.9.a"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.C.9.a.7",
+          "I.C.9.a.9",
+          "I.C.9.a.12"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-026",
+      "query": "hypertensive urgency or emergency",
+      "gold": [
+        "I.C.9.a.10"
+      ],
+      "bm25": {
+        "top3": [
+          "I.C.9.a.10",
+          "I.C.15.d",
+          "I.C.9.a.4"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.C.9.a.10",
+          "I.C.9.a.7",
+          "I.C.9.a.9"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.C.9.a.10",
+          "I.C.9.a.4",
+          "I.C.15.d"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-027",
+      "query": "sequencing of severe sepsis present on admission",
+      "gold": [
+        "I.C.1.d.3"
+      ],
+      "bm25": {
+        "top3": [
+          "I.C.1.d.3",
+          "I.C.1.d.4",
+          "I.C.15.j"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.C.1.d.3",
+          "I.C.1.d.4",
+          "I.C.1.d.1.b"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.C.1.d.3",
+          "I.C.1.d.4",
+          "I.C.1.d.6"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-028",
+      "query": "septic shock code assignment",
+      "gold": [
+        "I.C.1.d.2"
+      ],
+      "bm25": {
+        "top3": [
+          "I.C.1.d.2",
+          "I.C.1.d.5.c",
+          "I.C.1.d.7"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.C.1.d.2",
+          "I.C.1.d.1.b",
+          "I.C.1.d.5.c"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.C.1.d.2",
+          "I.C.1.d.5.c",
+          "I.C.1.d.1.b"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-029",
+      "query": "sepsis with a localized infection such as pneumonia, which is sequenced first",
+      "gold": [
+        "I.C.1.d.4"
+      ],
+      "bm25": {
+        "top3": [
+          "I.C.1.d.4",
+          "I.C.1.d.6",
+          "I.C.1.g.1.b"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.C.1.d.4",
+          "I.C.1.d.2",
+          "I.C.1.d.6"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.C.1.d.4",
+          "I.C.1.d.6",
+          "I.C.1.d.2"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-030",
+      "query": "pre-existing hypertension during pregnancy",
+      "gold": [
+        "I.C.15.d"
+      ],
+      "bm25": {
+        "top3": [
+          "I.C.15.d",
+          "I.C.15.c",
+          "I.C.9.a.7"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.C.15.d",
+          "I.C.9.a.7",
+          "I.C.15.c"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.C.15.d",
+          "I.C.15.c",
+          "I.C.9.a.7"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-031",
+      "query": "trimester not documented in an obstetric code",
+      "gold": [
+        "I.C.15.a.5",
+        "I.C.15.a.3"
+      ],
+      "bm25": {
+        "top3": [
+          "I.C.15.a.5",
+          "I.C.15.a.3",
+          "I.C.15.a.4"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.C.15.a.3",
+          "I.C.15.a.5",
+          "I.C.15.a.4"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.C.15.a.3",
+          "I.C.15.a.5",
+          "I.C.15.a.4"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-032",
+      "query": "initial versus subsequent encounter seventh character for fractures",
+      "gold": [
+        "I.C.19.c.1",
+        "I.C.19.a"
+      ],
+      "bm25": {
+        "top3": [
+          "I.C.19.c.1",
+          "I.C.19.a",
+          "I.C.20.a.2"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.C.19.c.1",
+          "I.C.19.a",
+          "I.C.13.c"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.C.19.c.1",
+          "I.C.19.a",
+          "I.C.20.a.2"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-033",
+      "query": "sequencing burns of different degrees and related conditions",
+      "gold": [
+        "I.C.19.d.1"
+      ],
+      "bm25": {
+        "top3": [
+          "I.C.19.d.2",
+          "I.C.19.d.1",
+          "I.C.19.d"
+        ],
+        "rank": 2
+      },
+      "embedding": {
+        "top3": [
+          "I.C.19.d.1",
+          "I.C.19.d.2",
+          "I.C.19.d"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.C.19.d.1",
+          "I.C.19.d.2",
+          "I.C.19.d"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-034",
+      "query": "do not assign codes directly from the table of drugs and chemicals",
+      "gold": [
+        "I.C.19.e.1"
+      ],
+      "bm25": {
+        "top3": [
+          "I.C.19.e.1",
+          "I.C.19.e.4",
+          "I.A.1"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.C.19.e.1",
+          "I.C.19.e.5.c",
+          "I.C.19.e.4"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.C.19.e.1",
+          "I.C.19.e.4",
+          "I.C.4.a.3"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-035",
+      "query": "personal history of a condition that no longer exists Z code",
+      "gold": [
+        "I.C.21.c.4"
+      ],
+      "bm25": {
+        "top3": [
+          "I.C.21.c.4",
+          "I.C.21.c.8",
+          "IV.J"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.C.21.c.4",
+          "I.C.21.c.3",
+          "III.A"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.C.21.c.4",
+          "I.C.21.c.14",
+          "I.C.21.c.8"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-036",
+      "query": "screening test in an asymptomatic patient",
+      "gold": [
+        "I.C.21.c.5"
+      ],
+      "bm25": {
+        "top3": [
+          "I.C.21.c.5",
+          "I.C.1.g.1.h",
+          "I.C.1.a.2.i"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.C.21.c.5",
+          "III.B",
+          "I.C.1.g.1.h"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.C.21.c.5",
+          "I.C.1.g.1.h",
+          "I.C.1.g.1.f"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-037",
+      "query": "Z codes that may only be reported as principal or first-listed diagnosis",
+      "gold": [
+        "I.C.21.c.15"
+      ],
+      "bm25": {
+        "top3": [
+          "I.C.21.a",
+          "I.C.21.c.15",
+          "I.B.19.d"
+        ],
+        "rank": 2
+      },
+      "embedding": {
+        "top3": [
+          "I.C.21.c.15",
+          "I.C.16.a.2",
+          "I.C.6.b.1.a"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.C.21.c.15",
+          "I.C.21.c.6",
+          "I.C.21.a"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-038",
+      "query": "social determinants of health documented by a social worker or nurse",
+      "gold": [
+        "I.C.21.c.17"
+      ],
+      "bm25": {
+        "top3": [
+          "I.C.21.c.17",
+          "I.B.14",
+          "I.C.21.c.10"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "I.C.21.c.17",
+          "IV.Q",
+          "I.B.14"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "I.C.21.c.17",
+          "I.B.14",
+          "IV.Q"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-039",
+      "query": "probable, suspected or rule out diagnosis in an outpatient visit",
+      "gold": [
+        "IV.H",
+        "II.H",
+        "III.C"
+      ],
+      "bm25": {
+        "top3": [
+          "IV.H",
+          "IV",
+          "IV.L"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "II.H",
+          "III.C",
+          "IV.H"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "IV.H",
+          "II.H",
+          "III.C"
+        ],
+        "rank": 1
+      }
+    },
+    {
+      "id": "ocg-040",
+      "query": "two or more diagnoses equally meet the definition for principal diagnosis",
+      "gold": [
+        "II.C"
+      ],
+      "bm25": {
+        "top3": [
+          "II.C",
+          "I.C.10.b.3",
+          "II.B"
+        ],
+        "rank": 1
+      },
+      "embedding": {
+        "top3": [
+          "II.C",
+          "II.B",
+          "II.D"
+        ],
+        "rank": 1
+      },
+      "fused": {
+        "top3": [
+          "II.C",
+          "II.B",
+          "I.C.10.b.3"
+        ],
+        "rank": 1
+      }
+    }
+  ]
+}

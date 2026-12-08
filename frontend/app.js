@@ -499,7 +499,21 @@ function renderDiagnosisCard(d) {
   if (top && top.code_system_version) notes.push(el("div", { class: "note-line", text: `${top.code_system} ${top.code_system_version}${top.billable === false ? " (not billable)" : ""}` }));
   const flags = [...(d.rule_flags || []), ...((top && top.rule_flags) || [])];
   if (flags.length) notes.push(el("div", { class: "diag-meta-row" }, ...pills([...new Set(flags)])));
-  [fold("Alternatives", alts), fold("Coding notes", notes)].forEach(f => { if (f) card.appendChild(f); });
+  const xp = d.explanation;
+  if (xp && xp.status === "ok" && (xp.sentences || []).length) {
+    card.appendChild(el("div", { class: "explain-box" },
+      el("strong", { text: "Explanation (AI, cited; does not change the code): " }),
+      el("span", { text: xp.sentences.join(" ") }),
+      el("div", { class: "diag-meta-row" }, ...pills((xp.citations || []).map(c => c === "note" ? "note" : `OCG ${c}`), "cite-pill"))));
+  } else if (xp && xp.status === "explanation_rejected") {
+    card.appendChild(el("div", { class: "note-line", text: "Explanation withheld: no sentence passed the citation checks." }));
+  }
+  const guide = (d.guideline_evidence || []).map(g => el("div", { class: "guideline-evidence" },
+    el("div", { class: "guideline-head", text: `OCG ${g.section_id}: ${g.heading}${g.page ? ` (p. ${g.page})` : ""}` }),
+    el("div", { class: "note-line", text: `Cited by: ${g.cited_by}` }),
+    el("details", {}, el("summary", { text: "Guideline text" }), el("div", { class: "guideline-text", text: g.text }))));
+  [fold("Alternatives", alts), fold("Coding notes", notes), fold("Guideline evidence (ICD-10-CM Official Guidelines)", guide)]
+    .forEach(f => { if (f) card.appendChild(f); });
   return card;
 }
 

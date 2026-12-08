@@ -291,6 +291,12 @@ details.fold > summary::-webkit-details-marker { display: none; }
 .fold-body { display: flex; flex-direction: column; gap: 8px; padding: 6px 0 2px; font-size: 13px; }
 .alt-row { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
 .note-line { color: var(--muted); overflow-wrap: anywhere; }
+.explain-box { background: var(--surface-2, transparent); border-left: 3px solid var(--accent); padding: 8px 12px; font-size: 13px; }
+.explain-box strong { color: var(--text); }
+.cite-pill { display: inline-block; font-size: 11px; padding: 1px 6px; border: 1px solid var(--border); border-radius: 999px; color: var(--muted); }
+.guideline-evidence { border-left: 2px solid var(--border); padding-left: 8px; }
+.guideline-head { font-weight: 600; color: var(--text); }
+.guideline-text { white-space: pre-wrap; color: var(--muted); max-height: 240px; overflow: auto; }
 .code-edit { display: flex; flex-direction: column; gap: 6px; }
 .code-edit > .btn-xs { align-self: flex-start; }
 .code-search { width: 100%; }
