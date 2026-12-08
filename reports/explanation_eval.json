@@ -1,0 +1,2156 @@
+{
+  "dataset": "data/eval/synthetic_dev.jsonl",
+  "tenant": "eval-synthetic",
+  "model": "openai/gpt-oss-120b",
+  "limitation": "A valid citation does not mean the cited passage supports the sentence: the validator checks that section ids were provided and that quotes are exact substrings of the note, not entailment. Support must be judged by a human (see the side-by-side review).",
+  "metrics": {
+    "diagnoses": 50,
+    "explanations_produced_pct": 74.0,
+    "rejected_pct": 26.0,
+    "unavailable": 0,
+    "sentences_total": 57,
+    "sentences_valid_citation_pct": 66.7,
+    "drop_reasons": {
+      "quote_not_in_note": 9,
+      "other_code": 10
+    },
+    "llm_usage": {
+      "calls": 45,
+      "cache_hits": 6,
+      "prompt_tokens": 38870,
+      "completion_tokens": 6469,
+      "retries": 0,
+      "errors": 0,
+      "wait_seconds": 203.55882930045482
+    }
+  },
+  "items": [
+    {
+      "record_id": "hard-00001",
+      "diagnosis": "Hyperlipedemia",
+      "note_span": "Hyperlipedemia",
+      "code": "E78.5",
+      "title": "Hyperlipidemia, unspecified",
+      "evidence_sections": [],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The documentation states \u201cHyperlipedemia\u201d, indicating a hyperlipidemia without specifying type, which aligns with the unspecified category E78.5; \u201cHyperlipedemia\u201d is used as the source text [note] and the guideline on unspecified codes supports using an unspecified code when the record lacks detail [OCG I.A.9.b]"
+        ],
+        "citations": [
+          "I.A.9.b",
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.C.9.a.1",
+            "heading": "Hypertension with Heart Disease",
+            "page": 50
+          },
+          {
+            "section_id": "I.C.9.e.2",
+            "heading": "Acute myocardial infarction, unspecified",
+            "page": 54
+          },
+          {
+            "section_id": "I.A.9.b",
+            "heading": "\u201cUnspecified\u201d codes",
+            "page": 9
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "E78.5"
+      }
+    },
+    {
+      "record_id": "hard-00001",
+      "diagnosis": "T2DM",
+      "note_span": "T2DM",
+      "code": "E11.9",
+      "title": "Type 2 diabetes mellitus without complications",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "explanation_rejected",
+        "sentences": [],
+        "citations": [],
+        "dropped": [
+          {
+            "sentence": "The note contains the abbreviation \u201cT2DM,\u201d which denotes type 2 diabetes mellitus, so the default code for type 2 diabetes without documented complications is E11.9 [note] \"T2DM\" [OCG I.C.4.a.2]",
+            "reason": "quote_not_in_note"
+          }
+        ],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.4.a.1.b",
+            "heading": "Type 2 diabetes mellitus in remission",
+            "page": 40
+          },
+          {
+            "section_id": "I.C.4.a.2",
+            "heading": "Type of diabetes mellitus not documented",
+            "page": 40
+          },
+          {
+            "section_id": "I.C.4.a.3",
+            "heading": "Diabetes mellitus and the use of insulin, oral hypoglycemics, and injectable non-insulin drugs",
+            "page": 40
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "E11.9"
+      }
+    },
+    {
+      "record_id": "hard-00001",
+      "diagnosis": "piles",
+      "note_span": "piles",
+      "code": "K64.9",
+      "title": "Unspecified hemorrhoids",
+      "evidence_sections": [],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The documentation records \u201cpiles\u201d without specifying type or severity, so an unspecified hemorrhoids code is appropriate [note] \"piles\" [OCG I.A.9.b]"
+        ],
+        "citations": [
+          "I.A.9.b",
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.A.9.b",
+            "heading": "\u201cUnspecified\u201d codes",
+            "page": 9
+          },
+          {
+            "section_id": "I.C.9.e.2",
+            "heading": "Acute myocardial infarction, unspecified",
+            "page": 54
+          },
+          {
+            "section_id": "I.C.15.a.5",
+            "heading": "Unspecified trimester",
+            "page": 64
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "K64.9"
+      }
+    },
+    {
+      "record_id": "hard-00002",
+      "diagnosis": "Sickle cell disease",
+      "note_span": "Sickle cell disease",
+      "code": "D57.1",
+      "title": "Sickle-cell disease without crisis",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "explanation_rejected",
+        "sentences": [],
+        "citations": [],
+        "dropped": [
+          {
+            "sentence": "The code D57.1 \u201cSickle-cell disease without crisis\u201d directly matches the documented condition \u201cSickle cell disease\u201d in the note [note].",
+            "reason": "quote_not_in_note"
+          },
+          {
+            "sentence": "This code is appropriate as it falls within Chapter 3: Diseases of the blood and blood-forming organs (D50\u2011D89) which includes sickle\u2011cell disorders [OCG I.C.3].",
+            "reason": "other_code"
+          }
+        ],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.9.a.10",
+            "heading": "Hypertensive Crisis",
+            "page": 52
+          },
+          {
+            "section_id": "I.C.2.n",
+            "heading": "Leukemia, Multiple Myeloma, and Malignant Plasma Cell Neoplasms in remission versus personal history",
+            "page": 38
+          },
+          {
+            "section_id": "I.C.3",
+            "heading": "Chapter 3: Diseases of the blood and blood-forming organs and certain disorders involving the immune mechanism (D50-D89)",
+            "page": 39
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "D57.1"
+      }
+    },
+    {
+      "record_id": "hard-00003",
+      "diagnosis": "Alergic rhinitis",
+      "note_span": "Alergic rhinitis",
+      "code": "J30.9",
+      "title": "Allergic rhinitis, unspecified",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The code J30.9 Allergic rhinitis, unspecified is appropriate because the documentation states \"Alergic rhinitis\" indicating an allergic rhinitis without further specification [note]"
+        ],
+        "citations": [
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.5.b.3",
+            "heading": "Psychoactive Substance Use, Unspecified",
+            "page": 44
+          },
+          {
+            "section_id": "I.C.1.g.1.l",
+            "heading": "Multisystem Inflammatory Syndrome",
+            "page": 31
+          },
+          {
+            "section_id": "I.C.8",
+            "heading": "Chapter 8: Diseases of the Ear and Mastoid Process (H60-H95)",
+            "page": 49
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "J30.9"
+      }
+    },
+    {
+      "record_id": "hard-00004",
+      "diagnosis": "Crohn's disease",
+      "note_span": "Crohn's disease",
+      "code": "K50.90",
+      "title": "Crohn's disease, unspecified, without complications",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "explanation_rejected",
+        "sentences": [],
+        "citations": [],
+        "dropped": [
+          {
+            "sentence": "The assigned code K50.90 is appropriate because the documentation states the patient has \u201cCrohn's disease\u201d with no additional details indicating complications, matching the code title \u201cCrohn's disease, unspecified, without complications\u201d [note] \"Crohn's disease\".",
+            "reason": "quote_not_in_note"
+          }
+        ],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.14.a.2",
+            "heading": "Chronic kidney disease and kidney transplant status",
+            "page": 62
+          },
+          {
+            "section_id": "I.C.4.a.1.b",
+            "heading": "Type 2 diabetes mellitus in remission",
+            "page": 40
+          },
+          {
+            "section_id": "I.C.9.a.1",
+            "heading": "Hypertension with Heart Disease",
+            "page": 50
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "K50.90"
+      }
+    },
+    {
+      "record_id": "hard-00006",
+      "diagnosis": "Hypothyroidism",
+      "note_span": "Hypothyroidism",
+      "code": "E03.9",
+      "title": "Hypothyroidism, unspecified",
+      "evidence_sections": [],
+      "explanation": {
+        "status": "explanation_rejected",
+        "sentences": [],
+        "citations": [],
+        "dropped": [
+          {
+            "sentence": "The documentation states \"Hypothyroidism\" which matches the diagnosis of hypothyroidism, and because no further specification is provided, the unspecified code E03.9 is appropriate per the guideline that \u201cunspecified\u201d codes are used when the record lacks detail for a more specific code [note] \"Hypothyroidism\" [OCG I.A.9.b]",
+            "reason": "quote_not_in_note"
+          }
+        ],
+        "passages": [
+          {
+            "section_id": "I.C.9.e.2",
+            "heading": "Acute myocardial infarction, unspecified",
+            "page": 54
+          },
+          {
+            "section_id": "I.C.5.b.3",
+            "heading": "Psychoactive Substance Use, Unspecified",
+            "page": 44
+          },
+          {
+            "section_id": "I.A.9.b",
+            "heading": "\u201cUnspecified\u201d codes",
+            "page": 9
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "E03.9"
+      }
+    },
+    {
+      "record_id": "hard-00007",
+      "diagnosis": "Allergic rhinitis",
+      "note_span": "Allergic rhinitis",
+      "code": "J30.9",
+      "title": "Allergic rhinitis, unspecified",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The documentation records \"Allergic rhinitis\", which directly corresponds to the code J30.9 Allergic rhinitis, unspecified [note]"
+        ],
+        "citations": [
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.5.b.3",
+            "heading": "Psychoactive Substance Use, Unspecified",
+            "page": 44
+          },
+          {
+            "section_id": "I.C.1.g.1.g",
+            "heading": "Signs and symptoms without definitive diagnosis of COVID- 19",
+            "page": 30
+          },
+          {
+            "section_id": "I.C.22",
+            "heading": "Chapter 22: Codes for Special Purposes (U00-U85)",
+            "page": 108
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "J30.9"
+      }
+    },
+    {
+      "record_id": "hard-00008",
+      "diagnosis": "Generalised anxeity disorder",
+      "note_span": "Generalised anxeity disorder",
+      "code": "F41.1",
+      "title": "Generalized anxiety disorder",
+      "evidence_sections": [],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The documentation records a \"Generalised anxeity disorder\", which corresponds to the code F41.1 Generalized anxiety disorder [note]."
+        ],
+        "citations": [
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.C.5.b.3",
+            "heading": "Psychoactive Substance Use, Unspecified",
+            "page": 44
+          },
+          {
+            "section_id": "I.C.17",
+            "heading": "Chapter 17: Congenital malformations, deformations, chromosomal abnormalities, and genetic disorders (Q00-QA1)",
+            "page": 74
+          },
+          {
+            "section_id": "I.C.5.c",
+            "heading": "Factitious Disorder",
+            "page": 44
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "F41.1"
+      }
+    },
+    {
+      "record_id": "hard-00009",
+      "diagnosis": "HTN",
+      "note_span": "HTN",
+      "code": "I12.0",
+      "title": "Hypertensive chronic kidney disease with stage 5 chronic kidney disease or end stage renal disease",
+      "evidence_sections": [
+        "I.A.13",
+        "I.C.9.a.2"
+      ],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The note only documents hypertension (\"HTN\") and does not provide any evidence of chronic kidney disease, which is required to assign a code from category I12 according to guideline I.C.9.a.2 [OCG I.C.9.a.2]."
+        ],
+        "citations": [
+          "I.C.9.a.2"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.9.a.2",
+            "heading": "Hypertensive Chronic Kidney Disease",
+            "page": 50
+          },
+          {
+            "section_id": "I.C.9.a.3",
+            "heading": "Hypertensive Heart and Chronic Kidney Disease",
+            "page": 51
+          },
+          {
+            "section_id": "I.C.14.a.1",
+            "heading": "Stages of chronic kidney disease (CKD)",
+            "page": 62
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "I12.0"
+      }
+    },
+    {
+      "record_id": "hard-00009",
+      "diagnosis": "CKD stage 5",
+      "note_span": "CKD stage 5",
+      "code": "N18.5",
+      "title": "Chronic kidney disease, stage 5",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The documentation states \"CKD stage 5\" indicating chronic kidney disease at stage 5, which corresponds to ICD\u201110\u2011CM code N18.5 as defined for stage 5 CKD in the coding guidelines [note] and [OCG I.C.14.a.1]."
+        ],
+        "citations": [
+          "I.C.14.a.1",
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.14.a.1",
+            "heading": "Stages of chronic kidney disease (CKD)",
+            "page": 62
+          },
+          {
+            "section_id": "I.C.14.a.2",
+            "heading": "Chronic kidney disease and kidney transplant status",
+            "page": 62
+          },
+          {
+            "section_id": "I.C.9.a.2",
+            "heading": "Hypertensive Chronic Kidney Disease",
+            "page": 50
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "N18.5"
+      }
+    },
+    {
+      "record_id": "hard-00010",
+      "diagnosis": "Allergic rhinitis",
+      "note_span": "Allergic rhinitis",
+      "code": "J30.9",
+      "title": "Allergic rhinitis, unspecified",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The documentation records \"Allergic rhinitis\", which directly corresponds to the code J30.9 Allergic rhinitis, unspecified [note]"
+        ],
+        "citations": [
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.5.b.3",
+            "heading": "Psychoactive Substance Use, Unspecified",
+            "page": 44
+          },
+          {
+            "section_id": "I.C.1.g.1.g",
+            "heading": "Signs and symptoms without definitive diagnosis of COVID- 19",
+            "page": 30
+          },
+          {
+            "section_id": "I.C.22",
+            "heading": "Chapter 22: Codes for Special Purposes (U00-U85)",
+            "page": 108
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "J30.9"
+      }
+    },
+    {
+      "record_id": "hard-00010",
+      "diagnosis": "Gastroesophageal reflux disease",
+      "note_span": "Gastroesophageal reflux disease",
+      "code": "K21.9",
+      "title": "Gastro-esophageal reflux disease without esophagitis",
+      "evidence_sections": [],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The code K21.9 for gastro\u2011esophageal reflux disease without esophagitis is appropriate because the documentation states \"Gastroesophageal reflux disease\" [note]."
+        ],
+        "citations": [
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.C.15.d",
+            "heading": "Pre-existing hypertension in pregnancy",
+            "page": 66
+          },
+          {
+            "section_id": "I.C.9.a.2",
+            "heading": "Hypertensive Chronic Kidney Disease",
+            "page": 50
+          },
+          {
+            "section_id": "I.C.9.a.3",
+            "heading": "Hypertensive Heart and Chronic Kidney Disease",
+            "page": 51
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "K21.9"
+      }
+    },
+    {
+      "record_id": "hard-00012",
+      "diagnosis": "Asthama",
+      "note_span": "Asthama",
+      "code": "J45.909",
+      "title": "Unspecified asthma, uncomplicated",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The documentation records \"Asthama\" indicating the patient has asthma, which aligns with J45.909 Unspecified asthma, uncomplicated [note] \"Asthama\" [OCG I.C.10.a.1]."
+        ],
+        "citations": [
+          "I.C.10.a.1",
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.10.a.1",
+            "heading": "Acute exacerbation of chronic obstructive bronchitis and asthma",
+            "page": 56
+          },
+          {
+            "section_id": "I.C.10.a",
+            "heading": "Chronic Obstructive Pulmonary Disease [COPD] and Asthma",
+            "page": 56
+          },
+          {
+            "section_id": "I.C.15.n.2",
+            "heading": "Uncomplicated delivery with resolved antepartum complication",
+            "page": 69
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "J45.909"
+      }
+    },
+    {
+      "record_id": "hard-00013",
+      "diagnosis": "CKD3",
+      "note_span": "CKD3",
+      "code": "N18.9",
+      "title": "Chronic kidney disease, unspecified",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The documentation indicates chronic kidney disease (\"CKD3\") without specifying the exact stage, so the unspecified CKD code N18.9 is appropriate [note]\"CKD3\"[/note] [OCG I.C.14.a.1]"
+        ],
+        "citations": [
+          "I.C.14.a.1",
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.14.a.1",
+            "heading": "Stages of chronic kidney disease (CKD)",
+            "page": 62
+          },
+          {
+            "section_id": "I.C.9.a.2",
+            "heading": "Hypertensive Chronic Kidney Disease",
+            "page": 50
+          },
+          {
+            "section_id": "I.C.14.a.2",
+            "heading": "Chronic kidney disease and kidney transplant status",
+            "page": 62
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "N18.9"
+      }
+    },
+    {
+      "record_id": "hard-00013",
+      "diagnosis": "Glaucoma",
+      "note_span": "Glaucoma",
+      "code": "H40.9",
+      "title": "Unspecified glaucoma",
+      "evidence_sections": [],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The documentation states \"Glaucoma\", indicating the presence of glaucoma and supporting the use of a glaucoma code, and per guideline I.C.7.a.1 codes from category H40 should be assigned to identify the condition [note] [OCG I.C.7.a.1]"
+        ],
+        "citations": [
+          "I.C.7.a.1",
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.C.7.a.3",
+            "heading": "Bilateral glaucoma stage with different types or stages",
+            "page": 49
+          },
+          {
+            "section_id": "I.C.7.a.1",
+            "heading": "Assigning Glaucoma Codes",
+            "page": 48
+          },
+          {
+            "section_id": "I.C.7.a",
+            "heading": "Glaucoma",
+            "page": 48
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "H40.9"
+      }
+    },
+    {
+      "record_id": "hard-00013",
+      "diagnosis": "Past history of tuberculosis",
+      "note_span": "Past history of tuberculosis",
+      "code": "Z86.11",
+      "title": "Personal history of tuberculosis",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The code Z86.11 Personal history of tuberculosis is appropriate because the documentation states a \"Past history of tuberculosis\" indicating a prior condition that is no longer present but may require monitoring [note] and personal history codes are defined for such past conditions that are not currently being treated [OCG I.C.21.c.4]."
+        ],
+        "citations": [
+          "I.C.21.c.4",
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.21.c.4",
+            "heading": "History (of)",
+            "page": 97
+          },
+          {
+            "section_id": "I.C.1.g.1.i",
+            "heading": "Personal history of COVID-19",
+            "page": 31
+          },
+          {
+            "section_id": "I.C.2.n",
+            "heading": "Leukemia, Multiple Myeloma, and Malignant Plasma Cell Neoplasms in remission versus personal history",
+            "page": 38
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "Z86.11"
+      }
+    },
+    {
+      "record_id": "hard-00014",
+      "diagnosis": "Gastroesophageal reflux disease",
+      "note_span": "Gastroesophageal reflux disease",
+      "code": "K21.9",
+      "title": "Gastro-esophageal reflux disease without esophagitis",
+      "evidence_sections": [],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The code K21.9 for gastro\u2011esophageal reflux disease without esophagitis is appropriate because the documentation states \"Gastroesophageal reflux disease\" [note]."
+        ],
+        "citations": [
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.C.15.d",
+            "heading": "Pre-existing hypertension in pregnancy",
+            "page": 66
+          },
+          {
+            "section_id": "I.C.9.a.2",
+            "heading": "Hypertensive Chronic Kidney Disease",
+            "page": 50
+          },
+          {
+            "section_id": "I.C.9.a.3",
+            "heading": "Hypertensive Heart and Chronic Kidney Disease",
+            "page": 51
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "K21.9"
+      }
+    },
+    {
+      "record_id": "hard-00014",
+      "diagnosis": "Acute pharyngitis",
+      "note_span": "Acute pharyngitis",
+      "code": "J02.9",
+      "title": "Acute pharyngitis, unspecified",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "explanation_rejected",
+        "sentences": [],
+        "citations": [],
+        "dropped": [
+          {
+            "sentence": "The documentation states \"Acute pharyngitis\" which matches the code title for J02.9 Acute pharyngitis, unspecified [note] and the code is appropriate because the record does not provide a more specific etiology, so an \"unspecified\" code is indicated [OCG I.A.9.b].",
+            "reason": "quote_not_in_note"
+          }
+        ],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.9.e.2",
+            "heading": "Acute myocardial infarction, unspecified",
+            "page": 54
+          },
+          {
+            "section_id": "I.C.22",
+            "heading": "Chapter 22: Codes for Special Purposes (U00-U85)",
+            "page": 108
+          },
+          {
+            "section_id": "I.A.9.b",
+            "heading": "\u201cUnspecified\u201d codes",
+            "page": 9
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "J02.9"
+      }
+    },
+    {
+      "record_id": "hard-00015",
+      "diagnosis": "Hypothyrodism",
+      "note_span": "Hypothyrodism",
+      "code": "E03.9",
+      "title": "Hypothyroidism, unspecified",
+      "evidence_sections": [],
+      "explanation": {
+        "status": "explanation_rejected",
+        "sentences": [],
+        "citations": [],
+        "dropped": [
+          {
+            "sentence": "The documentation records \u201cHypothyrodism,\u201d indicating hypothyroidism without specifying a type, so the unspecified code E03.9 is appropriate [note] \"Hypothyrodism\" [OCG I.A.9.b]",
+            "reason": "quote_not_in_note"
+          }
+        ],
+        "passages": [
+          {
+            "section_id": "I.C.9.e.2",
+            "heading": "Acute myocardial infarction, unspecified",
+            "page": 54
+          },
+          {
+            "section_id": "I.C.5.b.3",
+            "heading": "Psychoactive Substance Use, Unspecified",
+            "page": 44
+          },
+          {
+            "section_id": "I.A.9.b",
+            "heading": "\u201cUnspecified\u201d codes",
+            "page": 9
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "E03.9"
+      }
+    },
+    {
+      "record_id": "hard-00016",
+      "diagnosis": "HTN",
+      "note_span": "HTN",
+      "code": "I10",
+      "title": "Essential (primary) hypertension",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The documentation includes the term \"HTN\" indicating hypertension, which aligns with assigning I10 Essential (primary) hypertension [note] \"HTN\" [OCG I.C.9.a.8]"
+        ],
+        "citations": [
+          "I.C.9.a.8",
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.9.a.1",
+            "heading": "Hypertension with Heart Disease",
+            "page": 50
+          },
+          {
+            "section_id": "I.C.9.a.8",
+            "heading": "Hypertension, Controlled",
+            "page": 52
+          },
+          {
+            "section_id": "I.C.9.a.5",
+            "heading": "Hypertensive Retinopathy",
+            "page": 51
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "I10"
+      }
+    },
+    {
+      "record_id": "hard-00017",
+      "diagnosis": "Psoriasis vulgaris",
+      "note_span": "Psoriasis vulgaris",
+      "code": "L40.0",
+      "title": "Psoriasis vulgaris",
+      "evidence_sections": [],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The documentation states \"Psoriasis vulgaris\" which directly matches the code description for L40.0 Psoriasis vulgaris [note]."
+        ],
+        "citations": [
+          "note"
+        ],
+        "dropped": [
+          {
+            "sentence": "This condition falls within Chapter 12: Diseases of the Skin and Subcutaneous Tissue (L00-L99) as indicated by the guideline [OCG I.C.12].",
+            "reason": "other_code"
+          }
+        ],
+        "passages": [
+          {
+            "section_id": "I.C.10.e",
+            "heading": "Vaping-related disorders",
+            "page": 58
+          },
+          {
+            "section_id": "I.C.12",
+            "heading": "Chapter 12: Diseases of the Skin and Subcutaneous Tissue",
+            "page": 58
+          },
+          {
+            "section_id": "I.C.12.b",
+            "heading": "Non-Pressure Chronic Ulcers",
+            "page": 60
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "L40.0"
+      }
+    },
+    {
+      "record_id": "hard-00018",
+      "diagnosis": "Iron deficiency anemia",
+      "note_span": "Iron deficiency anemia",
+      "code": "D50.9",
+      "title": "Iron deficiency anemia, unspecified",
+      "evidence_sections": [],
+      "explanation": {
+        "status": "explanation_rejected",
+        "sentences": [],
+        "citations": [],
+        "dropped": [
+          {
+            "sentence": "The documentation states \"Iron deficiency anemia\" which directly matches the code D50.9 Iron deficiency anemia, unspecified [note] and the code falls within the Chapter 3 range D50\u2011D89 for diseases of the blood [OCG I.C.3]",
+            "reason": "other_code"
+          }
+        ],
+        "passages": [
+          {
+            "section_id": "I.C.2.c.1",
+            "heading": "Anemia associated with malignancy",
+            "page": 34
+          },
+          {
+            "section_id": "I.C.2.c.2",
+            "heading": "Anemia associated with chemotherapy, immunotherapy and radiation therapy",
+            "page": 34
+          },
+          {
+            "section_id": "I.C.3",
+            "heading": "Chapter 3: Diseases of the blood and blood-forming organs and certain disorders involving the immune mechanism (D50-D89)",
+            "page": 39
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "D50.9"
+      }
+    },
+    {
+      "record_id": "hard-00019",
+      "diagnosis": "Essential hypertenshun",
+      "note_span": "Essential hypertenshun",
+      "code": "I10",
+      "title": "Essential (primary) hypertension",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The documentation states \"Essential hypertenshun\", indicating essential (primary) hypertension, which is coded with I10 as the appropriate code for essential hypertension [note] and is supported by the guideline that assigns I10 for essential hypertension [OCG I.C.9.a.8]."
+        ],
+        "citations": [
+          "I.C.9.a.8",
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.9.a.1",
+            "heading": "Hypertension with Heart Disease",
+            "page": 50
+          },
+          {
+            "section_id": "I.C.9.a.8",
+            "heading": "Hypertension, Controlled",
+            "page": 52
+          },
+          {
+            "section_id": "I.C.15.d",
+            "heading": "Pre-existing hypertension in pregnancy",
+            "page": 66
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "I10"
+      }
+    },
+    {
+      "record_id": "hard-00019",
+      "diagnosis": "UTI",
+      "note_span": "UTI",
+      "code": "N39.0",
+      "title": "Urinary tract infection, site not specified",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The documentation states \"UTI\", which denotes a urinary tract infection and aligns with the code N39.0 titled Urinary tract infection, site not specified [note]"
+        ],
+        "citations": [
+          "note"
+        ],
+        "dropped": [
+          {
+            "sentence": "Urinary tract infections are classified in Chapter 14 of the Diseases of the Genitourinary System (N00\u2011N99) [OCG I.C.14]",
+            "reason": "other_code"
+          }
+        ],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.1.d.5.b",
+            "heading": "Sepsis due to a postprocedural infection",
+            "page": 25
+          },
+          {
+            "section_id": "I.C.1.e.1.b",
+            "heading": "Other codes for MRSA infection",
+            "page": 27
+          },
+          {
+            "section_id": "I.C.14",
+            "heading": "Chapter 14: Diseases of Genitourinary System (N00-N99)",
+            "page": 62
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "N39.0"
+      }
+    },
+    {
+      "record_id": "hard-00020",
+      "diagnosis": "german measles",
+      "note_span": "german measles",
+      "code": "B06",
+      "title": "Rubella [German measles]",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The code B06 Rubella [German measles] matches the documentation because the note explicitly states \"german measles\" indicating the diagnosis of rubella. [note]"
+        ],
+        "citations": [
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.16.f",
+            "heading": "Bacterial Sepsis of Newborn",
+            "page": 74
+          },
+          {
+            "section_id": "I.C.1.e.1.b",
+            "heading": "Other codes for MRSA infection",
+            "page": 27
+          },
+          {
+            "section_id": "I.C.1.e.1.a",
+            "heading": "Combination codes for MRSA infection",
+            "page": 27
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "B06"
+      }
+    },
+    {
+      "record_id": "hard-00020",
+      "diagnosis": "Cystic fibrosis",
+      "note_span": "Cystic fibrosis",
+      "code": "E84.9",
+      "title": "Cystic fibrosis, unspecified",
+      "evidence_sections": [],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The documentation states \"Cystic fibrosis\", which directly corresponds to the diagnosis of cystic fibrosis and supports the use of code E84.9 cystic fibrosis, unspecified [note]\"Cystic fibrosis\"[OCG I.A.9.b]"
+        ],
+        "citations": [
+          "I.A.9.b",
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.C.4.a.6",
+            "heading": "Secondary diabetes mellitus",
+            "page": 41
+          },
+          {
+            "section_id": "I.A.9.b",
+            "heading": "\u201cUnspecified\u201d codes",
+            "page": 9
+          },
+          {
+            "section_id": "I.C.5.b.3",
+            "heading": "Psychoactive Substance Use, Unspecified",
+            "page": 44
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "E84.9"
+      }
+    },
+    {
+      "record_id": "hard-00021",
+      "diagnosis": "Migrane",
+      "note_span": "Migrane",
+      "code": "G43.909",
+      "title": "Migraine, unspecified, not intractable, without status migrainosus",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The code G43.909 for migraine, unspecified, not intractable, without status migrainosus matches the documentation because the note records \u201cMigrane\u201d as the patient\u2019s condition.[note]"
+        ],
+        "citations": [
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.9.e.2",
+            "heading": "Acute myocardial infarction, unspecified",
+            "page": 54
+          },
+          {
+            "section_id": "I.C.9.a.7",
+            "heading": "Hypertension, Transient",
+            "page": 52
+          },
+          {
+            "section_id": "I.C.18.e",
+            "heading": "Coma",
+            "page": 76
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "G43.909"
+      }
+    },
+    {
+      "record_id": "hard-00022",
+      "diagnosis": "OSA",
+      "note_span": "OSA",
+      "code": "M19.90",
+      "title": "Unspecified osteoarthritis, unspecified site",
+      "evidence_sections": [],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The code M19.90 is used because the documentation does not specify a joint or bone site, so an unspecified site code is appropriate [note \"OSA\"] [OCG I.C.13.a.2]."
+        ],
+        "citations": [
+          "I.C.13.a.2"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.C.13.a",
+            "heading": "Site and laterality",
+            "page": 60
+          },
+          {
+            "section_id": "I.C.13.a.2",
+            "heading": "Multiple sites",
+            "page": 61
+          },
+          {
+            "section_id": "I.C.13.d",
+            "heading": "Osteoporosis",
+            "page": 61
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "M19.90"
+      }
+    },
+    {
+      "record_id": "hard-00022",
+      "diagnosis": "athlete's foot",
+      "note_span": "athlete's foot",
+      "code": "B35.3",
+      "title": "Tinea pedis",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The code B35.3 Tinea pedis is appropriate because the documentation states \"athlete's foot\" which is the common name for tinea pedis. [note]"
+        ],
+        "citations": [
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.6.a",
+            "heading": "Dominant/nondominant side",
+            "page": 45
+          },
+          {
+            "section_id": "I.C.9.e.3",
+            "heading": "AMI documented as nontransmural or subendocardial but site provided",
+            "page": 54
+          },
+          {
+            "section_id": "I.C.12.b",
+            "heading": "Non-Pressure Chronic Ulcers",
+            "page": 60
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "B35.3"
+      }
+    },
+    {
+      "record_id": "hard-00023",
+      "diagnosis": "Addison's disease",
+      "note_span": "Addison's disease",
+      "code": "E27.1",
+      "title": "Primary adrenocortical insufficiency",
+      "evidence_sections": [],
+      "explanation": {
+        "status": "explanation_rejected",
+        "sentences": [],
+        "citations": [],
+        "dropped": [
+          {
+            "sentence": "The code E27.1 Primary adrenocortical insufficiency matches the documentation because the note explicitly states \"Addison's disease\" which is the clinical term for primary adrenal insufficiency [note] and falls within Chapter 4: Endocrine, Nutritional, and Metabolic Diseases (E00\u2011E89) as indicated by the guideline [OCG I.C.4].",
+            "reason": "other_code"
+          }
+        ],
+        "passages": [
+          {
+            "section_id": "I.C.9.a.1",
+            "heading": "Hypertension with Heart Disease",
+            "page": 50
+          },
+          {
+            "section_id": "I.C.2.j",
+            "heading": "Disseminated malignant neoplasm, unspecified",
+            "page": 36
+          },
+          {
+            "section_id": "I.C.4",
+            "heading": "Chapter 4: Endocrine, Nutritional, and Metabolic Diseases (E00-E89)",
+            "page": 39
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "E27.1"
+      }
+    },
+    {
+      "record_id": "hard-00024",
+      "diagnosis": "Iron defficiency anemia",
+      "note_span": "Iron defficiency anemia",
+      "code": "D50.9",
+      "title": "Iron deficiency anemia, unspecified",
+      "evidence_sections": [],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The documentation states \"Iron defficiency anemia\", which directly corresponds to the diagnosis of iron deficiency anemia, unspecified [note]."
+        ],
+        "citations": [
+          "note"
+        ],
+        "dropped": [
+          {
+            "sentence": "This condition falls within Chapter 3 of the ICD\u201110\u2011CM classification covering diseases of the blood (D50\u2011D89) [OCG I.C.3].",
+            "reason": "other_code"
+          }
+        ],
+        "passages": [
+          {
+            "section_id": "I.C.2.c.1",
+            "heading": "Anemia associated with malignancy",
+            "page": 34
+          },
+          {
+            "section_id": "I.C.2.c.2",
+            "heading": "Anemia associated with chemotherapy, immunotherapy and radiation therapy",
+            "page": 34
+          },
+          {
+            "section_id": "I.C.3",
+            "heading": "Chapter 3: Diseases of the blood and blood-forming organs and certain disorders involving the immune mechanism (D50-D89)",
+            "page": 39
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "D50.9"
+      }
+    },
+    {
+      "record_id": "hard-00025",
+      "diagnosis": "COPD",
+      "note_span": "COPD",
+      "code": "J44.9",
+      "title": "Chronic obstructive pulmonary disease, unspecified",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The code J44.9 corresponds to Chronic obstructive pulmonary disease, unspecified, which matches the documentation stating \"COPD\" in the note [note].",
+          "This is supported by the guideline that lists Chronic Obstructive Pulmonary Disease (COPD) as the condition for codes in category J44 [OCG I.C.10.a]."
+        ],
+        "citations": [
+          "I.C.10.a",
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.10.a",
+            "heading": "Chronic Obstructive Pulmonary Disease [COPD] and Asthma",
+            "page": 56
+          },
+          {
+            "section_id": "I.C.10.a.1",
+            "heading": "Acute exacerbation of chronic obstructive bronchitis and asthma",
+            "page": 56
+          },
+          {
+            "section_id": "I.C.9.a.11",
+            "heading": "Pulmonary Hypertension",
+            "page": 52
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "J44.9"
+      }
+    },
+    {
+      "record_id": "hard-00025",
+      "diagnosis": "seizures",
+      "note_span": "seizures",
+      "code": "G40.89",
+      "title": "Other seizures",
+      "evidence_sections": [],
+      "explanation": {
+        "status": "explanation_rejected",
+        "sentences": [],
+        "citations": [],
+        "dropped": [
+          {
+            "sentence": "The documentation records only \u201cseizures\u201d without specifying a type, so an \u201cother\u201d code is appropriate per the guideline that \u201cOther\u201d codes are used when the record provides detail for which a specific code does not exist [note] \"seizures\" [OCG I.A.9.a]",
+            "reason": "quote_not_in_note"
+          }
+        ],
+        "passages": [
+          {
+            "section_id": "I.A.9.a",
+            "heading": "\u201cOther\u201d codes",
+            "page": 9
+          },
+          {
+            "section_id": "I.A.12",
+            "heading": "Excludes Notes",
+            "page": 9
+          },
+          {
+            "section_id": "I.C.18.e",
+            "heading": "Coma",
+            "page": 76
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "G40.89"
+      }
+    },
+    {
+      "record_id": "hard-00025",
+      "diagnosis": "Alzheimer's disease",
+      "note_span": "Alzheimer's disease",
+      "code": "G30.8",
+      "title": "Other Alzheimer's disease",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "explanation_rejected",
+        "sentences": [],
+        "citations": [],
+        "dropped": [
+          {
+            "sentence": "The documentation states \"Alzheimer's disease\" which is a disease of the nervous system and is coded in Chapter 6 (G00\u2011G99) where G30.8 is listed [note] \"Alzheimer's disease\" [OCG I.C.6].",
+            "reason": "other_code"
+          }
+        ],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.B.3",
+            "heading": "Code or codes from A00.0 through T88.9, Z00-Z99.8, U00-U85",
+            "page": 13
+          },
+          {
+            "section_id": "I.C.6",
+            "heading": "Chapter 6: Diseases of the Nervous System (G00-G99)",
+            "page": 45
+          },
+          {
+            "section_id": "I.A.12.a",
+            "heading": "Excludes1",
+            "page": 9
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "G30.8"
+      }
+    },
+    {
+      "record_id": "hard-00026",
+      "diagnosis": "Type 2 diabetis mellitus",
+      "note_span": "Type 2 diabetis mellitus",
+      "code": "E11.9",
+      "title": "Type 2 diabetes mellitus without complications",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The documentation states \"Type 2 diabetis mellitus\" indicating a diagnosis of type 2 diabetes mellitus, which aligns with code E11.9 for type 2 diabetes mellitus without complications [note] and the guideline that when the type is documented as type\u202f2, the default code is E11.-, Type\u202f2 diabetes mellitus [OCG I.C.4.a.2]."
+        ],
+        "citations": [
+          "I.C.4.a.2",
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.4.a.1.b",
+            "heading": "Type 2 diabetes mellitus in remission",
+            "page": 40
+          },
+          {
+            "section_id": "I.C.4.a.2",
+            "heading": "Type of diabetes mellitus not documented",
+            "page": 40
+          },
+          {
+            "section_id": "I.C.4.a.3",
+            "heading": "Diabetes mellitus and the use of insulin, oral hypoglycemics, and injectable non-insulin drugs",
+            "page": 40
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "E11.9"
+      }
+    },
+    {
+      "record_id": "hard-00027",
+      "diagnosis": "raised cholesterol",
+      "note_span": "raised cholesterol",
+      "code": "E78.6",
+      "title": "Lipoprotein deficiency",
+      "evidence_sections": [],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The documentation notes a \"raised cholesterol\" indicating abnormal lipid metabolism, which aligns with the assignment of Lipoprotein deficiency [note]."
+        ],
+        "citations": [
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.C.4.b",
+            "heading": "Obesity",
+            "page": 42
+          },
+          {
+            "section_id": "I.C.6",
+            "heading": "Chapter 6: Diseases of the Nervous System (G00-G99)",
+            "page": 45
+          },
+          {
+            "section_id": "I.C.15.o.5",
+            "heading": "Pregnancy associated cardiomyopathy",
+            "page": 69
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "E78.6"
+      }
+    },
+    {
+      "record_id": "hard-00027",
+      "diagnosis": "Systemic lupus erythematosus",
+      "note_span": "Systemic lupus erythematosus",
+      "code": "M32.9",
+      "title": "Systemic lupus erythematosus, unspecified",
+      "evidence_sections": [],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The documentation records \"Systemic lupus erythematosus\", which corresponds directly to ICD\u201110\u2011CM code M32.9 Systemic lupus erythematosus, unspecified [note]."
+        ],
+        "citations": [
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.C.9.e.2",
+            "heading": "Acute myocardial infarction, unspecified",
+            "page": 54
+          },
+          {
+            "section_id": "I.C.13.d",
+            "heading": "Osteoporosis",
+            "page": 61
+          },
+          {
+            "section_id": "I.C.18.g",
+            "heading": "SIRS due to Non-Infectious Process",
+            "page": 77
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "M32.9"
+      }
+    },
+    {
+      "record_id": "hard-00029",
+      "diagnosis": "Allergic rhinitis",
+      "note_span": "Allergic rhinitis",
+      "code": "J30.9",
+      "title": "Allergic rhinitis, unspecified",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The documentation records \"Allergic rhinitis\", which directly corresponds to the code J30.9 Allergic rhinitis, unspecified [note]"
+        ],
+        "citations": [
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.5.b.3",
+            "heading": "Psychoactive Substance Use, Unspecified",
+            "page": 44
+          },
+          {
+            "section_id": "I.C.1.g.1.g",
+            "heading": "Signs and symptoms without definitive diagnosis of COVID- 19",
+            "page": 30
+          },
+          {
+            "section_id": "I.C.22",
+            "heading": "Chapter 22: Codes for Special Purposes (U00-U85)",
+            "page": 108
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "J30.9"
+      }
+    },
+    {
+      "record_id": "hard-00029",
+      "diagnosis": "Hypothyroidism",
+      "note_span": "Hypothyroidism",
+      "code": "E03.9",
+      "title": "Hypothyroidism, unspecified",
+      "evidence_sections": [],
+      "explanation": {
+        "status": "explanation_rejected",
+        "sentences": [],
+        "citations": [],
+        "dropped": [
+          {
+            "sentence": "The documentation states \"Hypothyroidism\" which matches the diagnosis of hypothyroidism, and because no further specification is provided, the unspecified code E03.9 is appropriate per the guideline that \u201cunspecified\u201d codes are used when the record lacks detail for a more specific code [note] \"Hypothyroidism\" [OCG I.A.9.b]",
+            "reason": "quote_not_in_note"
+          }
+        ],
+        "passages": [
+          {
+            "section_id": "I.C.9.e.2",
+            "heading": "Acute myocardial infarction, unspecified",
+            "page": 54
+          },
+          {
+            "section_id": "I.C.5.b.3",
+            "heading": "Psychoactive Substance Use, Unspecified",
+            "page": 44
+          },
+          {
+            "section_id": "I.A.9.b",
+            "heading": "\u201cUnspecified\u201d codes",
+            "page": 9
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "E03.9"
+      }
+    },
+    {
+      "record_id": "hard-00031",
+      "diagnosis": "Essential hypertension",
+      "note_span": "Essential hypertension",
+      "code": "I10",
+      "title": "Essential (primary) hypertension",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The code I10 Essential (primary) hypertension matches the documentation because the note states \"Essential hypertension\" [note]."
+        ],
+        "citations": [
+          "note"
+        ],
+        "dropped": [
+          {
+            "sentence": "This aligns with the guideline that hypertension, whether controlled or uncontrolled, is assigned to a code from categories I10\u2011I15, such as I10 for essential (primary) hypertension [OCG I.C.9.a.8].",
+            "reason": "other_code"
+          }
+        ],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.9.a.1",
+            "heading": "Hypertension with Heart Disease",
+            "page": 50
+          },
+          {
+            "section_id": "I.C.9.a.8",
+            "heading": "Hypertension, Controlled",
+            "page": 52
+          },
+          {
+            "section_id": "I.C.9.a.9",
+            "heading": "Hypertension, Uncontrolled",
+            "page": 52
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "I10"
+      }
+    },
+    {
+      "record_id": "hard-00032",
+      "diagnosis": "Acute pharyngitis",
+      "note_span": "Acute pharyngitis",
+      "code": "J02.9",
+      "title": "Acute pharyngitis, unspecified",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "explanation_rejected",
+        "sentences": [],
+        "citations": [],
+        "dropped": [
+          {
+            "sentence": "The documentation states \"Acute pharyngitis\" which matches the code title for J02.9 Acute pharyngitis, unspecified [note] and the code is appropriate because the record does not provide a more specific etiology, so an \"unspecified\" code is indicated [OCG I.A.9.b].",
+            "reason": "quote_not_in_note"
+          }
+        ],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.9.e.2",
+            "heading": "Acute myocardial infarction, unspecified",
+            "page": 54
+          },
+          {
+            "section_id": "I.C.22",
+            "heading": "Chapter 22: Codes for Special Purposes (U00-U85)",
+            "page": 108
+          },
+          {
+            "section_id": "I.A.9.b",
+            "heading": "\u201cUnspecified\u201d codes",
+            "page": 9
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "J02.9"
+      }
+    },
+    {
+      "record_id": "hard-00032",
+      "diagnosis": "Essential hypertension",
+      "note_span": "Essential hypertension",
+      "code": "I10",
+      "title": "Essential (primary) hypertension",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The code I10 Essential (primary) hypertension matches the documentation because the note states \"Essential hypertension\" [note]."
+        ],
+        "citations": [
+          "note"
+        ],
+        "dropped": [
+          {
+            "sentence": "This aligns with the guideline that hypertension, whether controlled or uncontrolled, is assigned to a code from categories I10\u2011I15, such as I10 for essential (primary) hypertension [OCG I.C.9.a.8].",
+            "reason": "other_code"
+          }
+        ],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.9.a.1",
+            "heading": "Hypertension with Heart Disease",
+            "page": 50
+          },
+          {
+            "section_id": "I.C.9.a.8",
+            "heading": "Hypertension, Controlled",
+            "page": 52
+          },
+          {
+            "section_id": "I.C.9.a.9",
+            "heading": "Hypertension, Uncontrolled",
+            "page": 52
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "I10"
+      }
+    },
+    {
+      "record_id": "hard-00033",
+      "diagnosis": "Hypertension",
+      "note_span": "Hypertension",
+      "code": "I11.0",
+      "title": "Hypertensive heart disease with heart failure",
+      "evidence_sections": [
+        "I.A.13",
+        "I.C.9.a.1"
+      ],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The documentation includes hypertension [note] \"Hypertension\" and, per guideline I.C.9.a.1, hypertension with a heart condition such as heart failure is assigned to a code from category I11, Hypertensive heart disease [OCG I.C.9.a.1]."
+        ],
+        "citations": [
+          "I.C.9.a.1",
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.9.a.1",
+            "heading": "Hypertension with Heart Disease",
+            "page": 50
+          },
+          {
+            "section_id": "I.C.9.a.3",
+            "heading": "Hypertensive Heart and Chronic Kidney Disease",
+            "page": 51
+          },
+          {
+            "section_id": "I.C.9.a.2",
+            "heading": "Hypertensive Chronic Kidney Disease",
+            "page": 50
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "I11.0"
+      }
+    },
+    {
+      "record_id": "hard-00033",
+      "diagnosis": "Congestive heart failure",
+      "note_span": "Congestive heart failure",
+      "code": "I50.9",
+      "title": "Heart failure, unspecified",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The documentation states \u201cCongestive heart failure\u201d which corresponds to the diagnosis of heart failure without a specified type, supporting the assignment of I50.9 Heart failure, unspecified [note]"
+        ],
+        "citations": [
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.9.a.1",
+            "heading": "Hypertension with Heart Disease",
+            "page": 50
+          },
+          {
+            "section_id": "I.C.9.e.2",
+            "heading": "Acute myocardial infarction, unspecified",
+            "page": 54
+          },
+          {
+            "section_id": "I.C.9.a.3",
+            "heading": "Hypertensive Heart and Chronic Kidney Disease",
+            "page": 51
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "I50.9"
+      }
+    },
+    {
+      "record_id": "hard-00034",
+      "diagnosis": "HTN",
+      "note_span": "HTN",
+      "code": "I13.0",
+      "title": "Hypertensive heart and chronic kidney disease with heart failure and stage 1 through stage 4 chronic kidney disease, or unspecified chronic kidney disease",
+      "evidence_sections": [
+        "I.A.13",
+        "I.C.9.a.3"
+      ],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The code I13.0 is used for hypertension combined with heart disease and chronic kidney disease, and the note documents hypertension (\u201cHTN\u201d) confirming the required underlying condition [note] \"HTN\" [OCG I.C.9.a.3]"
+        ],
+        "citations": [
+          "I.C.9.a.3",
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.9.a.3",
+            "heading": "Hypertensive Heart and Chronic Kidney Disease",
+            "page": 51
+          },
+          {
+            "section_id": "I.C.9.a.2",
+            "heading": "Hypertensive Chronic Kidney Disease",
+            "page": 50
+          },
+          {
+            "section_id": "I.C.15.d",
+            "heading": "Pre-existing hypertension in pregnancy",
+            "page": 66
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "I13.0"
+      }
+    },
+    {
+      "record_id": "hard-00034",
+      "diagnosis": "CKD4",
+      "note_span": "CKD4",
+      "code": "N18.9",
+      "title": "Chronic kidney disease, unspecified",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "explanation_rejected",
+        "sentences": [],
+        "citations": [],
+        "dropped": [
+          {
+            "sentence": "The note records \u201cCKD4\u201d indicating chronic kidney disease stage\u202f4, and guideline I.C.14.a.1 specifies that stage\u202f4 severity is coded with N18.4, while N18.9 is reserved for unspecified CKD when a stage is not documented [note] \"CKD4\" [OCG I.C.14.a.1].",
+            "reason": "other_code"
+          }
+        ],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.14.a.1",
+            "heading": "Stages of chronic kidney disease (CKD)",
+            "page": 62
+          },
+          {
+            "section_id": "I.C.9.a.2",
+            "heading": "Hypertensive Chronic Kidney Disease",
+            "page": 50
+          },
+          {
+            "section_id": "I.C.14.a.2",
+            "heading": "Chronic kidney disease and kidney transplant status",
+            "page": 62
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "N18.9"
+      }
+    },
+    {
+      "record_id": "hard-00034",
+      "diagnosis": "CHF",
+      "note_span": "CHF",
+      "code": "I50.9",
+      "title": "Heart failure, unspecified",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The documentation states \u201cCHF\u201d, which denotes congestive heart failure and aligns with the diagnosis of heart failure without a specified type, supporting the assignment of I50.9 Heart failure, unspecified [note]"
+        ],
+        "citations": [
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.9.a.1",
+            "heading": "Hypertension with Heart Disease",
+            "page": 50
+          },
+          {
+            "section_id": "I.C.9.a.3",
+            "heading": "Hypertensive Heart and Chronic Kidney Disease",
+            "page": 51
+          },
+          {
+            "section_id": "I.C.9.e.2",
+            "heading": "Acute myocardial infarction, unspecified",
+            "page": 54
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "I50.9"
+      }
+    },
+    {
+      "record_id": "hard-00035",
+      "diagnosis": "Community acquired pnuemonia",
+      "note_span": "Community acquired pnuemonia",
+      "code": "J18.9",
+      "title": "Pneumonia, unspecified organism",
+      "evidence_sections": [
+        "I.A.13"
+      ],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The assigned code J18.9 Pneumonia, unspecified organism matches the documentation which states \"Community acquired pnuemonia\" indicating a pneumonia without a specified causative organism [note]."
+        ],
+        "citations": [
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.A.13",
+            "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+            "page": 10
+          },
+          {
+            "section_id": "I.C.10.d.1",
+            "heading": "Documentation of Ventilator associated Pneumonia",
+            "page": 57
+          },
+          {
+            "section_id": "I.C.10.d.2",
+            "heading": "Ventilator associated Pneumonia Develops after Admission",
+            "page": 58
+          },
+          {
+            "section_id": "I.C.16.f",
+            "heading": "Bacterial Sepsis of Newborn",
+            "page": 74
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "J18.9"
+      }
+    },
+    {
+      "record_id": "hard-00036",
+      "diagnosis": "SLE",
+      "note_span": "SLE",
+      "code": "M32.9",
+      "title": "Systemic lupus erythematosus, unspecified",
+      "evidence_sections": [],
+      "explanation": {
+        "status": "ok",
+        "sentences": [
+          "The code M32.9 Systemic lupus erythematosus, unspecified is appropriate because the documentation states \"SLE\" indicating systemic lupus erythematosus without further specification [note]."
+        ],
+        "citations": [
+          "note"
+        ],
+        "dropped": [],
+        "passages": [
+          {
+            "section_id": "I.C.9.e.2",
+            "heading": "Acute myocardial infarction, unspecified",
+            "page": 54
+          },
+          {
+            "section_id": "I.C.18.g",
+            "heading": "SIRS due to Non-Infectious Process",
+            "page": 77
+          },
+          {
+            "section_id": "I.C.13.d",
+            "heading": "Osteoporosis",
+            "page": 61
+          }
+        ],
+        "model": "openai/gpt-oss-120b",
+        "code": "M32.9"
+      }
+    }
+  ]
+}

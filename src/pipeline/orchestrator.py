@@ -255,6 +255,16 @@ class ClinicalPipelineOrchestrator:
                 if sct:
                     diag.crosswalks["snomed_ct"] = sct
 
+        # 4c. Guideline evidence + grounded explanations (ADR 0005). Both flags default off; both run
+        #     after every coding decision and only ADD display fields (never codes/status/flags).
+        if settings.OCG_GUIDELINE_EVIDENCE:
+            from src.knowledge import citations
+            from src.knowledge.guidelines import get_guideline_retriever
+            citations.attach_evidence(diagnoses, get_guideline_retriever())
+        if settings.LLM_EXPLANATIONS:
+            from src.coding import explain
+            explain.explain_diagnoses(diagnoses)
+
         # 5. Indication Consistency Checking
         medications = self.indication_checker.check_indications(medications, diagnoses)
 

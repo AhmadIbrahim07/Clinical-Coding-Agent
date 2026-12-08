@@ -1,0 +1,176 @@
+[
+  {
+    "key": "EXCLUDES1",
+    "section_id": "I.A.12.a",
+    "expect": [
+      "excludes1"
+    ],
+    "heading": "Excludes1",
+    "page": 9,
+    "status": "OK",
+    "rule_text": null
+  },
+  {
+    "key": "CODE_FIRST",
+    "section_id": "I.A.13",
+    "expect": [
+      "etiology",
+      "manifestation",
+      "code first"
+    ],
+    "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+    "page": 10,
+    "status": "OK",
+    "rule_text": null
+  },
+  {
+    "key": "USE_ADDITIONAL_CODE",
+    "section_id": "I.A.13",
+    "expect": [
+      "etiology",
+      "manifestation",
+      "use additional code"
+    ],
+    "heading": "Etiology/manifestation convention (\u201ccode first\u201d, \u201cuse additional code\u201d and \u201cin diseases classified elsewhere\u201d notes)",
+    "page": 10,
+    "status": "OK",
+    "rule_text": null
+  },
+  {
+    "key": "symptom_integral",
+    "section_id": "I.B.5",
+    "expect": [
+      "integral",
+      "disease process"
+    ],
+    "heading": "Conditions that are an integral part of a disease process",
+    "page": 13,
+    "status": "OK",
+    "rule_text": null
+  },
+  {
+    "key": "symptom_not_principal",
+    "section_id": "IV.D",
+    "expect": [
+      "symptoms",
+      "signs"
+    ],
+    "heading": "Codes that describe symptoms and signs",
+    "page": 113,
+    "status": "OK",
+    "rule_text": null
+  },
+  {
+    "key": "diabetes_type_default",
+    "section_id": "I.C.4.a.2",
+    "expect": [
+      "type",
+      "diabetes",
+      "not documented"
+    ],
+    "heading": "Type of diabetes mellitus not documented",
+    "page": 40,
+    "status": "OK",
+    "rule_text": null
+  },
+  {
+    "key": "age_sex_edit",
+    "section_id": "I.C.16.a.4",
+    "expect": [
+      "age",
+      "sex"
+    ],
+    "heading": "Use of Chapter 16 Codes after the Perinatal Period",
+    "page": 72,
+    "status": "MISMATCH",
+    "rule_text": null
+  },
+  {
+    "key": "uncertain_diagnosis",
+    "section_id": "IV.H",
+    "expect": [
+      "uncertain"
+    ],
+    "heading": "Uncertain diagnosis",
+    "page": 114,
+    "status": "OK",
+    "rule_text": null
+  },
+  {
+    "key": "combination:COMB-HTN-HF-CKD:I.C.9.a.3",
+    "section_id": "I.C.9.a.3",
+    "expect": [
+      "hypertensive heart chronic kidney disease"
+    ],
+    "heading": "Hypertensive Heart and Chronic Kidney Disease",
+    "page": 51,
+    "status": "OK",
+    "rule_text": "ICD-10-CM OCG I.C.9.a.3 Hypertensive heart and chronic kidney disease"
+  },
+  {
+    "key": "combination:COMB-HTN-CKD:I.C.9.a.2",
+    "section_id": "I.C.9.a.2",
+    "expect": [
+      "hypertensive chronic kidney disease"
+    ],
+    "heading": "Hypertensive Chronic Kidney Disease",
+    "page": 50,
+    "status": "OK",
+    "rule_text": "ICD-10-CM OCG I.C.9.a.2 Hypertensive chronic kidney disease (causal relationship presumed)"
+  },
+  {
+    "key": "combination:COMB-HTN-HF:I.C.9.a.1",
+    "section_id": "I.C.9.a.1",
+    "expect": [
+      "hypertension with heart disease"
+    ],
+    "heading": "Hypertension with Heart Disease",
+    "page": 50,
+    "status": "OK",
+    "rule_text": "ICD-10-CM OCG I.C.9.a.1 Hypertension with heart disease (causal relationship presumed)"
+  },
+  {
+    "key": "combination:COMB-DM2-CKD:I.A.15",
+    "section_id": "I.A.15",
+    "expect": [
+      "with convention"
+    ],
+    "heading": "\u201cWith\u201d",
+    "page": 11,
+    "status": "OK",
+    "rule_text": "ICD-10-CM OCG I.A.15 'With' convention"
+  },
+  {
+    "key": "combination:COMB-DM2-CKD:I.C.4.a",
+    "section_id": "I.C.4.a",
+    "expect": [
+      "diabetes mellitus"
+    ],
+    "heading": "Diabetes mellitus",
+    "page": 39,
+    "status": "OK",
+    "rule_text": "I.C.4.a Diabetes mellitus"
+  },
+  {
+    "key": "combination:COMB-DM1-CKD:I.A.15",
+    "section_id": "I.A.15",
+    "expect": [
+      "with convention"
+    ],
+    "heading": "\u201cWith\u201d",
+    "page": 11,
+    "status": "OK",
+    "rule_text": "ICD-10-CM OCG I.A.15 'With' convention"
+  },
+  {
+    "key": "combination:COMB-DM1-CKD:I.C.4.a",
+    "section_id": "I.C.4.a",
+    "expect": [
+      "diabetes mellitus"
+    ],
+    "heading": "Diabetes mellitus",
+    "page": 39,
+    "status": "OK",
+    "rule_text": "I.C.4.a Diabetes mellitus"
+  }
+]

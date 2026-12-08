@@ -119,6 +119,16 @@ class CodeCandidate(BaseModel):
     match_type: Optional[str] = None
 
 
+class GuidelineEvidence(BaseModel):
+    """An ICD-10-CM Official Coding Guidelines passage a rule cited (display only, ADR 0005)."""
+    section_id: str
+    heading: str
+    page: Optional[int] = None
+    text: str
+    cited_by: str                   # the mapping key that cited it (EXCLUDES1, diabetes_type_default, ...)
+    edition: Optional[str] = None
+
+
 class CodedDiagnosis(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     documented_text: str
@@ -136,6 +146,8 @@ class CodedDiagnosis(BaseModel):
     evidence: List[EvidenceSpan] = []
     rule_flags: List[str] = []
     status: CodingStatus = CodingStatus.NEEDS_REVIEW
+    guideline_evidence: List[GuidelineEvidence] = []   # OCG passages cited by rules (display only, ADR 0005)
+    explanation: Optional[Dict[str, Any]] = None        # grounded LLM explanation (ADR 0005); never changes codes
 
 
 class DoseInfo(BaseModel):

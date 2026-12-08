@@ -6,6 +6,7 @@ Build terminology / knowledge stores from data/terminologies/sources.json.
     python -m src.terminology.ingest rxnorm ddinter
     python -m src.terminology.ingest icd-embeddings [--edition FY2027|all]   # not in the default set (slow)
     python -m src.terminology.ingest reranker-models [--model NAME]           # cross-encoder download (ADR 0003)
+    python -m src.terminology.ingest ocg                                      # coding guidelines store + index (ADR 0005)
 
 Stores are written atomically to data/build/ and recorded in data/build/manifest.json.
 A running service picks them up via POST /v1/admin/terminology/reload (BR-044).
@@ -106,6 +107,19 @@ def build_icd_embeddings(manifest, build_dir: Path, edition_arg: str = None):
         print(f"[ok] embeddings {entry['edition']}: {e['count']} codes, dim {e['dim']}, {e['seconds']} s")
 
 
+def build_ocg(sources, manifest, build_dir: Path):
+    """ICD-10-CM Official Coding Guidelines -> section store + embedding index (ADR 0005)."""
+    from src.knowledge import guidelines_ingest
+    src = sources.get("ocg")
+    if not src or not _p(src["pdf"]).exists():
+        print("[skip] ocg: guideline PDF missing (see sources.json 'ocg')")
+        return
+    print(f"[..] ocg {src['edition']}: parsing {src['pdf']}", flush=True)
+    manifest["ocg"] = guidelines_ingest.build(src, build_dir)
+    e = manifest["ocg"]
+    print(f"[ok] ocg {e['edition']}: {e['count']} sections, index {'yes' if e.get('embeddings') else 'no'}")
+
+
 def fetch_reranker_models(model_arg: str = None):
     """Download the cross-encoder into ICD_EMBEDDING_CACHE_DIR (the only step that may download it)."""
     from fastembed.rerank.cross_encoder import TextCrossEncoder
@@ -141,6 +155,8 @@ def main(argv):
         build_icd11(sources, manifest, build_dir)
     if "icd-embeddings" in targets:
         build_icd_embeddings(manifest, build_dir, edition_arg)
+    if "ocg" in targets:
+        build_ocg(sources, manifest, build_dir)
     if "reranker-models" in targets:
         fetch_reranker_models(model_arg)
     save_manifest(build_dir, manifest)

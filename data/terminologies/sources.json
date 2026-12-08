@@ -63,5 +63,19 @@
     "license": "CC BY-ND 3.0 IGO",
     "url": "https://icdcdn.who.int/static/releasefiles/2025-01/mapping.zip",
     "db": "icd11_map_2025-01.sqlite"
+  },
+  "ocg": {
+    "title": "ICD-10-CM Official Guidelines for Coding and Reporting FY 2027 (UPDATED October 1, 2026)",
+    "edition": "FY2027",
+    "effective_from": "2026-10-01",
+    "effective_to": "2027-09-30",
+    "pdf": "data/raw/guidelines/icd10cm-guidelines-fy2027.pdf",
+    "url": "https://www.cms.gov/files/document/fy-2027-icd-10-cm-coding-guidelines.pdf",
+    "mirror": "https://ftp.cdc.gov/pub/Health_Statistics/NCHS/Publications/ICD10CM/2027/ICD-10-CM-October-1-2026-FY27-Guidelines.pdf",
+    "sha256": "1f0065b609b678e98f85bf047b3b012c6a88ba3222e42be2f2435889e05738ab",
+    "pages": 121,
+    "retrieved": "2026-12-08",
+    "license": "US federal government work (CMS/NCHS), public domain",
+    "db": "ocg_fy2027.sqlite"
   }
 }
