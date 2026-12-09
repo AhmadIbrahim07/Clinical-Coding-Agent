@@ -211,3 +211,33 @@ def test_index_without_is_an_absent_finding(query, code):
     cat = getattr(cat, "current", cat)
     got = [c["code"] for c in cat.search_candidates(query, top_k=5)]
     assert got[0] == code, got
+
+
+@real
+@pytest.mark.parametrize("query,code", [
+    ("type 2 diabetes without complications", "E11.9"),
+    ("Type 2 diabetes mellitus w/o complications", "E11.9"),
+    ("inguinal hernia without obstruction or gangrene", "K40.90"),
+    ("inguinal hernia w/o obstruction or gangrene", "K40.90"),
+    ("inguinal hernia", "K40.90"),
+    ("asthma without complication", "J45.909"),
+    ("Vomiting w/o nausea", "R11.11"),
+    ("Nausea w/o vomiting", "R11.0"),
+])
+def test_without_families_on_the_real_store(query, code):
+    from src.coding.retriever import get_icd_catalog
+    cat = get_icd_catalog()
+    cat = getattr(cat, "current", cat)
+    got = [c["code"] for c in cat.search_candidates(query, top_k=5)]
+    assert got[0] == code, got
+
+
+@real
+def test_without_query_never_ranks_a_with_gangrene_code_first():
+    """Before the rule, 'inguinal hernia without obstruction or gangrene' ranked K40.40 (with
+    gangrene) first as an exact index match."""
+    from src.coding.retriever import get_icd_catalog
+    cat = get_icd_catalog()
+    cat = getattr(cat, "current", cat)
+    got = [c["code"] for c in cat.search_candidates("inguinal hernia without obstruction or gangrene", top_k=3)]
+    assert not any(c.startswith(("K40.4", "K40.3")) for c in got), got
