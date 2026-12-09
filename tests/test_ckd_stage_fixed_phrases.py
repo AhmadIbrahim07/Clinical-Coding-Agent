@@ -152,3 +152,92 @@ def test_negated_compound_still_yields_two_absent_parts(orch):
     got = _run(orch, ["no diabetes and no hypertension"], "NEG-1")
     assert set(got) == {"no diabetes", "no hypertension"}
     assert all(d.assertion.value == "absent" for d in got.values())
+
+
+# ------------------------------------------------------------------ 3. "nausea and vomiting" -> R11.2
+@pytest.mark.parametrize("line,expected", [
+    ("nausea and vomiting", ["nausea and vomiting"]),
+    ("Nausea and vomiting x 2 days", ["Nausea and vomiting x 2 days"]),
+    ("nausea and vomiting and diarrhea", ["nausea and vomiting", "diarrhea"]),
+    ("Nausea and no vomiting", ["Nausea", "no vomiting"]),          # the second part is negated
+    ("nausea, vomiting", ["nausea", "vomiting"]),                    # not the fixed phrase
+    # A negation cue right before the phrase leaves today's split (vomiting is flagged as an
+    # ambiguous scope) instead of silently negating both symptoms.
+    ("no nausea and vomiting", ["no nausea", "vomiting"]),
+    ("denies nausea and vomiting", ["denies nausea", "vomiting"]),
+])
+def test_nausea_and_vomiting_split(line, expected):
+    assert [p.text for p in split_compound(line)] == expected
+
+
+@real
+def test_nausea_and_vomiting_codes_the_combination(orch):
+    got = _run(orch, ["Nausea and vomiting"], "NV-1")
+    assert list(got) == ["Nausea and vomiting"]
+    d = got["Nausea and vomiting"]
+    assert d.assertion.value == "present" and d.codes[0].code == "R11.2", [c.code for c in d.codes[:3]]
+
+
+@real
+def test_nausea_and_no_vomiting_still_splits(orch):
+    got = _run(orch, ["Nausea and no vomiting"], "NV-2")
+    assert set(got) == {"Nausea", "no vomiting"}
+    assert got["Nausea"].assertion.value == "present" and got["Nausea"].codes[0].code == "R11.0"
+    assert got["no vomiting"].assertion.value == "absent"
+
+
+@real
+def test_negated_nausea_and_vomiting_keeps_the_ambiguity_flag(orch):
+    got = _run(orch, ["no nausea and vomiting"], "NV-3")
+    assert got["no nausea"].assertion.value == "absent"
+    assert "assertion_scope_ambiguous" in got["vomiting"].rule_flags
+
+
+# Alphabetic Index "without": a word after "without" marks an absent finding. It never counts as
+# coverage, and an entry contradicting the query's with/without is not an exact match.
+@real
+@pytest.mark.parametrize("query,code", [
+    ("Nausea and vomiting", "R11.2"),
+    ("Nausea with vomiting", "R11.2"),
+    ("Vomiting with nausea", "R11.2"),
+    ("Vomiting without nausea", "R11.11"),
+    ("Nausea without vomiting", "R11.0"),
+    ("Nausea", "R11.0"),
+    ("Vomiting", "R11.10"),
+])
+def test_index_without_is_an_absent_finding(query, code):
+    from src.coding.retriever import get_icd_catalog
+    cat = get_icd_catalog()
+    cat = getattr(cat, "current", cat)
+    got = [c["code"] for c in cat.search_candidates(query, top_k=5)]
+    assert got[0] == code, got
+
+
+@real
+@pytest.mark.parametrize("query,code", [
+    ("type 2 diabetes without complications", "E11.9"),
+    ("Type 2 diabetes mellitus w/o complications", "E11.9"),
+    ("inguinal hernia without obstruction or gangrene", "K40.90"),
+    ("inguinal hernia w/o obstruction or gangrene", "K40.90"),
+    ("inguinal hernia", "K40.90"),
+    ("asthma without complication", "J45.909"),
+    ("Vomiting w/o nausea", "R11.11"),
+    ("Nausea w/o vomiting", "R11.0"),
+])
+def test_without_families_on_the_real_store(query, code):
+    from src.coding.retriever import get_icd_catalog
+    cat = get_icd_catalog()
+    cat = getattr(cat, "current", cat)
+    got = [c["code"] for c in cat.search_candidates(query, top_k=5)]
+    assert got[0] == code, got
+
+
+@real
+def test_without_query_never_ranks_a_with_gangrene_code_first():
+    """Before the rule, 'inguinal hernia without obstruction or gangrene' ranked K40.40 (with
+    gangrene) first as an exact index match."""
+    from src.coding.retriever import get_icd_catalog
+    cat = get_icd_catalog()
+    cat = getattr(cat, "current", cat)
+    got = [c["code"] for c in cat.search_candidates("inguinal hernia without obstruction or gangrene", top_k=3)]
+    assert not any(c.startswith(("K40.4", "K40.3")) for c in got), got

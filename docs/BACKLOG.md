@@ -57,9 +57,16 @@ baselines regenerated in the same change.
   splitter keeps an explicit list of fixed phrases (`FIXED_PHRASES` in `src/nlp/compound.py`:
   "pins and needles", "hand, foot and mouth disease"); separators inside one never split.
   "no diabetes and no hypertension" still splits into two negated parts.
-- [ ] **Candidate fixed phrase: "nausea and vomiting".** ICD-10-CM has a combination code (R11.2);
-  today it splits into nausea + vomiting. Not added: it changes coding beyond the reported bug and
-  needs a decision.
+- [x] **"nausea and vomiting" → R11.2** (user decision 2026-12-09). Kept together as a combination
+  phrase only when affirmed. After a negation cue ("no nausea and vomiting") the line splits as
+  before, and "vomiting" is flagged `assertion_scope_ambiguous` rather than silently negated.
+  "Nausea and no vomiting" still splits.
+  - The Alphabetic Index search now treats words after "without" as absent findings: they never
+    count as coverage, and a contradicting entry ("Vomiting without nausea") is not an exact match.
+    The flags-off baselines are unchanged.
+- [ ] **Age-band fairness gap 15.3 pts on synthetic_v1 — investigate on a larger, age-balanced set.**
+  After PR #6, top-1 by age band is 0.903 (18–39), 0.824 (40–64) and 0.750 (65+, only 56
+  diagnoses). The gap widened from 13.8 because 18–39 gained more than 65+; no band got worse.
 - [ ] **Age/sex edit → OCG I.C.16.a.4 mapping: disabled.** The section's heading is "Use of
   Chapter 16 Codes after the Perinatal Period", which does not match an age/sex edit, so this is a
   MISMATCH in `reports/ocg_citation_map.md`. No guideline evidence is shown for this rule. If one is

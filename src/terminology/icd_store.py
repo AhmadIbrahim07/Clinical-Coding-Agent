@@ -35,6 +35,24 @@ _OR_ALT = re.compile(r"\bor\s+([A-Za-z0-9'-]+)", re.IGNORECASE)
 _PLURAL_MARK = re.compile(r"\((?:s|es|ies)\)", re.IGNORECASE)
 
 
+# "without X" marks X as ABSENT (index convention): the words after "without", up to the next
+# "with", comma or parenthesis.
+_WITHOUT = re.compile(r"\bwithout\s+([^,()]+?)(?=\s+with\b|[,()]|$)", re.IGNORECASE)
+
+
+def _without_tokens(s: str) -> set:
+    return {t for m in _WITHOUT.finditer(s or "") for t in _index_tokens(m.group(1))}
+
+
+# Query side only: "w/o" is the clinical shorthand for "without". "no X" / "denies X" are NOT
+# rewritten here: negation is decided by the assertion module, never by code search.
+_W_SLASH_O = re.compile(r"\bw/o\b", re.IGNORECASE)
+
+
+def _query_text(query: str) -> str:
+    return _W_SLASH_O.sub("without", query or "")
+
+
 def _index_tokens(s: str) -> set:
     """Index-entry tokens: plural markers like 'Pain(s)' removed; single letters KEPT
     ('Fever, Q' must not look like plain 'Fever')."""
@@ -228,6 +246,7 @@ class StoreICDCatalog:
         Used as separate rankings by RRF fusion (src/coding/hybrid.py); merge_channels() gives the
         classic single list (search_candidates)."""
         channels: Dict[str, Dict[str, Tuple[float, str]]] = {"exact": {}, "bm25": {}, "fuzzy": {}}
+        query = _query_text(query)
         qn = _norm(query)
         if not qn:
             return channels
@@ -261,6 +280,12 @@ class StoreICDCatalog:
             if len(rows) < 10 and len(toks) > 1:
                 rows += conn.execute(sql, (" OR ".join(f'"{t}"' for t in toks),)).fetchall()
         qtok = set(toks)
+        q_absent = _without_tokens(qn)
+        present = [t for t in toks if t not in q_absent]
+        if q_absent and present:
+            # also fetch entries neutral about the absent words ("Hernia, inguinal" for "inguinal
+            # hernia without obstruction or gangrene"); they are rescored below like any row
+            rows += conn.execute(sql, (" AND ".join(f'"{t}"' for t in dict.fromkeys(present)),)).fetchall()
         kind_w = {"title": 1.0, "inclusion": 0.97}
         for r in rows:
             code = r["code"]
@@ -273,12 +298,27 @@ class StoreICDCatalog:
                 alternatives = _OR_ALT.findall(ix["essential"])
                 ess = _index_tokens(_OR_ALT.sub(" ", ix["essential"]))
                 opt = _index_tokens(ix["optional"]) | _index_tokens(" ".join(alternatives))
+                # "without X" marks an absent finding (index convention):
+                #  - it never covers a query word ("Nausea (without vomiting)" vs "... vomiting");
+                #  - an entry contradicting the query is skipped ("Vomiting without nausea" for
+                #    "nausea and vomiting"; "with gangrene" for "without ... gangrene");
+                #  - the query's own absent words need no coverage from a neutral entry (the index
+                #    default already means "not with X"), but an entry stating the same "without"
+                #    ranks above a neutral one (0.98 vs 0.96).
+                # A query without "without" (q_absent empty) scores exactly as before.
+                e_absent = _without_tokens(ix["essential"])
+                o_absent = _without_tokens(ix["optional"])
+                opt -= o_absent
+                if (e_absent & (qtok - q_absent)) or ((ess - e_absent) & q_absent):
+                    continue
                 if not ess or not qtok:
                     continue
+                needed = (qtok - q_absent) or qtok
                 precision = len(qtok & ess) / len(ess)
-                coverage = len(qtok & (ess | opt)) / len(qtok)
+                coverage = len(needed & (ess | opt)) / len(needed)
                 if precision == 1.0 and coverage == 1.0:
-                    score, mt = 0.98, "exact_index"
+                    explicit = q_absent <= (e_absent | o_absent)
+                    score, mt = (0.98 if explicit else 0.96), "exact_index"
                 else:
                     score, mt = 0.5 * precision + 0.5 * coverage, "fts_index"
                 if not ix["complete"]:
