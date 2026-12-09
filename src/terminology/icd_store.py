@@ -35,6 +35,15 @@ _OR_ALT = re.compile(r"\bor\s+([A-Za-z0-9'-]+)", re.IGNORECASE)
 _PLURAL_MARK = re.compile(r"\((?:s|es|ies)\)", re.IGNORECASE)
 
 
+# "without X" marks X as ABSENT (index convention): the words after "without", up to the next
+# "with", comma or parenthesis.
+_WITHOUT = re.compile(r"\bwithout\s+([^,()]+?)(?=\s+with\b|[,()]|$)", re.IGNORECASE)
+
+
+def _without_tokens(s: str) -> set:
+    return {t for m in _WITHOUT.finditer(s or "") for t in _index_tokens(m.group(1))}
+
+
 def _index_tokens(s: str) -> set:
     """Index-entry tokens: plural markers like 'Pain(s)' removed; single letters KEPT
     ('Fever, Q' must not look like plain 'Fever')."""
@@ -261,6 +270,7 @@ class StoreICDCatalog:
             if len(rows) < 10 and len(toks) > 1:
                 rows += conn.execute(sql, (" OR ".join(f'"{t}"' for t in toks),)).fetchall()
         qtok = set(toks)
+        q_absent = _without_tokens(qn)
         kind_w = {"title": 1.0, "inclusion": 0.97}
         for r in rows:
             code = r["code"]
@@ -273,6 +283,13 @@ class StoreICDCatalog:
                 alternatives = _OR_ALT.findall(ix["essential"])
                 ess = _index_tokens(_OR_ALT.sub(" ", ix["essential"]))
                 opt = _index_tokens(ix["optional"]) | _index_tokens(" ".join(alternatives))
+                # "Nausea (without vomiting)": an absent finding never covers a query word, and an
+                # entry that contradicts the query ("Vomiting without nausea" for "nausea and
+                # vomiting", or "with X" for "without X") is skipped.
+                e_absent = _without_tokens(ix["essential"])
+                opt -= _without_tokens(ix["optional"])
+                if (e_absent & (qtok - q_absent)) or ((ess - e_absent) & q_absent):
+                    continue
                 if not ess or not qtok:
                     continue
                 precision = len(qtok & ess) / len(ess)

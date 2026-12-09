@@ -42,6 +42,20 @@ FIXED_PHRASES = re.compile(
     re.IGNORECASE,
 )
 
+# Two findings with an ICD-10-CM combination code (R11.2 "Nausea with vomiting"). Kept together only
+# when affirmed: right after a negation cue ("no nausea and vomiting") the line keeps the ordinary
+# split, so the second finding is flagged as an ambiguous scope instead of being silently negated.
+COMBINATION_PHRASES = re.compile(r"\bnausea\s+and\s+vomiting\b", re.IGNORECASE)
+_NEGATION_BEFORE = re.compile(r"(?:\b(?:no|not|denies|denied|without|negative\s+for|absence\s+of)|\bw/o)\s*$",
+                              re.IGNORECASE)
+
+
+def _protected_spans(line: str) -> List[tuple]:
+    spans = [(f.start(), f.end()) for f in FIXED_PHRASES.finditer(line)]
+    spans += [(f.start(), f.end()) for f in COMBINATION_PHRASES.finditer(line)
+              if not _NEGATION_BEFORE.search(line[:f.start()])]
+    return spans
+
 
 @dataclass
 class Part:
@@ -65,7 +79,7 @@ def split_compound(line: str) -> List[Part]:
     parts: List[Part] = []
     pos = 0
     pending_sep: Optional[str] = None
-    protected = [(f.start(), f.end()) for f in FIXED_PHRASES.finditer(line)]
+    protected = _protected_spans(line)
     for m in _SPLIT.finditer(line):
         if any(a < m.end() and m.start() < b for a, b in protected):
             continue
