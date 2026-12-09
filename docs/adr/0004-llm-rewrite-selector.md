@@ -267,6 +267,53 @@ and spent 260 s waiting on rate limits. No partial run was ever scored.
 - Real-data use needs a self-hosted or otherwise approved endpoint (client decision: no external AI
   on PHI).
 
+### synthetic_v1: re-measured after PR #6 (2026-12-09)
+
+The same configuration (`openai/gpt-oss-120b`, rewrite + selector, embeddings on, tenant
+`eval-synthetic`) was re-run from the cache after PR #6 (staged CKD shorthand, fixed phrases). The
+measured code also includes the follow-up on the same branch: affirmed "nausea and vomiting" →
+R11.2, and the Alphabetic Index "without" convention in the store. Neither changes any flags-off
+metric on synthetic_v1, and "nausea" does not occur in it. Results replace `reports/llm_eval.json`
+and `.md`.
+
+- **The all-off run reproduces the new `reports/baseline.json`: True.**
+- **Misspelling and rare top-1 did not drop.**
+- **Complete run:** 6 new Groq calls (2,238 prompt + 563 completion tokens), 653 cache hits,
+  0 retries, 0 errors, 8 s waiting on rate limits.
+
+| Metric | all off (baseline) | embeddings | embeddings + LLM |
+|---|---|---|---|
+| icd_top1_full | 0.8161 → **0.8446** | 0.8161 → **0.8446** | 0.9482 → **0.9482** |
+| icd_top1_3char | 0.8679 → 0.8679 | 0.8679 → 0.8679 | 0.9715 → 0.9715 |
+| candidate_recall_at_10 | 0.7895 → 0.8184 | 0.8289 → 0.8289 | 0.8684 → 0.8684 |
+| ece | 0.0670 → 0.0419 | 0.0670 → 0.0419 | 0.0198 → 0.0151 |
+| severe_alert_recall | 1.0000 → 1.0000 | 1.0000 → 1.0000 | 1.0000 → 1.0000 |
+
+| Top-1 by tag | all off | embeddings | embeddings + LLM |
+|---|---|---|---|
+| abbreviation | 0.482 → 0.607 (34/56) | 0.482 → 0.607 (34/56) | 0.893 → 0.893 (50/56) |
+| combination | 0.942 → 1.000 (69/69) | 0.942 → 1.000 (69/69) | 1.000 → 1.000 (69/69) |
+| paraphrase / misspelling / rare / control | unchanged | unchanged | unchanged |
+
+| Error bucket (after PR #6) | all off | embeddings | embeddings + LLM |
+|---|---|---|---|
+| correct | 326 | 326 | 366 |
+| retrieval_miss | 39 | 35 | 9 |
+| cutoff_drop | 10 | 14 | 0 |
+| ner_miss / ranking_miss | 6 / 5 | 6 / 5 | 6 / 5 |
+
+**Reading.**
+- PR #6 raises the deterministic baseline by 2.9 points (0.816 → 0.845), but the LLM headline
+  is unchanged at 0.948 (366 correct, the same error buckets). The rewrite and selector had
+  already fixed the diagnoses PR #6 fixes ("CKD4" and the other compact stages, plus the
+  HTN+CKD combinations that follow them). So the LLM's added value on synthetic_v1 shrinks from
+  13.2 to 10.4 points: part of the earlier gain is now delivered deterministically, with no API
+  call.
+- ECE with the LLM falls from 0.020 to 0.015 (calibrator still not refitted; indicative only).
+- **Latency is not comparable with the 2026-12-08 run.** 653 of 659 calls came from the cache, so
+  the P95 of 2.03 s measures cache lookups, not Groq. The P95 figures of 9.4 s (excluding waits)
+  and 13.3 s (wall-clock) above remain the latency reference.
+
 ## Caveats
 
 - Dev and synthetic_v1 share phrase tables, so dev tuning leaks at the phrase level (ADR 0002). The
