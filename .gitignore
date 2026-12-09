@@ -10,3 +10,4 @@ data/runtime/
 .venv/
 backups/
 audit-anchors/
+.hypothesis/

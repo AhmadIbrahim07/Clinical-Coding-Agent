@@ -32,3 +32,7 @@ python-docx==1.2.0
 opencv-python-headless==5.1.0.95
 # Optional: vision-LLM handwriting transcription (off by default; needs a BAA/DPA - see README)
 anthropic==0.120.2
+# Robustness harness (ADR 0006): property tests; FHIR structural validation (R4B models - no R4 build for pydantic 2)
+hypothesis==6.170.35
+fhir.resources==8.4.0
+fhir-core==1.1.13

@@ -112,6 +112,7 @@ python scripts/eval_baseline.py --backend stub --out reports/baseline_stub.json 
 python scripts/alert_fp_analysis.py                                   # -> reports/alert_precision_analysis.md
 ```
 The report shows where each ICD error starts: NER, assertion, retrieval (recall@10), cut-off, or ranking. CI (`eval-gate` job) reruns the stub evaluation and fails if `icd_top1_full` or `severe_alert_recall` drop more than 2 points below `reports/baseline_stub.json`. If you change the dataset, regenerate both baselines in the same commit.
+**Robustness harness (ADR 0006).** `python scripts/robustness_run.py` generates 2,000 perturbed synthetic notes (seed 4101; resumable, ~1 h on a CPU laptop), checks 13 safety invariants and writes `reports/robustness_report.md` and `reports/failure_triage.md`. Known gaps live in `data/eval/robustness_known_gaps.json`, each linked to a BACKLOG item; any other violation fails `tests/test_robustness_properties.py` (hypothesis, 200 examples in CI; `HYPOTHESIS_PROFILE=full` for 2,000+).
 See `docs/ANNOTATION_GUIDELINE.md`, `docs/SECURITY_TESTING.md`, `docs/PILOT_PLAN.md` and `docs/REGULATORY_NOTES.md`.
 
 ### 4. Run Test Suites
