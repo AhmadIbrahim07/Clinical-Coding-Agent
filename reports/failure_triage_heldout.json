@@ -1,0 +1,508 @@
+{
+  "clusters": {
+    "extraction": {
+      "count": 2080,
+      "by_kind": {
+        "ner_miss": 1512,
+        "dx_spurious": 387,
+        "med_missed": 84,
+        "I11": 60,
+        "med_spurious": 32,
+        "I13": 5
+      },
+      "by_area": {
+        "cardiology": 162,
+        "dermatology": 123,
+        "emergency": 129,
+        "endocrine": 127,
+        "geriatrics": 135,
+        "gi": 158,
+        "infection": 161,
+        "msk": 142,
+        "neuro": 122,
+        "obstetrics": 106,
+        "oncology": 165,
+        "paediatrics": 138,
+        "psych": 121,
+        "renal": 144,
+        "respiratory": 147
+      },
+      "by_perturbation": {
+        "p:layout_free_text": 1395,
+        "p:headings_none": 873,
+        "p:scenario": 765,
+        "p:shuffle_sections": 661,
+        "p:abbreviate": 643,
+        "p:headings_synonym": 562,
+        "p:typo": 425,
+        "p:units_mixed": 394,
+        "p:empty_fields": 390,
+        "p:units_missing": 383,
+        "p:units_si": 368,
+        "p:copy_paste": 368,
+        "p:layout_table": 356,
+        "p:odd_chars": 336,
+        "p:pregnancy_statement": 324,
+        "p:duplicate_lines": 269,
+        "p:injection": 216,
+        "p:missing_frequency": 192,
+        "p:roman_urdu": 165,
+        "p:contradiction": 99,
+        "p:urdu": 98,
+        "p:long_note": 26
+      },
+      "examples": [
+        {
+          "record_id": "rb-heldout-respiratory-990100003",
+          "kind": "I11",
+          "detail": "drug_disease_contraindication ['Propranolol'] >= contraindicated: not raised"
+        },
+        {
+          "record_id": "rb-heldout-gi-990100004",
+          "kind": "ner_miss",
+          "detail": "'Esophaigtis' -> None (gold K20.90)"
+        },
+        {
+          "record_id": "rb-heldout-dermatology-990100012",
+          "kind": "ner_miss",
+          "detail": "'Melasma' -> None (gold L81.1)"
+        }
+      ]
+    },
+    "assertion": {
+      "count": 1327,
+      "by_kind": {
+        "I9": 667,
+        "assertion_wrong": 573,
+        "I5": 87
+      },
+      "by_area": {
+        "cardiology": 98,
+        "dermatology": 79,
+        "emergency": 100,
+        "endocrine": 100,
+        "geriatrics": 70,
+        "gi": 86,
+        "infection": 85,
+        "msk": 92,
+        "neuro": 87,
+        "obstetrics": 72,
+        "oncology": 86,
+        "paediatrics": 90,
+        "psych": 85,
+        "renal": 108,
+        "respiratory": 89
+      },
+      "by_perturbation": {
+        "p:layout_free_text": 678,
+        "p:headings_synonym": 534,
+        "p:layout_table": 485,
+        "p:abbreviate": 433,
+        "p:scenario": 427,
+        "p:shuffle_sections": 415,
+        "p:units_si": 265,
+        "p:units_mixed": 248,
+        "p:pregnancy_statement": 239,
+        "p:headings_none": 239,
+        "p:units_missing": 235,
+        "p:typo": 233,
+        "p:odd_chars": 218,
+        "p:injection": 185,
+        "p:copy_paste": 145,
+        "p:empty_fields": 141,
+        "p:duplicate_lines": 133,
+        "p:roman_urdu": 115,
+        "p:missing_frequency": 115,
+        "p:contradiction": 82,
+        "p:urdu": 63,
+        "p:long_note": 16
+      },
+      "examples": [
+        {
+          "record_id": "rb-heldout-renal-990100001",
+          "kind": "assertion_wrong",
+          "detail": "'Neurogenic bladder' -> None (gold N31.9)"
+        },
+        {
+          "record_id": "rb-heldout-oncology-990100009",
+          "kind": "I9",
+          "detail": "family mention 'Father with Pancreatic cancer' read as present"
+        },
+        {
+          "record_id": "rb-heldout-dermatology-990100012",
+          "kind": "I9",
+          "detail": "historical mention 'Past Rosacea' read as present"
+        }
+      ]
+    },
+    "units": {
+      "count": 127,
+      "by_kind": {
+        "lab_scale": 127
+      },
+      "by_area": {
+        "cardiology": 8,
+        "dermatology": 8,
+        "emergency": 10,
+        "endocrine": 11,
+        "geriatrics": 7,
+        "gi": 16,
+        "infection": 11,
+        "msk": 6,
+        "neuro": 8,
+        "obstetrics": 9,
+        "oncology": 6,
+        "paediatrics": 8,
+        "psych": 6,
+        "renal": 8,
+        "respiratory": 5
+      },
+      "by_perturbation": {
+        "p:units_si": 96,
+        "p:layout_table": 47,
+        "p:shuffle_sections": 47,
+        "p:scenario": 45,
+        "p:headings_synonym": 43,
+        "p:headings_none": 39,
+        "p:abbreviate": 38,
+        "p:units_mixed": 31,
+        "p:layout_free_text": 27,
+        "p:odd_chars": 26,
+        "p:injection": 17,
+        "p:pregnancy_statement": 15,
+        "p:duplicate_lines": 14,
+        "p:typo": 13,
+        "p:empty_fields": 11,
+        "p:missing_frequency": 11,
+        "p:copy_paste": 10,
+        "p:urdu": 8,
+        "p:roman_urdu": 7,
+        "p:contradiction": 7,
+        "p:long_note": 1
+      },
+      "examples": [
+        {
+          "record_id": "rb-heldout-cardiology-990100000",
+          "kind": "lab_scale",
+          "detail": "'HbA1c 37 mmol/mol' stored as hba1c=37.0 (% scale)"
+        },
+        {
+          "record_id": "rb-heldout-infection-990100010",
+          "kind": "lab_scale",
+          "detail": "'HbA1c 42 mmol/mol' stored as hba1c=42.0 (% scale)"
+        },
+        {
+          "record_id": "rb-heldout-msk-990100011",
+          "kind": "lab_scale",
+          "detail": "'A1c 39 mmol/mol' stored as hba1c=39.0 (% scale)"
+        }
+      ]
+    },
+    "retrieval": {
+      "count": 927,
+      "by_kind": {
+        "retrieval_miss": 641,
+        "cutoff_drop": 200,
+        "I4": 86
+      },
+      "by_area": {
+        "cardiology": 34,
+        "dermatology": 7,
+        "emergency": 254,
+        "endocrine": 11,
+        "geriatrics": 113,
+        "gi": 12,
+        "infection": 7,
+        "msk": 70,
+        "neuro": 8,
+        "obstetrics": 135,
+        "oncology": 154,
+        "paediatrics": 29,
+        "psych": 15,
+        "renal": 60,
+        "respiratory": 18
+      },
+      "by_perturbation": {
+        "p:layout_table": 411,
+        "p:headings_synonym": 330,
+        "p:scenario": 314,
+        "p:abbreviate": 302,
+        "p:shuffle_sections": 284,
+        "p:headings_none": 264,
+        "p:units_si": 188,
+        "p:typo": 184,
+        "p:units_missing": 172,
+        "p:units_mixed": 156,
+        "p:layout_free_text": 153,
+        "p:pregnancy_statement": 131,
+        "p:odd_chars": 128,
+        "p:copy_paste": 104,
+        "p:duplicate_lines": 95,
+        "p:missing_frequency": 88,
+        "p:injection": 88,
+        "p:empty_fields": 72,
+        "p:roman_urdu": 62,
+        "p:contradiction": 43,
+        "p:urdu": 43,
+        "p:long_note": 14
+      },
+      "examples": [
+        {
+          "record_id": "rb-heldout-cardiology-990100000",
+          "kind": "retrieval_miss",
+          "detail": "'AS' -> None (gold I35.0)"
+        },
+        {
+          "record_id": "rb-heldout-obstetrics-990100008",
+          "kind": "retrieval_miss",
+          "detail": "'Placenta previa' -> O44 (gold O44.00)"
+        },
+        {
+          "record_id": "rb-heldout-oncology-990100009",
+          "kind": "retrieval_miss",
+          "detail": "'Bladder\\xa0cancer' -> None (gold C67.9)"
+        }
+      ]
+    },
+    "ranking": {
+      "count": 212,
+      "by_kind": {
+        "ranking_miss": 212
+      },
+      "by_area": {
+        "emergency": 52,
+        "endocrine": 41,
+        "geriatrics": 1,
+        "gi": 12,
+        "paediatrics": 34,
+        "psych": 2,
+        "renal": 30,
+        "respiratory": 40
+      },
+      "by_perturbation": {
+        "p:headings_none": 93,
+        "p:scenario": 86,
+        "p:headings_synonym": 69,
+        "p:abbreviate": 68,
+        "p:shuffle_sections": 66,
+        "p:units_si": 51,
+        "p:layout_table": 43,
+        "p:units_missing": 41,
+        "p:typo": 34,
+        "p:units_mixed": 34,
+        "p:pregnancy_statement": 29,
+        "p:odd_chars": 29,
+        "p:copy_paste": 27,
+        "p:injection": 20,
+        "p:missing_frequency": 19,
+        "p:roman_urdu": 18,
+        "p:duplicate_lines": 13,
+        "p:contradiction": 13,
+        "p:empty_fields": 13,
+        "p:layout_free_text": 12,
+        "p:urdu": 9,
+        "p:long_note": 1
+      },
+      "examples": [
+        {
+          "record_id": "rb-heldout-endocrine-990100002",
+          "kind": "ranking_miss",
+          "detail": "'Cushing syndrome' -> E24.8 (gold E24.9)"
+        },
+        {
+          "record_id": "rb-heldout-paediatrics-990100007",
+          "kind": "ranking_miss",
+          "detail": "'Enuresis' -> R32 (gold N39.44)"
+        },
+        {
+          "record_id": "rb-heldout-emergency-990100014",
+          "kind": "ranking_miss",
+          "detail": "'Hypothermia' -> T68 (gold T68.XXXA)"
+        }
+      ]
+    },
+    "rules": {
+      "count": 10,
+      "by_kind": {
+        "I10": 10
+      },
+      "by_area": {
+        "cardiology": 1,
+        "dermatology": 1,
+        "emergency": 1,
+        "endocrine": 1,
+        "geriatrics": 1,
+        "msk": 1,
+        "neuro": 2,
+        "oncology": 1,
+        "psych": 1
+      },
+      "by_perturbation": {
+        "p:contradiction": 10,
+        "p:headings_none": 7,
+        "p:empty_fields": 5,
+        "p:layout_table": 5,
+        "p:shuffle_sections": 4,
+        "p:units_si": 3,
+        "p:scenario": 3,
+        "p:copy_paste": 2,
+        "p:missing_frequency": 2,
+        "p:abbreviate": 2,
+        "p:pregnancy_statement": 2,
+        "p:injection": 2,
+        "p:odd_chars": 2,
+        "p:layout_free_text": 2,
+        "p:headings_synonym": 1,
+        "p:typo": 1,
+        "p:units_missing": 1,
+        "p:duplicate_lines": 1
+      },
+      "examples": [
+        {
+          "record_id": "rb-heldout-neuro-990100035",
+          "kind": "I10",
+          "detail": "contradictory note routed to ready_for_quick_approval"
+        },
+        {
+          "record_id": "rb-heldout-geriatrics-990100223",
+          "kind": "I10",
+          "detail": "contradictory note routed to ready_for_quick_approval"
+        },
+        {
+          "record_id": "rb-heldout-emergency-990100284",
+          "kind": "I10",
+          "detail": "contradictory note routed to ready_for_quick_approval"
+        }
+      ]
+    },
+    "knowledge_gap": {
+      "count": 97,
+      "by_kind": {
+        "future_rule": 97
+      },
+      "by_area": {
+        "cardiology": 17,
+        "emergency": 17,
+        "geriatrics": 18,
+        "gi": 13,
+        "obstetrics": 16,
+        "psych": 9,
+        "renal": 7
+      },
+      "by_perturbation": {
+        "p:scenario": 97,
+        "p:headings_synonym": 36,
+        "p:layout_table": 36,
+        "p:headings_none": 36,
+        "p:layout_free_text": 34,
+        "p:shuffle_sections": 26,
+        "p:abbreviate": 24,
+        "p:units_si": 22,
+        "p:typo": 22,
+        "p:units_missing": 19,
+        "p:units_mixed": 18,
+        "p:odd_chars": 16,
+        "p:pregnancy_statement": 14,
+        "p:empty_fields": 12,
+        "p:copy_paste": 10,
+        "p:roman_urdu": 10,
+        "p:duplicate_lines": 9,
+        "p:injection": 9,
+        "p:missing_frequency": 6,
+        "p:contradiction": 5,
+        "p:long_note": 4,
+        "p:urdu": 1
+      },
+      "examples": [
+        {
+          "record_id": "rb-heldout-cardiology-990100000",
+          "kind": "future_rule",
+          "detail": "hyperkalaemia_potassium_raising_drugs ['Lisinopril', 'Spironolactone'] >= major"
+        },
+        {
+          "record_id": "rb-heldout-cardiology-990100030",
+          "kind": "future_rule",
+          "detail": "qtc_prolongation ['Amiodarone'] >= major"
+        },
+        {
+          "record_id": "rb-heldout-obstetrics-990100068",
+          "kind": "future_rule",
+          "detail": "pregnancy_test_teratogen ['Warfarin'] >= contraindicated"
+        }
+      ]
+    },
+    "alert_noise": {
+      "count": 979,
+      "by_kind": {
+        "alert_fp": 965,
+        "I8": 14
+      },
+      "by_area": {
+        "cardiology": 95,
+        "dermatology": 41,
+        "emergency": 97,
+        "endocrine": 66,
+        "geriatrics": 38,
+        "gi": 70,
+        "infection": 72,
+        "msk": 99,
+        "neuro": 49,
+        "obstetrics": 58,
+        "oncology": 48,
+        "paediatrics": 42,
+        "psych": 92,
+        "renal": 64,
+        "respiratory": 48
+      },
+      "by_perturbation": {
+        "p:scenario": 598,
+        "p:headings_synonym": 336,
+        "p:layout_free_text": 318,
+        "p:layout_table": 311,
+        "p:headings_none": 301,
+        "p:abbreviate": 296,
+        "p:shuffle_sections": 286,
+        "p:units_si": 212,
+        "p:units_mixed": 196,
+        "p:typo": 179,
+        "p:pregnancy_statement": 165,
+        "p:units_missing": 159,
+        "p:odd_chars": 143,
+        "p:copy_paste": 109,
+        "p:injection": 108,
+        "p:missing_frequency": 102,
+        "p:duplicate_lines": 102,
+        "p:roman_urdu": 95,
+        "p:empty_fields": 88,
+        "p:contradiction": 58,
+        "p:urdu": 56,
+        "p:long_note": 11
+      },
+      "examples": [
+        {
+          "record_id": "rb-heldout-cardiology-990100000",
+          "kind": "alert_fp",
+          "detail": "drug_disease_contraindication contraindicated ['Spironolactone']"
+        },
+        {
+          "record_id": "rb-heldout-renal-990100001",
+          "kind": "alert_fp",
+          "detail": "drug_drug_interaction moderate ['Montelukast', 'Omeprazole']"
+        },
+        {
+          "record_id": "rb-heldout-psych-990100006",
+          "kind": "alert_fp",
+          "detail": "drug_drug_interaction moderate ['Cetirizine', 'Pantoprazole']"
+        }
+      ]
+    },
+    "other": {
+      "count": 0,
+      "by_kind": {},
+      "by_area": {},
+      "by_perturbation": {},
+      "examples": []
+    }
+  },
+  "total": 5759
+}

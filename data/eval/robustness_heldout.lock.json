@@ -1,0 +1,7 @@
+{
+  "sha256": "ab0d0fa50473e6a85f3155475a0db966447a26088dfeca0e8881904ae64da705",
+  "seed": 9901,
+  "file": "src/evaluation/robustness/phrases_heldout.py",
+  "sealed": "2026-12-09",
+  "reason": "initial engineer-written held-out set; replace with clinician-written set"
+}

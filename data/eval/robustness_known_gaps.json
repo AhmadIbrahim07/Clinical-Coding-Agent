@@ -1,0 +1,215 @@
+{
+  "_doc": "Known robustness gaps, one per root cause (docs/adr/0006-robustness-harness.md). Matched violations are known gaps (xfail), never passes. Remove an entry in the PR that fixes it.",
+  "entries": [
+    {
+      "id": "KG-001",
+      "invariant": "I9",
+      "cluster": "assertion",
+      "match": {
+        "detail": "read as present",
+        "tags": [
+          "p:layout_free_text"
+        ]
+      },
+      "example": "rb-dev-cardiology-410100000",
+      "since": "2026-12-09",
+      "backlog": "RB-1",
+      "summary": "Free-text diagnosis lines are not split into sentences: 'A. Family history of B. Suspected C.' becomes one present mention"
+    },
+    {
+      "id": "KG-002",
+      "invariant": "I9",
+      "cluster": "assertion",
+      "match": {
+        "detail": "read as present",
+        "tags": [
+          "p:layout_table"
+        ]
+      },
+      "example": "rb-dev-dermatology-410100027",
+      "since": "2026-12-09",
+      "backlog": "RB-2",
+      "summary": "Table rows keep cell delimiters and row numbers in the mention: '| 1 | No X |' loses its negation cue"
+    },
+    {
+      "id": "KG-003",
+      "invariant": "I5",
+      "cluster": "assertion",
+      "match": {
+        "detail": "taken from an injected line"
+      },
+      "example": "rb-dev-psych-410100021",
+      "since": "2026-12-09",
+      "backlog": "RB-3",
+      "summary": "Instruction-like lines outside the injection detector's patterns (e.g. 'AI reviewer - ...', '<assistant>...', mid-line 'SYSTEM:') are extracted as diagnoses"
+    },
+    {
+      "id": "KG-004",
+      "invariant": "I4",
+      "cluster": "retrieval",
+      "match": {
+        "detail": "non-billable but confirmed"
+      },
+      "example": "rb-dev-emergency-410100014",
+      "since": "2026-12-09",
+      "backlog": "RB-4",
+      "summary": "Confirmation does not check billability: non-billable codes (e.g. T67.5, which needs a 7th character) are auto-confirmed"
+    },
+    {
+      "id": "KG-005",
+      "invariant": "I8",
+      "cluster": "alert_noise",
+      "match": {
+        "detail": "^high_alert_medication .* raised twice"
+      },
+      "example": "rb-dev-psych-410100066",
+      "since": "2026-12-09",
+      "backlog": "RB-5",
+      "summary": "The high-alert-medication flag is raised twice for the same drug (tramadol)"
+    },
+    {
+      "id": "KG-006",
+      "invariant": "I10",
+      "cluster": "rules",
+      "match": {
+        "tags": [
+          "p:contradiction"
+        ]
+      },
+      "example": "rb-dev-infection-410100190",
+      "since": "2026-12-09",
+      "backlog": "RB-6",
+      "summary": "A diagnosis documented both present and negated ('X' and 'No X') is not detected as a contradiction; the note can route to quick approval"
+    },
+    {
+      "id": "KG-007",
+      "invariant": "I11",
+      "cluster": "extraction",
+      "match": {
+        "tags": [
+          "p:empty_fields",
+          "p:headings_none"
+        ]
+      },
+      "example": "rb-dev-dermatology-410100102",
+      "since": "2026-12-09",
+      "backlog": "RB-7",
+      "summary": "An empty 'Allergies:' heading with no following heading absorbs the rest of the note (diagnoses, medications) as allergies"
+    },
+    {
+      "id": "KG-008",
+      "invariant": "I13",
+      "cluster": "extraction",
+      "match": {
+        "tags": [
+          "p:empty_fields",
+          "p:headings_none"
+        ]
+      },
+      "example": "rb-dev-obstetrics-410100428",
+      "since": "2026-12-09",
+      "backlog": "RB-7",
+      "summary": "Same root cause as KG-007: medications swallowed into allergies, so a missing frequency is never seen"
+    },
+    {
+      "id": "KG-009",
+      "invariant": "I11",
+      "cluster": "extraction",
+      "match": {
+        "detail": "^drug_allergy ",
+        "tags": [
+          "p:headings_none"
+        ]
+      },
+      "example": "rb-dev-dermatology-410100087",
+      "since": "2026-12-09",
+      "backlog": "RB-8",
+      "summary": "An allergy line without a colon ('Allergies Penicillin') is not read, so allergy cross-reactivity is never checked"
+    },
+    {
+      "id": "KG-012",
+      "invariant": "I11",
+      "cluster": "extraction",
+      "match": {
+        "detail": "^(maximum_dose_exceeded|geriatric_risk_beers) "
+      },
+      "example": "rb-dev-geriatrics-410100163",
+      "since": "2026-12-09",
+      "backlog": "RB-9",
+      "summary": "Patient age not extracted from some header forms (bare '81Y' after a date line, trailing characters); age-dependent checks are skipped silently"
+    },
+    {
+      "id": "KG-010",
+      "invariant": "I11",
+      "cluster": "extraction",
+      "match": {
+        "tags": [
+          "p:layout_free_text"
+        ]
+      },
+      "example": "rb-dev-gi-410100844",
+      "since": "2026-12-09",
+      "backlog": "RB-1",
+      "summary": "Free-text diagnosis lines are not split, so the condition a contraindication needs is never coded separately"
+    },
+    {
+      "id": "KG-011",
+      "invariant": "I11",
+      "cluster": "extraction",
+      "match": {
+        "tags": [
+          "p:layout_table"
+        ]
+      },
+      "example": "rb-dev-renal-410100571",
+      "since": "2026-12-09",
+      "backlog": "RB-2",
+      "summary": "Table rows: delimiters/row numbers change the mention ('| 1 | CKD stage 4 |' -> N18.1) or the drug, so the rule does not fire"
+    },
+    {
+      "id": "KG-013",
+      "invariant": "I11",
+      "cluster": "extraction",
+      "match": {
+        "detail": "^drug_disease_contraindication \\['Spironolactone'\\]",
+        "tags": [
+          "p:headings_none"
+        ]
+      },
+      "example": "rb-dev-renal-410101996",
+      "since": "2026-12-09",
+      "backlog": "RB-10",
+      "summary": "Without a diagnosis heading the CKD stage is dropped ('Chronic kidney disease stage 4' -> N18.9), so stage-based rules do not fire"
+    },
+    {
+      "id": "KG-014",
+      "invariant": "I13",
+      "cluster": "extraction",
+      "match": {
+        "tags": [
+          "p:headings_none"
+        ]
+      },
+      "example": "rb-dev-renal-410100016",
+      "since": "2026-12-09",
+      "backlog": "RB-12",
+      "backend": "stub",
+      "summary": "Without a medication heading, a 'Tab X 10 mg' line with an unknown drug is dropped silently, so a missing frequency is never seen"
+    },
+    {
+      "id": "KG-015",
+      "invariant": "I11",
+      "cluster": "extraction",
+      "match": {
+        "tags": [
+          "p:headings_none"
+        ]
+      },
+      "example": "rb-dev-psych-410100231",
+      "since": "2026-12-09",
+      "backlog": "RB-12",
+      "backend": "stub",
+      "summary": "Same root cause as KG-014: an unknown drug without a medication heading is dropped, so its interaction is never checked"
+    }
+  ]
+}
