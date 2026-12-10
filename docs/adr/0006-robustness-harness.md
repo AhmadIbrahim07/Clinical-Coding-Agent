@@ -136,6 +136,25 @@ That needs Java, which is not installed on the development laptop yet.
 - **Expected alerts are partial.** They cover only combinations the knowledge files contain. A drug
   pair with no rule is not expected to alert; that is Phase 3.
 
+## Definition of Done (acceptance gate for Phases 1-4, user 2026-12-09)
+The robustness programme is done only when **all** of these hold. Every phase ends with a report
+against this checklist (met / not met / evidence).
+
+1. **Zero hard-invariant violations** (I1-I14, no known-gap entries left for them) on:
+   - the dev corpus;
+   - the held-out corpus;
+   - a NEW held-out corpus generated after all fixes, with a fresh seed and freshly written phrases.
+2. **Severe-alert recall 1.0** wherever the knowledge exists: every expected alert backed by the rule
+   and knowledge files, on every corpus.
+3. **Every input line is accounted for**: used, ignored with a reason, or flagged; never silently
+   dropped. This is invariant **I14**: `PipelineResult.line_accounting`, plus "a gold diagnosis or
+   medication line is used".
+4. **Per-area ICD top-1 >= 0.90 on held-out**, and the known-gap registry is **empty for the
+   safety-related clusters**: assertion, rules, extraction of medications, allergies and alerts,
+   and units.
+5. **Bring your own note**: `python -m src.evaluation.robustness check-note <file>` prints codes,
+   alerts, flags, line accounting, invariant results and registry matches.
+
 ## Results (dev corpus, 2026-12-09)
 2,000 notes, seed 4101, corpus `c268887d1d56`, FY2027, flags off; 63 minutes on the T460s.
 
@@ -189,3 +208,42 @@ after this change (504 of 504 numeric fields).
 Reports:
 - `reports/robustness_report.md` and `reports/failure_triage.md` (dev);
 - `reports/robustness_report_heldout.md` (held-out, generated once at the end of the phase).
+
+## robustness-fixes-1 result (dev corpus, 2026-12-10)
+Same corpus (`c268887d1d56`), final code, 50 minutes. The held-out set was not re-run (it is re-run
+only after all fix PRs).
+
+| | Before | After |
+|---|---:|---:|
+| Clean notes | 1325 | 1837 |
+| Known gap only | 675 | 163 |
+| New failure | 0 | 0 |
+| ICD top-1 | 52.8% | 70.5% |
+| Severe-alert recall | 85.6% | 98.5% |
+| Alert precision | 30.2% | 32.6% |
+| Documents to review or hold | 88.8% | 96.0% |
+| ...only because lines were flagged as not interpreted | (no line accounting) | 7.5% |
+| Lines flagged / ignored with a reason | (no line accounting) | 3.5% / 76.3% |
+
+Fixed (registry entries removed): KG-001, 002, 007, 008, 009, 010, 011, 012, 014, 015 (RB-1, 2, 7, 8, 9,
+12). I9 went from 517 known-gap notes to 0; I11 from 74 to 7; I13 from 2 to 0. No routing invariant
+passes only because flagged lines send the note to review (I10 masked: 0).
+
+**Review load, not an improvement.** Line accounting (DoD-3) flags lines the pipeline cannot read
+instead of dropping them. 150 notes (7.5%) go to review only for that reason; almost all are lab
+lines no rule reads yet (INR, ALT/SGPT, Hb, platelets, Na+, K+, FBS/RBS). In **infection** 33.1% of
+notes go to review only for this reason, which is why its review rate rose from 66.9% to 82.0%.
+This is honest (those values were silently dropped before) but it is a cost, not a gain. Phase 2
+(lab-aware safety) must turn these lines into "used" and bring the flag-only rate down; it is a
+Phase 2 exit metric.
+
+New gaps exposed (were hidden under removed entries, now separate root causes):
+- KG-016 (I14, RB-10): unheaded diagnosis lines of four or more words not in the dictionary are read
+  as prose and ignored (24 notes).
+- KG-017 (I11, RB-15, safety-related): the injection guard blanks the whole line, so real diagnoses
+  sharing it are lost (1 note). Needs a decision on blanking granularity.
+- KG-004 hits rose from 34 to 60: more diagnoses are now extracted, so more reach the non-billable
+  confirmation gap (RB-4, fixes-2).
+- KG-006's example was re-pointed; 4 contradiction notes remain (RB-6).
+
+Definition of Done after this PR: DoD-5 met; DoD-1 to DoD-4 not met (see BACKLOG).

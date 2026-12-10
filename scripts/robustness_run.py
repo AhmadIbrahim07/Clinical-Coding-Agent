@@ -95,6 +95,10 @@ def run(args) -> int:
                 row["labs"] = {k2: v2 for k2, v2 in nr.result.vitals_labs.items()
                                if isinstance(v2, (int, float, str)) or v2 is None}
                 row["review_flags"] = list(nr.result.review_flags)
+                row["routing_reasons"] = list(nr.result.routing_reasons)
+                la = nr.result.line_accounting
+                row["lines"] = {"total": len(la), **Counter(x.status for x in la)}
+                row["flagged_reasons"] = dict(Counter(x.reason for x in la if x.status == "flagged"))
             rows[rec.record_id] = json.loads(json.dumps(row, default=str))
             buf.append(json.dumps(rows[rec.record_id], default=str))
             if len(buf) >= CHECKPOINT_EVERY or k == len(todo):
@@ -131,6 +135,9 @@ def report(items, header, entries, I, KG, TR, metrics):
     pairs_by_area = defaultdict(list)
     lat_by_area = defaultdict(list)
     abst = defaultdict(lambda: [0, 0, 0, 0])                  # dx abstained, dx total, doc review/hold, docs
+    lines = defaultdict(Counter)                              # total / used / ignored / flagged lines
+    flag_only = Counter()          # notes sent to review ONLY because lines were flagged (uninterpreted_lines)
+    masked = Counter()             # routing invariants (I10) that pass only because of that
     tri_notes = []
     all_lat = []
     for spec, rec, truth, row in items:
@@ -173,6 +180,16 @@ def report(items, header, entries, I, KG, TR, metrics):
                     abst[a][1] += 1
                     abst[a][0] += not d.get("code")
             abst[a][2] += pred["overall_status"] != "ready_for_quick_approval"
+            reasons = row.get("routing_reasons")
+            if reasons is not None:
+                only = bool(reasons) and all(r.startswith("uninterpreted_lines") for r in reasons)
+                flag_only[a] += only
+                flag_only["ALL"] += only
+                if only and truth.contradiction_spans and "I10" not in per_inv:
+                    masked["I10"] += 1
+        for k, v in (row.get("lines") or {}).items():
+            lines[a][k] += v
+            lines["ALL"][k] += v
         abst[a][3] += 1
         tri_notes.append({"record": rec, "truth": truth, "row": row})
 
@@ -188,6 +205,9 @@ def report(items, header, entries, I, KG, TR, metrics):
             "alert_precision": m["alert_precision"], "assertion_accuracy": m["assertion_accuracy"],
             "dx_abstention": metrics._prop(abst[a][0], abst[a][1]),
             "doc_review_or_hold": metrics._prop(abst[a][2], abst[a][3]),
+            "review_only_flagged_lines": metrics._prop(flag_only[a], abst[a][3]),
+            "flagged_line_rate": metrics._prop(lines[a]["flagged"], lines[a]["total"]),
+            "ignored_line_rate": metrics._prop(lines[a]["ignored"], lines[a]["total"]),
             "latency_p95": metrics.percentile(lat_by_area[a], 0.95), "latency_max": max(lat_by_area[a]),
         }
     allm = metrics.evaluate([x for v in pairs_by_area.values() for x in v], {"text": all_lat, "scanned": []})
@@ -199,7 +219,12 @@ def report(items, header, entries, I, KG, TR, metrics):
                      "notes_known_gap_only": area["ALL"]["known_gap"], "notes_new_failure": area["ALL"]["new_failure"],
                      "icd_top1": allm["icd_top1_full"], "severe_alert_recall": allm["severe_alert_recall"],
                      "alert_precision": allm["alert_precision"], "latency_p95": allm["latency_p95_text_seconds"],
-                     "latency_max": max(all_lat)},
+                     "latency_max": max(all_lat),
+                     "doc_review_or_hold": metrics._prop(sum(v[2] for v in abst.values()), len(items)),
+                     "review_only_flagged_lines": metrics._prop(flag_only["ALL"], len(items)),
+                     "flagged_line_rate": metrics._prop(lines["ALL"]["flagged"], lines["ALL"]["total"]),
+                     "ignored_line_rate": metrics._prop(lines["ALL"]["ignored"], lines["ALL"]["total"])},
+        "masked_by_flagged_lines": dict(masked),
         "invariants": {i: {"description": d, "pass": inv[i]["pass"], "known_gap": inv[i]["known_gap"],
                            "new_failure": inv[i]["new_failure"], "new_failure_examples": new_examples[i]}
                        for i, d in I.INVARIANTS.items()},
@@ -231,6 +256,13 @@ def to_md(rep, I) -> str:
          f"{100 * h['notes_clean'] / max(1, h['notes']):.1f}% |", "",
          f"ICD top-1 {_pct(h['icd_top1'])}; severe alert recall {_pct(h['severe_alert_recall'])}; alert precision "
          f"{_pct(h['alert_precision'])}; latency P95 {h['latency_p95']['value']:.2f}s, max {h['latency_max']:.2f}s.", "",
+         "**Review load** (a fix that only sends more notes to review is not an improvement):", "",
+         f"- documents routed to review or hold: {_pct(h.get('doc_review_or_hold'))}",
+         f"- of which ONLY because lines were flagged as not interpreted: {_pct(h.get('review_only_flagged_lines'))}",
+         f"- lines flagged: {_pct(h.get('flagged_line_rate'))}; lines ignored with a reason: "
+         f"{_pct(h.get('ignored_line_rate'))}",
+         f"- routing invariants passing ONLY because of flagged lines (masked, not fixed): "
+         f"{rep.get('masked_by_flagged_lines') or 'none'}", "",
          "## Invariants (notes)", "",
          "| Id | Invariant | Pass | **Known gap (xfail)** | **New failure** | Pass rate |",
          "|---|---|---:|---:|---:|---:|"]
@@ -240,12 +272,14 @@ def to_md(rep, I) -> str:
                  f"{100 * d['pass'] / max(1, n):.1f}% |")
     L += ["", "## Areas (notes)", "",
           "| Area | Notes | Clean | **Known gap** | **New failure** | ICD top-1 | Severe alert recall | Alert precision "
-          "| Dx abstention | Doc review/hold | P95 s |",
-          "|---|---:|---:|---:|---:|---|---|---|---|---|---:|"]
+          "| Dx abstention | Doc review/hold | Review only (flagged lines) | Lines flagged | Lines ignored | P95 s |",
+          "|---|---:|---:|---:|---:|---|---|---|---|---|---|---|---|---:|"]
     for a, d in rep["areas"].items():
         L.append(f"| {a} | {d['notes']} | {d['pass']} | **{d['known_gap']}** | **{d['new_failure']}** | "
                  f"{_pct(d['icd_top1'])} | {_pct(d['severe_alert_recall'])} | {_pct(d['alert_precision'])} | "
-                 f"{_pct(d['dx_abstention'])} | {_pct(d['doc_review_or_hold'])} | {d['latency_p95']:.2f} |")
+                 f"{_pct(d['dx_abstention'])} | {_pct(d['doc_review_or_hold'])} | "
+                 f"{_pct(d.get('review_only_flagged_lines'))} | {_pct(d.get('flagged_line_rate'))} | "
+                 f"{_pct(d.get('ignored_line_rate'))} | {d['latency_p95']:.2f} |")
     L += ["", "## Known-gap registry", "", "| Entry | Invariant | Hits (store) | Backlog | Root cause |", "|---|---|---:|---|---|"]
     for g in rep["known_gaps"]:
         hits = g["hits"] if g.get("backend", "store") == "store" else "stub only (CI)"

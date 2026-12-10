@@ -201,6 +201,11 @@ class ClinicalPipelineOrchestrator:
         if mp:
             review_flags.append(f"multiple_patients_suspected:{mp}")
         review_flags.extend(f"language_not_supported:{s}" for s in other_scripts(text))
+        # DoD-3: lines that look clinical but were not interpreted go to review, never silently dropped
+        from src.nlp.line_accounting import uninterpreted_count
+        n_unread = uninterpreted_count(entities.get("line_accounting", []))
+        if n_unread:
+            review_flags.append(f"uninterpreted_lines:{n_unread}")
         investigations = entities["investigations"]
         advice = entities["advice"]
         vitals_labs = entities["vitals_labs"]
@@ -320,6 +325,7 @@ class ClinicalPipelineOrchestrator:
             clinician_queries=clinician_queries,
             review_flags=review_flags,
             excluded_text_spans=entities.get("excluded_spans", []),
+            line_accounting=entities.get("line_accounting", []),
             raw_text=text,
             normalized_text=text,
             knowledge_base_notice=knowledge_base_notice(),

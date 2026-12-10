@@ -13,7 +13,9 @@ from src.nlp.preprocessor import TextPreprocessor
 from src.nlp.assertion import AssertionDetector
 from src.nlp.med_parser import MedicationParser
 from src.nlp.compound import split_compound
-from src.nlp.allergy import AllergyExtractor
+from src.nlp.allergy import AllergyExtractor, is_status_line as is_allergy_status_line
+from src.nlp.line_accounting import account_lines
+from src.nlp.text_utils import DATE_LINE, DX_LEAD_IN, PAGE_MARKER
 from src.nlp.injection import neutralize_instructions
 from src.nlp.sentence_ner import (
     PhraseMatcher, sentences, norm_phrase, has_med_context, negated_before, NON_DRUG_NAMES, FORM_WORDS, STRENGTH,
@@ -31,9 +33,51 @@ class ClinicalNER:
         self.preprocessor = TextPreprocessor()
         self.assertion_detector = AssertionDetector()
         self.med_parser = MedicationParser()
-        self.allergy_extractor = AllergyExtractor()
+        self.allergy_extractor = AllergyExtractor(is_allergen=self._is_allergen)
         self.icd_catalog = get_icd_catalog()
         self.rx_catalog = get_rxnorm_catalog()
+
+    # Drug classes and common non-drug allergens. Used only to decide whether a line under an empty
+    # "Allergies:" heading (or "Allergies X" without a colon) is an allergen, never to raise alerts.
+    _ALLERGEN_CLASSES = frozenset(
+        "penicillin penicillins cephalosporin cephalosporins sulfa sulpha sulfonamide sulfonamides nsaid nsaids "
+        "aspirin opioid opioids opiate opiates codeine morphine latex iodine contrast shellfish seafood peanut "
+        "peanuts nut nuts egg eggs milk dairy soy wheat gluten fish bee bees wasp pollen dust mold mould "
+        "adhesive nickel macrolide macrolides quinolone quinolones fluoroquinolone fluoroquinolones "
+        "tetracycline tetracyclines aminoglycoside aminoglycosides statin statins".split())
+
+    def _is_allergen(self, substance: str) -> bool:
+        s = substance.strip().lower()
+        if not s or re.search(r"\d", s) or FORM_WORDS.search(s):
+            return False                      # a dose or dose form: a prescription line, not an allergen
+        words = re.findall(r"[a-z][a-z\-]+", s)
+        if not words or len(words) > 4:
+            return False
+        if any(w in self._ALLERGEN_CLASSES for w in words):
+            return True
+        try:
+            if self.rx_catalog.lookup_exact(s) or any(m.kind == "drug" for m in self.matcher.find(s, 0)):
+                return True
+            if len(words) == 1 and len(words[0]) >= 5:
+                return any(len(c["matched_text"]) >= 0.75 * len(words[0]) and len(words[0]) >= 0.75 * len(c["matched_text"])
+                           for c in self.rx_catalog.fuzzy_candidates(words[0], limit=3, min_score=85))
+        except Exception:
+            return False
+        return False
+
+    # A drug-like line: starts with a dose form ("Tab Zorbotam 10 mg"), or a word + strength + frequency
+    # ("Zorbotam 10 mg BD"). Concentrations ("0.6 mg/dL") are lab values, not strengths.
+    _STRENGTH_NOT_CONC = re.compile(r"\b\d+(?:\.\d+)?\s*(?:mg|mcg|g|gm|ml|iu|units?)\b(?!\s*/\s*(?:dl|l)\b)", re.I)
+
+    def _drug_like_line(self, line: str) -> bool:
+        from src.nlp.frequency import parse_frequency
+        s = line.strip()
+        if re.match(r"(?i)(?:tab|tabs|tablet|cap|caps|capsule|syp|syrup|inj|injection|susp|suspension)\b\.?\s+[A-Za-z]", s):
+            return True
+        m = re.match(r"([A-Za-z][A-Za-z\-]{2,})", s)
+        if not m or m.group(1).lower() in self._ADVICE_WORDS:
+            return False
+        return bool(self._STRENGTH_NOT_CONC.search(s)) and parse_frequency(s) is not None
 
     def _diagnoses_from_line(self, text: str, line: str, base: int) -> List[CodedDiagnosis]:
         """
@@ -300,6 +344,14 @@ class ClinicalNER:
         allergies = [r.substance for r in allergy_records]
         allergy_spans = [(r.evidence.start, r.evidence.end) for r in allergy_records if r.evidence]
 
+        # 1b. A line under an Allergies heading that the allergy extractor did not take is not an
+        #     allergy: it is read as unheaded text, so an empty "Allergies:" heading cannot swallow the
+        #     diagnoses and prescriptions that follow (RB-7). Line accounting keeps the original section.
+        section_lines = lines
+        lines = [("GENERAL" if sec == "ALLERGIES" and not is_allergy_status_line(c)
+                  and not any(a < e and s < b for a, b in allergy_spans) else sec, s, e, c)
+                 for sec, s, e, c in lines]
+
         # 2. Diagnosis-section lines (compound splitting + per-part assertion, A1)
         dx_section = "DIAGNOSIS" if any(l[0] == "DIAGNOSIS" for l in lines) else "CHIEF_COMPLAINT"
         for sec, start, end, content in lines:
@@ -320,8 +372,18 @@ class ClinicalNER:
                         if flag not in document_flags:
                             document_flags.append(flag)
                 continue
+            if DATE_LINE.match(line_clean) or PAGE_MARKER.match(line_clean):
+                continue                      # copy-paste artefacts ("Dated 15 Nov 2026", "Page 1 of 2")
             base = start + content.find(line_clean)
-            diagnoses.extend(self._diagnoses_from_line(text, line_clean, base))
+            lead = DX_LEAD_IN.match(line_clean)  # "Clinical impression - X" (RB-1)
+            if lead:
+                base, line_clean = base + lead.end(), line_clean[lead.end():]
+            # Free text: one sentence per diagnosis, each asserted on its own (RB-1)
+            for s_start, _, sent in sentences(line_clean, base=base):
+                sent = sent.rstrip(" .;")
+                if len(sent) < 3 or DATE_LINE.match(sent) or PAGE_MARKER.match(sent):
+                    continue
+                diagnoses.extend(self._diagnoses_from_line(text, sent, s_start))
 
         # 3. Medication-section lines: only lines that look like a prescription (C1)
         for sec, start, end, content in lines:
@@ -340,6 +402,25 @@ class ClinicalNER:
 
         # 3b. Sentence-level NER over all other narrative text (C1)
         self._narrative_entities(text, lines, dx_section, allergy_spans, diagnoses, medications)
+
+        # 3b'. A drug-like line outside the Rx / diagnosis sections that produced no medication is
+        #      parsed anyway: an unknown drug is held for the prescriber, never dropped (RB-12).
+        med_spans = [(m.evidence[0].start, m.evidence[0].end) for m in medications if m.evidence]
+        for sec, start, end, content in lines:
+            if sec in ("MEDICATIONS", dx_section, "ALLERGIES"):
+                continue
+            if any(a < end and start < b for a, b in med_spans + allergy_spans):
+                continue
+            line_clean = strip_list_marker(content)
+            if not self._drug_like_line(line_clean):
+                continue
+            med = self.med_parser.parse_line(line_clean, span_start=start + content.find(line_clean))
+            if med:
+                medications.append(med)
+                med_spans.append((start, end))
+                flag = f"medication_line_outside_rx_section:{med.generic_name}"
+                if flag not in document_flags:
+                    document_flags.append(flag)
 
         # 3c. Optional LLM ensemble, constrained to the text and the closed vocabularies
         if settings.LLM_EXTRACTION_ENSEMBLE:
@@ -409,10 +490,15 @@ class ClinicalNER:
             r"(?i)\b(\d{1,3})\s*(yo|y/o)\b",
             r"(?i)\b(?:male|female|man|woman|boy|girl)\s*[,(]?\s*(\d{1,3})\s*(years?|yrs?|y|yo|months?)\b",
             r"(?i)\b(\d{1,3})\s*(years?|yrs?|y|yo|months?)\s*[,/]?\s*(?:male|female|man|woman|boy|girl|m|f)\b",
+            # A bare header age on its own line: "81Y", "3Y" (RB-9). Line start only, and no word may
+            # follow on the line, so "2 y history of cough" or "x 5y" are not ages.
+            r"(?im)^[^\S\n]*(\d{1,3})[^\S\n]*(y)\b(?![^\S\n]*[A-Za-z]{2})",
         ]
+        accounted: List[Tuple[int, int, str]] = []        # spans read into fields (line accounting)
         for pat in age_patterns:
             am = re.search(pat, text)
             if am:
+                accounted.append((am.start(), am.end(), "patient_detail"))
                 val, unit = float(am.group(1)), (am.group(2) or "years").lower()
                 if unit.startswith(("mo", "mth")):
                     years = val / 12.0
@@ -434,8 +520,25 @@ class ClinicalNER:
         if gender_match:
             g_str = next(g for g in gender_match.groups() if g).lower()
             vitals_labs["gender"] = "Female" if g_str in ("female", "f", "woman") else "Male"
+            accounted.append((gender_match.start(), gender_match.end(), "patient_detail"))
+        # A standalone sex line ("F", "Gender: M") is a patient detail even when an earlier match won.
+        for m in re.finditer(r"(?im)^[^\S\n]*(?:(?:gender|sex)\s*[:=]?\s*)?(?:female|male|f|m)\b[^\S\n]*\S{0,3}[^\S\n]*$", text):
+            accounted.append((m.start(), m.end(), "patient_detail"))
+        for m in re.finditer(r"(?i)\b(?:not\s+pregnant|non[-\s]?pregnant|pregnant|pregnancy|\d+\s*weeks?\s+(?:pregnant|gestation)|"
+                             r"G\d+\s*P\d+|antenatal|primigravida|LMP\b|breast[-\s]?feeding|lactating)", text):
+            accounted.append((m.start(), m.end(), "patient_detail"))
+        for name, (s, e) in (vitals_labs.get("evidence_spans") or {}).items():
+            accounted.append((s, e, "vital_or_lab"))
+
+        used = [(d.evidence[0].start, d.evidence[0].end, "diagnosis") for d in diagnoses if d.evidence]
+        used += [(m.evidence[0].start, m.evidence[0].end, "medication") for m in medications if m.evidence]
+        used += [(s, e, "allergy") for s, e in allergy_spans] + accounted
+        line_accounting = account_lines(original_text, section_lines, used, injected_spans,
+                                        advice_sections=("ADVICE", "FOLLOW_UP", "MEDICATIONS"),
+                                        is_drug_like=self._drug_like_line)
 
         return {
+            "line_accounting": line_accounting,
             "diagnoses": diagnoses,
             "medications": medications,
             "allergies": allergies,
