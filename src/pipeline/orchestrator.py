@@ -5,13 +5,14 @@ Coordinates Ingestion -> Clinical NLP -> ICD Hybrid Coder -> Medication Safety -
 """
 
 import hashlib
+import re
 import json
 import uuid
 from typing import Optional, Dict, Any, List
 from datetime import datetime, timezone
 
 from src.schemas.canonical import (
-    PipelineResult, OverallStatus, AlertSeverity, CodingStatus
+    PipelineResult, OverallStatus, AlertSeverity, CodingStatus, CodedDiagnosis
 )
 from src.nlp.document_checks import multiple_patients, other_scripts
 from src.nlp.ner import ClinicalNER
@@ -67,6 +68,72 @@ def code_confidence_threshold(code: str, tenant=None) -> float:
     return best
 
 
+def _concept_key(d: CodedDiagnosis) -> str:
+    return " ".join(re.findall(r"[a-z0-9]+", (d.concept_text or d.documented_text or "").lower()))
+
+
+def flag_assertion_conflicts(diagnoses: List[CodedDiagnosis]) -> None:
+    """RB-6: one condition documented both present and absent ("Scabies" and "No Scabies") is a
+    contradiction a human must resolve. Both mentions get assertion_conflict (routes to review).
+    Present vs historical / family / possible is not a contradiction."""
+    absent = {_concept_key(d) for d in diagnoses if d.assertion.value == "absent"}
+    present = {_concept_key(d) for d in diagnoses if d.assertion.value == "present"}
+    both = (absent & present) - {""}
+    for d in diagnoses:
+        k = _concept_key(d)
+        if k in both and d.assertion.value in ("absent", "present"):
+            flag = f"assertion_conflict:{d.concept_text or d.documented_text}"
+            if flag not in d.rule_flags:
+                d.rule_flags.append(flag)
+
+
+_NOT_CONTENT = {"with", "without", "of", "the", "and", "for", "lower", "upper", "unspecified", "other", "due"}
+
+
+def shares_content_word(line: str, title: str) -> bool:
+    """A retrieval-only candidate for an unheaded line must share a content word with it (fuzzy, so
+    misspellings still match): nonsense + a generic head ("Zzqx syndrome") never borrows a code."""
+    from rapidfuzz import fuzz
+    from src.nlp.sentence_ner import GENERIC_HEADS
+    words = [w for w in re.findall(r"[a-z]+", line.lower())
+             if len(w) >= 3 and w not in GENERIC_HEADS and w not in _NOT_CONTENT]
+    title_words = [t for t in re.findall(r"[a-z]+", title.lower()) if len(t) >= 3]
+    return any(fuzz.ratio(w, t) >= 80 for w in words for t in title_words)
+
+
+def drop_uncoded_unheaded(diagnoses: List[CodedDiagnosis], line_accounting) -> List[CodedDiagnosis]:
+    """RB-10: an unheaded line the dictionary does not know and retrieval found nothing above the
+    cut-off for (or only candidates sharing no content word with it) is not a diagnosis. The mention
+    is dropped and its line is flagged with the reason (no_code_candidate_above_threshold, sends the
+    note to review); it is never ignored silently."""
+    kept = []
+    for d in diagnoses:
+        if "unheaded_line_not_in_dictionary" in d.rule_flags and d.codes:
+            text = d.concept_text or d.documented_text
+            d.codes = [c for c in d.codes if shares_content_word(text, c.title)]
+            for i, c in enumerate(d.codes, 1):
+                c.rank = i
+        if ("unheaded_line_not_in_dictionary" in d.rule_flags and not d.codes
+                and d.assertion.value in ("present", "possible")):
+            continue
+        kept.append(d)
+    # Lines held only by an unheaded candidate (NER reason unheaded_diagnosis_candidate): a kept
+    # mention makes the line "diagnosis"; otherwise it is flagged with the reason. A line used by
+    # anything else (a medication in the same table row) kept that reason in NER and is not touched.
+    spans = [(x.start, x.end) for d in kept for x in d.evidence]
+    for i, a in enumerate(line_accounting):
+        if a.reason != "unheaded_diagnosis_candidate":
+            continue
+        if any(s < a.end and a.start < e for s, e in spans):
+            line_accounting[i] = a.model_copy(update={"reason": "diagnosis"})
+        else:
+            line_accounting[i] = a.model_copy(update={"status": "flagged", "reason": "no_code_candidate_above_threshold"})
+            # A hyphen-wrapped fragment before it follows its continuation (line_wrap).
+            if i and line_accounting[i - 1].reason == "line_wrap":
+                line_accounting[i - 1] = line_accounting[i - 1].model_copy(update={"status": "flagged"})
+    return kept
+
+
 def route(result: PipelineResult, ocr_uncertain_tokens: Optional[List[Any]] = None, tenant=None) -> List[str]:
     """
     Decide overall_status (FSD §3.8). Returns the list of reasons and sets result.overall_status.
@@ -110,7 +177,8 @@ def route(result: PipelineResult, ocr_uncertain_tokens: Optional[List[Any]] = No
         if d.status == CodingStatus.SUGGESTED_NOT_DOCUMENTED:
             review.append("suggested_not_documented_diagnosis")
         for f in d.rule_flags:
-            if f.startswith(("ADVISORY", "QUERY_", "extracted_from_narrative", "combination_code")):
+            if f.startswith(("ADVISORY", "QUERY_", "extracted_from_narrative", "extracted_from_unheaded_line",
+                             "combination_code")):
                 continue  # informational, or a clinician query was raised instead; no review by itself
             review.append(f"rule_flag:{f.split(':')[0]}")
 
@@ -201,11 +269,7 @@ class ClinicalPipelineOrchestrator:
         if mp:
             review_flags.append(f"multiple_patients_suspected:{mp}")
         review_flags.extend(f"language_not_supported:{s}" for s in other_scripts(text))
-        # DoD-3: lines that look clinical but were not interpreted go to review, never silently dropped
-        from src.nlp.line_accounting import uninterpreted_count
-        n_unread = uninterpreted_count(entities.get("line_accounting", []))
-        if n_unread:
-            review_flags.append(f"uninterpreted_lines:{n_unread}")
+        flag_assertion_conflicts(diagnoses)              # "X" and "No X" in one note (RB-6)
         investigations = entities["investigations"]
         advice = entities["advice"]
         vitals_labs = entities["vitals_labs"]
@@ -216,6 +280,7 @@ class ClinicalPipelineOrchestrator:
         if icd is not None:
             for diag in diagnoses:
                 diag.codes = self.icd_retriever.retrieve_for_diagnosis(diag, catalog=icd)
+            diagnoses = drop_uncoded_unheaded(diagnoses, entities.get("line_accounting", []))
 
             # Inferred Diagnoses from medications (BR-015, FR-601)
             inferred_diags = self.icd_retriever.infer_from_medications(medications, diagnoses, catalog=icd)
@@ -249,6 +314,12 @@ class ClinicalPipelineOrchestrator:
             # 4. Deterministic Rule Validation & Clinician Queries
             diagnoses, clinician_queries = self.icd_rule_engine.validate_diagnoses(diagnoses, catalog=icd)
             plausibility.finalize_statuses(diagnoses)     # only the selected code can be "confirmed"
+
+        # DoD-3: lines that look clinical but were not interpreted go to review, never silently dropped
+        from src.nlp.line_accounting import uninterpreted_count
+        n_unread = uninterpreted_count(entities.get("line_accounting", []))
+        if n_unread:
+            review_flags.append(f"uninterpreted_lines:{n_unread}")
 
         # 4b. Crosswalks for coded diagnoses (C6, BR-014) - always marked for review
         for diag in diagnoses:

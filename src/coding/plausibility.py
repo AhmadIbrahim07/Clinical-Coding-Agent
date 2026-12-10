@@ -177,9 +177,20 @@ def apply_qualifiers(diagnoses: List[CodedDiagnosis], document_text: str) -> Non
                 d.rule_flags.append(flag)
 
 
+# A diagnosis carrying one of these flags is never auto-confirmed: a human must look (RB-4, RB-10, RB-15).
+NEVER_CONFIRM_FLAGS = ("from_line_with_injected_text", "unheaded_line_not_in_dictionary", "non_billable_code")
+
+
 def finalize_statuses(diagnoses: List[CodedDiagnosis]) -> None:
-    """Only the selected code can be confirmed; alternatives are suggestions (drug-inferred stay so)."""
+    """Only the selected code can be confirmed; alternatives are suggestions (drug-inferred stay so).
+    Nothing flagged NEVER_CONFIRM_FLAGS is confirmed."""
     for d in diagnoses:
+        if any(f in d.rule_flags for f in NEVER_CONFIRM_FLAGS):
+            for c in d.codes + d.additional_codes:
+                if c.status == CodingStatus.CONFIRMED:
+                    c.status = CodingStatus.NEEDS_REVIEW
+            if d.status == CodingStatus.CONFIRMED:
+                d.status = CodingStatus.NEEDS_REVIEW
         for c in d.codes[1:]:
             if c.status != CodingStatus.SUGGESTED_NOT_DOCUMENTED:
                 c.status = CodingStatus.SUGGESTED

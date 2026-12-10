@@ -61,14 +61,15 @@ def test_a_hyphen_wrapped_line_takes_the_disposition_of_its_continuation(orch):
     by = {res.raw_text[a.start:a.end]: (a.status, a.reason) for a in res.line_accounting}
     assert by["Hyper-"] == ("ignored", "line_wrap"), by
     assert by["Zzqx syn-"] == ("flagged", "line_wrap"), by       # a human still sees the fragment
-    assert by["drome"] == ("flagged", "not_interpreted"), by
+    # fixes-2 (RB-10): the unheaded continuation went to retrieval first, then was flagged with that reason
+    assert by["drome"] in (("flagged", "not_interpreted"), ("flagged", "no_code_candidate_above_threshold")), by
     assert "uninterpreted_lines:1" in res.review_flags, res.review_flags   # the pair counts once
 
 
 def test_a_short_unread_line_is_flagged_not_ignored(orch):
     res = run(orch, "Zzqx syndrome\nGeneral condition fair, alert and oriented.")
     by = {res.raw_text[a.start:a.end]: (a.status, a.reason) for a in res.line_accounting}
-    assert by["Zzqx syndrome"] == ("flagged", "not_interpreted")
+    assert by["Zzqx syndrome"][0] == "flagged"          # reason: not_interpreted / no_code_... (fixes-2)
     assert by["General condition fair, alert and oriented."][0] == "ignored"
 
 

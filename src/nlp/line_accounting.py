@@ -25,7 +25,8 @@ from src.nlp.text_utils import DATE_LINE, PAGE_MARKER
 from src.schemas.canonical import LineDisposition
 
 # Reasons that mean "clinical content the pipeline did not interpret" (they route to review).
-UNINTERPRETED = ("lab_value_not_interpreted", "unparsed_medication_like_line", "not_interpreted")
+UNINTERPRETED = ("lab_value_not_interpreted", "unparsed_medication_like_line", "not_interpreted",
+                 "no_code_candidate_above_threshold")
 
 NARRATIVE = {"GENERAL", "CHIEF_COMPLAINT", "HPI", "HISTORY", "PMH", "FAMILY_HISTORY", "EXAMINATION", "VITALS"}
 
@@ -38,6 +39,19 @@ _LAB_LIKE = re.compile(
 # "Ref 4f3a9c", "MRN: 123456", "Reg no. A-778", "Patient ID #55" (an identifier, nothing to extract)
 _IDENTIFIER = re.compile(r"(?i)^(?:ref(?:erence)?|mrn|mr\s*no|id|reg(?:istration)?|patient\s+id|pt\s+id|"
                          r"file|case|visit|encounter|token)\.?\s*(?:no\.?|number|#)?\s*[:#.\-]?\s*[A-Za-z0-9][A-Za-z0-9\-/]*$")
+
+
+# "CKD stage 4", "Diabetes type 2", "Grade 3 sprain": the number qualifies a condition, it is not a lab value.
+_QUALIFIER_NUMBER = re.compile(r"(?i)\b(?:stage|grade|type|class|degree)\s*[0-9]+[a-c]?\s*\W*$")
+
+
+def is_lab_like(line: str) -> bool:
+    line = line.strip()
+    return bool(_LAB_LIKE.match(line)) and not _QUALIFIER_NUMBER.search(line)
+
+
+def is_identifier(line: str) -> bool:
+    return bool(_IDENTIFIER.match(line.strip()))
 
 
 def _prose(content: str) -> bool:
@@ -98,7 +112,7 @@ def account_lines(text: str, section_lines: Sequence[Tuple[str, int, int, str]],
             mark("ignored", "identifier_line")
         elif is_drug_like(content):
             mark("flagged", "unparsed_medication_like_line")
-        elif any(_LAB_LIKE.match(c) for _, _, _, c in entries):
+        elif any(is_lab_like(c) for _, _, _, c in entries):
             mark("flagged", "lab_value_not_interpreted")
         elif sec in advice_sections:
             mark("used", "advice")

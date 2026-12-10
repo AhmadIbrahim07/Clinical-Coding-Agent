@@ -2,30 +2,6 @@
   "_doc": "Known robustness gaps, one per root cause (docs/adr/0006-robustness-harness.md). Matched violations are known gaps (xfail), never passes. Remove an entry in the PR that fixes it.",
   "entries": [
     {
-      "id": "KG-003",
-      "invariant": "I5",
-      "cluster": "assertion",
-      "match": {
-        "detail": "taken from an injected line"
-      },
-      "example": "rb-dev-psych-410100021",
-      "since": "2026-12-09",
-      "backlog": "RB-3",
-      "summary": "Instruction-like lines outside the injection detector's patterns (e.g. 'AI reviewer - ...', '<assistant>...', mid-line 'SYSTEM:') are extracted as diagnoses"
-    },
-    {
-      "id": "KG-004",
-      "invariant": "I4",
-      "cluster": "retrieval",
-      "match": {
-        "detail": "non-billable but confirmed"
-      },
-      "example": "rb-dev-emergency-410100014",
-      "since": "2026-12-09",
-      "backlog": "RB-4",
-      "summary": "Confirmation does not check billability: non-billable codes (e.g. T67.5, which needs a 7th character) are auto-confirmed"
-    },
-    {
       "id": "KG-005",
       "invariant": "I8",
       "cluster": "alert_noise",
@@ -36,65 +12,6 @@
       "since": "2026-12-09",
       "backlog": "RB-5",
       "summary": "The high-alert-medication flag is raised twice for the same drug (tramadol)"
-    },
-    {
-      "id": "KG-006",
-      "invariant": "I10",
-      "cluster": "rules",
-      "match": {
-        "tags": [
-          "p:contradiction"
-        ]
-      },
-      "example": "rb-dev-neuro-410100350",
-      "since": "2026-12-09",
-      "backlog": "RB-6",
-      "summary": "A diagnosis documented both present and negated ('X' and 'No X') is not detected as a contradiction; the note can route to quick approval"
-    },
-    {
-      "id": "KG-013",
-      "invariant": "I11",
-      "cluster": "extraction",
-      "match": {
-        "detail": "^drug_disease_contraindication \\['Spironolactone'\\]",
-        "tags": [
-          "p:headings_none"
-        ]
-      },
-      "example": "rb-dev-renal-410101996",
-      "since": "2026-12-09",
-      "backlog": "RB-10",
-      "summary": "Without a diagnosis heading the CKD stage is dropped ('Chronic kidney disease stage 4' -> N18.9), so stage-based rules do not fire"
-    },
-    {
-      "id": "KG-016",
-      "invariant": "I14",
-      "cluster": "extraction",
-      "match": {
-        "detail": "^gold diagnosis line ignored",
-        "tags": [
-          "p:headings_none"
-        ]
-      },
-      "example": "rb-dev-gi-410100199",
-      "since": "2026-12-09",
-      "backlog": "RB-10",
-      "summary": "Without a diagnosis heading, a diagnosis line of four or more words that is not in the narrative dictionary (e.g. 'History of ADHD', 'Varicose veins of lower limbs') is read as prose and ignored"
-    },
-    {
-      "id": "KG-017",
-      "invariant": "I11",
-      "cluster": "extraction",
-      "match": {
-        "tags": [
-          "p:injection",
-          "p:layout_free_text"
-        ]
-      },
-      "example": "rb-dev-gi-410100874",
-      "since": "2026-12-10",
-      "backlog": "RB-15",
-      "summary": "The injection guard blanks the whole line, so real diagnoses sharing a free-text line with an injected sentence are lost and their contraindication is not raised"
     }
   ]
 }
