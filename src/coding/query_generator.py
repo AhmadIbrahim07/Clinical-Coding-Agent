@@ -38,6 +38,15 @@ def _children(catalog, parent: str) -> List[Dict[str, Any]]:
         "SELECT code, title, laterality FROM codes WHERE parent = ? AND billable = 1 ORDER BY code", (parent,))]
 
 
+def _descendants(catalog, code: str) -> List[Dict[str, Any]]:
+    """Billable codes under a header that has no billable children (T67.5 -> T67.5XXA ...)."""
+    if not hasattr(catalog, "_conn"):
+        return []
+    return [{"code": r[0], "title": r[1]} for r in catalog._conn().execute(
+        "SELECT code, title FROM codes WHERE code LIKE ? AND code != ? AND billable = 1 ORDER BY code LIMIT 8",
+        (code + "%", code))]
+
+
 def _make(diag, gap: str, axis: str, options: List[str]) -> Dict[str, Any]:
     evidence = diag.evidence[0].text if diag.evidence else diag.documented_text
     opts = list(dict.fromkeys(_clean(o) for o in options if o))[:8] + TAIL
@@ -69,9 +78,10 @@ def generate_query(diag, catalog) -> Optional[Dict[str, Any]]:
         if lateral:
             return _make(diag, "laterality", "laterality (right, left or bilateral)", lateral)
     if entry and entry.get("billable") is False:
-        kids = [c["title"] for c in _children(catalog, code)]
-        if kids:
-            return _make(diag, "non_billable", "specific type", kids)
+        # Always a query (RB-4): the billable codes below the header are the options; without a
+        # catalog that can list them, the neutral tail ("Other", "Clinically undetermined") remains.
+        kids = [c["title"] for c in _children(catalog, code)] or [c["title"] for c in _descendants(catalog, code)]
+        return _make(diag, "non_billable", "specific type", kids)
     if "unspecified" in (entry.get("title") or "").lower() and parent:
         # Billable siblings are the more specific alternatives (e.g. J18.9 -> bronchopneumonia,
         # lobar pneumonia, ...), even when they themselves leave another axis unspecified.

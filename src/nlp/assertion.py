@@ -38,8 +38,15 @@ _PRE_TRIGGERS: List[Tuple[AssertionType, re.Pattern]] = [
         r"(?:had|has|with|diagnosed\s+with)|maternal|paternal)(?![A-Za-z])",
         re.IGNORECASE)),
     (AssertionType.HISTORICAL, re.compile(
-        r"(?<![A-Za-z])(history\s+of|h/o|hx\s+of|past\s+medical\s+history(?:\s+of)?|pmh|pmhx|"
-        r"status\s+post|s/p|prior|previous(?:ly)?|resolved)(?![A-Za-z])",
+        r"(?<![A-Za-z])(history\s+of|h/o|hx\s+of|past\s+medical\s+history(?:\s+of)?|past\s+history(?:\s+of)?|"
+        r"pmh|pmhx|status\s+post|s/p|previous(?:ly)?|resolved|"
+        # RB-14. "prior to admission" is the current illness; "past week" is a time span; "old" after
+        # an age ("65 year old", "45-year-old") is not a cue, and ICD-10-CM indexes "old myocardial
+        # infarction" (I25.2) as its own active concept.
+        r"prior(?!\s+to\b)|"
+        r"past(?!\s+(?:\d+|few|several|couple|week|month|day|year|night|hour|weekend|fortnight)s?\b)|"
+        r"(?<!-)(?<!year\s)(?<!years\s)(?<!yr\s)(?<!yrs\s)(?<!month\s)(?<!months\s)(?<!week\s)(?<!weeks\s)"
+        r"(?<!day\s)(?<!days\s)old(?!\s+(?:myocardial\s+infarction|mi|age)\b))(?![A-Za-z])",
         re.IGNORECASE)),
     (AssertionType.POSSIBLE, re.compile(
         r"(?:(?<![A-Za-z])(rule\s+out|r/o|possible|possibly|probable|probably|suspected|suspect|"

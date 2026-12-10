@@ -14,9 +14,10 @@ from src.nlp.assertion import AssertionDetector
 from src.nlp.med_parser import MedicationParser
 from src.nlp.compound import split_compound
 from src.nlp.allergy import AllergyExtractor, is_status_line as is_allergy_status_line
-from src.nlp.line_accounting import account_lines
+from src.nlp.line_accounting import account_lines, is_lab_like, is_identifier
+from src.nlp.document_checks import other_scripts
 from src.nlp.text_utils import DATE_LINE, DX_LEAD_IN, PAGE_MARKER
-from src.nlp.injection import neutralize_instructions
+from src.nlp.injection import neutralize_with_taint
 from src.nlp.sentence_ner import (
     PhraseMatcher, sentences, norm_phrase, has_med_context, negated_before, NON_DRUG_NAMES, FORM_WORDS, STRENGTH,
 )
@@ -26,6 +27,17 @@ from src.terminology.loader import get_icd_catalog, get_rxnorm_catalog
 
 
 _MATCHER_CACHE: Dict[Any, PhraseMatcher] = {}
+
+
+# Trailing symbols after a list item ("Renal colic -", "CKD stage 4 :)", emoji) are not part of it.
+_TRAILING_JUNK = re.compile(r"[^\w)\]]+$")
+# Header lines about the patient, never diagnoses: "86Y", "F", "Gender: M", "Not pregnant", "G2P1".
+_PATIENT_LINE = re.compile(
+    r"(?i)^\s*(?:\d{1,3}\s*(?:y|yo|y/o|yrs?|years?)\b|(?:fe)?male\b|[mf]\b|(?:not\s+|non[-\s]?)?pregnant\b|"
+    r"lmp\b|g\d+\s*p\d+|(?:age|gender|sex|dob|name|weight|wt|height|ht)\b(?!-))")   # not "Age-related ..."
+
+# Rule flag on content read from a line that also held injected text (RB-15).
+TAINT_FLAG = "from_line_with_injected_text"
 
 
 class ClinicalNER:
@@ -173,7 +185,22 @@ class ClinicalNER:
         return any(len(c["matched_text"]) >= 0.75 * len(word) and len(word) >= 0.75 * len(c["matched_text"])
                    for c in cands)
 
-    def _narrative_entities(self, text, lines, dx_section, allergy_spans, diagnoses, medications):
+    def _unheaded_dx_line(self, line: str) -> bool:
+        """A short list item outside any heading that may be a diagnosis (RB-10): not prose, not a
+        lab / drug / date / identifier / patient-detail line, not a key: value field."""
+        if not line or len(re.findall(r"[A-Za-z]", line)) < 3 or other_scripts(line):
+            return False
+        if re.search(r"[A-Za-z]-$", line):
+            return False                      # first half of a hyphen-wrapped word (line accounting: line_wrap)
+        if DX_LEAD_IN.match(line):
+            return True
+        words = re.findall(r"[A-Za-z]+", line)
+        if len(words) > 8 or (len(words) >= 2 and line.rstrip().endswith(".")) or ":" in line:
+            return False
+        return not (DATE_LINE.match(line) or PAGE_MARKER.match(line) or is_identifier(line) or is_lab_like(line)
+                    or is_allergy_status_line(line) or self._drug_like_line(line) or _PATIENT_LINE.match(line))
+
+    def _narrative_entities(self, text, lines, dx_section, allergy_spans, diagnoses, medications, skip=()):
         have_dx = {norm_phrase(d.concept_text or d.documented_text) for d in diagnoses}
         have_rx = {m.rxnorm_cui or m.generic_name.lower() for m in medications}
 
@@ -181,7 +208,7 @@ class ClinicalNER:
             return any(a <= s < b or a < e <= b for a, b in allergy_spans)
 
         for sec, start, end, content in lines:
-            if sec not in self.NARRATIVE_SECTIONS or sec == dx_section:
+            if sec not in self.NARRATIVE_SECTIONS or sec == dx_section or (start, end) in skip:
                 continue
             for s_start, s_end, sent in sentences(text[start:end], base=start):
                 mentions = self.matcher.find(sent, s_start)
@@ -324,9 +351,10 @@ class ClinicalNER:
         - lifestyle advice
         - vitals / labs
         """
-        # Untrusted input (rule 9): blank instruction-like lines before any extraction.
+        # Untrusted input (rule 9): blank instruction-like sentences before any extraction. The rest of
+        # such a line is kept but tainted (RB-15): used for safety checks, never auto-confirmed.
         original_text = text
-        text, injected_spans = neutralize_instructions(text)
+        text, injected_spans, tainted_spans = neutralize_with_taint(text)
         document_flags = ["instruction_like_content_detected"] if injected_spans else []
         excluded_spans = [EvidenceSpan(page=1, start=s, end=e, text=original_text[s:e]) for s, e in injected_spans]
 
@@ -400,8 +428,41 @@ class ClinicalNER:
             if parsed_med:
                 medications.append(parsed_med)
 
+        # 2b. Unheaded list lines (RB-10) take the diagnosis path, so a stage or a cue on the line is
+        #     kept ("Chronic kidney disease stage 4" -> N18.4, not the dictionary's N18.9) and a
+        #     condition the dictionary does not know still reaches retrieval (flagged, never confirmed).
+        unheaded = []
+        for sec, start, end, content in lines:
+            if sec != "GENERAL" or any(a < end and start < b for a, b in allergy_spans):
+                continue
+            line_clean = strip_list_marker(content)
+            if not self._unheaded_dx_line(line_clean):
+                continue
+            base = start + content.find(line_clean)
+            lead = DX_LEAD_IN.match(line_clean)
+            if lead:
+                base, line_clean = base + lead.end(), line_clean[lead.end():]
+            found = []
+            for s_start, _, sent in sentences(line_clean, base=base):
+                sent = _TRAILING_JUNK.sub("", sent)
+                if len(sent) < 3:
+                    continue
+                mentions = self.matcher.find(sent, s_start)
+                if any(m.kind == "drug" for m in mentions):
+                    found = None
+                    break
+                known = any(m.kind == "condition" for m in mentions)
+                for d in self._diagnoses_from_line(text, sent, s_start):
+                    d.rule_flags.append("extracted_from_unheaded_line")
+                    if not known:
+                        d.rule_flags.append("unheaded_line_not_in_dictionary")
+                    found.append(d)
+            if found:
+                diagnoses.extend(found)
+                unheaded.append((start, end))
+
         # 3b. Sentence-level NER over all other narrative text (C1)
-        self._narrative_entities(text, lines, dx_section, allergy_spans, diagnoses, medications)
+        self._narrative_entities(text, lines, dx_section, allergy_spans, diagnoses, medications, skip=unheaded)
 
         # 3b'. A drug-like line outside the Rx / diagnosis sections that produced no medication is
         #      parsed anyway: an unknown drug is held for the prescriber, never dropped (RB-12).
@@ -470,17 +531,30 @@ class ClinicalNER:
                 not re.search(r"(?i)\bnot\s+(breast[-\s]?feeding|lactating)\b", text):
             vitals_labs["lactation_status"] = "lactating"
 
-        hba1c_match = re.search(r"(?i)\b(?:hba1c|a1c)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*%?\b", text)
+        # HbA1c is stored on the NGSP % scale only (RB-11). IFCC mmol/mol is converted with the
+        # IFCC-NGSP master equation (NGSP % = 0.09148 x IFCC + 2.152); a value without a unit that is
+        # not a plausible percentage is flagged (implausible_vital:hba1c), never stored as %.
+        hba1c_match = re.search(r"(?i)\b(?:hba1c|a1c)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(%|mmol\s*/\s*mol)?", text)
+        hba1c_bad = False
         if hba1c_match:
-            vitals_labs["hba1c"] = float(hba1c_match.group(1))
+            val, unit = float(hba1c_match.group(1)), (hba1c_match.group(2) or "").replace(" ", "").lower()
+            if unit == "mmol/mol":
+                vitals_labs["hba1c_ifcc_mmol_mol"] = val
+                val = round(0.09148 * val + 2.152, 1)
+            if 3.0 <= val <= 20.0:
+                vitals_labs["hba1c"] = val
+            else:
+                hba1c_bad = True
 
         bp_match = re.search(r"(?i)\b(?:bp|blood\s+pressure)\s*[:=]?\s*(\d{2,3})\s*/\s*(\d{2,3})\s*(?:mmhg)?\b", text)
         if bp_match:
             vitals_labs["bp_systolic"] = int(bp_match.group(1))
             vitals_labs["bp_diastolic"] = int(bp_match.group(2))
 
-        self._more_vitals(text, vitals_labs, {"bp": bp_match, "weight_kg": wt, "hba1c": hba1c_match,
+        self._more_vitals(text, vitals_labs, {"bp": bp_match, "weight_kg": wt, "hba1c": None if hba1c_bad else hba1c_match,
                                               "creatinine": cr_match, "egfr": egfr_match})
+        if hba1c_bad:
+            vitals_labs["implausible_values"] = sorted(set(vitals_labs.get("implausible_values", []) + ["hba1c"]))
 
         # Age: "Age: 4 years", "18 months old", "62 yo", "Female, 30 years" (durations like
         # "for 3 days" are not ages). age_years is fractional for infants.
@@ -530,9 +604,25 @@ class ClinicalNER:
         for name, (s, e) in (vitals_labs.get("evidence_spans") or {}).items():
             accounted.append((s, e, "vital_or_lab"))
 
-        used = [(d.evidence[0].start, d.evidence[0].end, "diagnosis") for d in diagnoses if d.evidence]
+        # RB-15: anything read from a line that held injected text carries the taint reason.
+        def tainted(spans):
+            return any(a < e and s < b for s, e in spans for a, b in tainted_spans)
+        for d in diagnoses:
+            if tainted((x.start, x.end) for x in d.evidence) and TAINT_FLAG not in d.rule_flags:
+                d.rule_flags.append(TAINT_FLAG)
+        for m in medications:
+            if tainted((x.start, x.end) for x in m.evidence) and TAINT_FLAG not in m.parse_flags:
+                m.parse_flags.append(TAINT_FLAG)
+
+        # An unheaded mention the dictionary does not know is only a candidate until retrieval decides
+        # (orchestrator.drop_uncoded_unheaded); it comes last, so a line also used by anything else
+        # (a medication in the same table row) keeps that reason.
+        cand = [d for d in diagnoses if d.evidence and "unheaded_line_not_in_dictionary" in d.rule_flags]
+        used = [(d.evidence[0].start, d.evidence[0].end, "diagnosis") for d in diagnoses
+                if d.evidence and d not in cand]
         used += [(m.evidence[0].start, m.evidence[0].end, "medication") for m in medications if m.evidence]
         used += [(s, e, "allergy") for s, e in allergy_spans] + accounted
+        used += [(d.evidence[0].start, d.evidence[0].end, "unheaded_diagnosis_candidate") for d in cand]
         line_accounting = account_lines(original_text, section_lines, used, injected_spans,
                                         advice_sections=("ADVICE", "FOLLOW_UP", "MEDICATIONS"),
                                         is_drug_like=self._drug_like_line)

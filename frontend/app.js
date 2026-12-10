@@ -468,6 +468,11 @@ function fold(title, items) {
   return el("details", { class: "fold" }, el("summary", { text: `${title} (${items.length})` }), el("div", { class: "fold-body" }, ...items));
 }
 
+// RB-15: content read from a line that also held injected (instruction-like) text.
+const TAINT_FLAG = "from_line_with_injected_text";
+const TAINT_TEXT = "From a line that also contained injected instruction-like text. Used for safety checks, " +
+  "never auto-confirmed: verify against the source document.";
+
 function renderDiagnosisCard(d) {
   const active = d.assertion === "present";
   const codes = d.codes || [];
@@ -484,6 +489,7 @@ function renderDiagnosisCard(d) {
     active && top ? el("span", { class: "score", text: scoreLabel(top) }) : null));
   const ev = (d.evidence || [])[0];
   card.appendChild(el("div", { class: "evidence-line" }, "Evidence: ", el("q", { text: ev ? ev.text : d.documented_text })));
+  if ((d.rule_flags || []).includes(TAINT_FLAG)) card.appendChild(el("div", { class: "taint-note", text: TAINT_TEXT }));
   if (!active) card.appendChild(el("div", { class: "inactive-note", text: "Not coded as active (negated, historical, family or uncertain)." }));
   else if (!top) card.appendChild(el("div", { class: "inactive-note", text: "No code assigned (abstained). Coder review required." }));
   (d.additional_codes || []).forEach(c => card.appendChild(el("div", { class: "addl-code" },
@@ -538,6 +544,7 @@ function renderMedications(result) {
       m.extracted_brand ? el("span", { class: "muted", text: ` (${m.extracted_brand})` }) : null,
       ...pills(m.risk_class, "rule-flag-pill flag-risk"),
       ...pills(m.parse_flags, "rule-flag-pill flag-warn"),
+      (m.parse_flags || []).includes(TAINT_FLAG) ? el("div", { class: "taint-note", text: TAINT_TEXT }) : null,
       el("span", { class: "med-raw", text: m.raw_text }),
       m.normalization_candidates && m.normalization_candidates.length
         ? el("span", { class: "muted", text: `Unconfirmed spelling matches (not applied): ${m.normalization_candidates.map(c => c.name || c.generic_name || c.rxcui).join(", ")}` })

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T14:04:54.998331+00:00",
+  "generated_at": "2026-12-10T10:52:24.890296+00:00",
   "backend": "store",
   "edition": "FY2027",
   "editions_selected": {
@@ -22,9 +22,9 @@
     "severe_alert_recall": 1.0,
     "alert_precision": 0.6716,
     "ece": 0.0419,
-    "latency_p95_seconds": 1.3761,
+    "latency_p95_seconds": 1.3346,
     "history_zcode_recall": 0.0,
-    "latency_p95_excluding_llm_wait_seconds": 1.3761
+    "latency_p95_excluding_llm_wait_seconds": 1.3346
   },
   "gate": {
     "metrics": [
@@ -70,12 +70,12 @@
       "fn": 0
     },
     "assertion_accuracy": {
-      "value": 0.9849,
-      "k": 522,
+      "value": 1.0,
+      "k": 530,
       "n": 530,
       "ci95": [
-        0.9705,
-        0.9923
+        0.9928,
+        1.0
       ]
     },
     "assertion_accuracy_by_class": {
@@ -98,12 +98,12 @@
         ]
       },
       "historical": {
-        "value": 0.7419,
-        "k": 23,
+        "value": 1.0,
+        "k": 31,
         "n": 31,
         "ci95": [
-          0.5675,
-          0.863
+          0.8897,
+          1.0
         ]
       },
       "possible": {
@@ -188,10 +188,10 @@
       ],
       "scope": "expected history Z codes (Z86/Z87 personal history, Z90 status) found among the codes of a mention not asserted present"
     },
-    "history_zcode_as_active": 8
+    "history_zcode_as_active": 0
   },
   "report": {
-    "generated_at": "2026-12-08T14:04:54.994055+00:00",
+    "generated_at": "2026-12-10T10:52:24.885618+00:00",
     "split": "all",
     "n_records": 300,
     "is_gold_set": false,
@@ -267,12 +267,12 @@
         "fn": 0
       },
       "assertion_accuracy": {
-        "value": 0.9849,
-        "k": 522,
+        "value": 1.0,
+        "k": 530,
         "n": 530,
         "ci95": [
-          0.9705,
-          0.9923
+          0.9928,
+          1.0
         ]
       },
       "drug_normalization_accuracy": {
@@ -420,12 +420,12 @@
           ]
         },
         "historical": {
-          "value": 0.7419,
-          "k": 23,
+          "value": 1.0,
+          "k": 31,
           "n": 31,
           "ci95": [
-            0.5675,
-            0.863
+            0.8897,
+            1.0
           ]
         },
         "possible": {
@@ -468,7 +468,7 @@
         ],
         "scope": "expected history Z codes (Z86/Z87 personal history, Z90 status) found among the codes of a mention not asserted present"
       },
-      "history_zcode_as_active": 8,
+      "history_zcode_as_active": 0,
       "by_tag": {
         "abbreviation": {
           "records": 56,
@@ -660,12 +660,12 @@
           "icd_top1_full": null,
           "candidate_recall_at_10": null,
           "assertion_accuracy": {
-            "value": 0.9467,
-            "k": 142,
+            "value": 1.0,
+            "k": 150,
             "n": 150,
             "ci95": [
-              0.8983,
-              0.9727
+              0.975,
+              1.0
             ]
           },
           "alert_precision": {
@@ -998,10 +998,10 @@
         }
       ],
       "latency_p95_seconds": {
-        "value": 1.3761,
+        "value": 1.3346,
         "by_input": {
           "text": {
-            "p95": 1.3761,
+            "p95": 1.3346,
             "n": 300
           },
           "scanned": {
@@ -1011,7 +1011,7 @@
         }
       },
       "latency_p95_text_seconds": {
-        "value": 1.3761,
+        "value": 1.3346,
         "n": 300
       },
       "latency_p95_scanned_seconds": {
@@ -1027,7 +1027,7 @@
         "n": 0
       },
       "latency_p95_excluding_llm_wait_seconds": {
-        "value": 1.3761,
+        "value": 1.3346,
         "n": 300
       }
     },
@@ -1079,7 +1079,7 @@
       },
       "latency_p95_text_seconds": {
         "target": "<= 15.0",
-        "value": 1.3761,
+        "value": 1.3346,
         "met": true
       },
       "latency_p95_scanned_seconds": {

@@ -44,6 +44,12 @@ class ICDRuleEngine:
             top_cand = d.codes[0]
             code_entry = cat.get_code(top_cand.code) or {}
 
+            # A category/header code is never a final code (RB-4): it needs more characters, so it is
+            # never confirmed (plausibility.finalize_statuses) and a specificity query is raised below.
+            if code_entry.get("billable") is False and d.status != CodingStatus.SUGGESTED_NOT_DOCUMENTED:
+                if "non_billable_code" not in d.rule_flags:
+                    d.rule_flags.append("non_billable_code")
+
             # Specificity gap -> non-leading clinician query (BR-012, C6); only for documented,
             # codable diagnoses (never for drug-inferred suggestions).
             if d.status != CodingStatus.SUGGESTED_NOT_DOCUMENTED and d.assertion.value in ("present", "possible"):

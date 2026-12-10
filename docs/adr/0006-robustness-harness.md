@@ -247,3 +247,56 @@ New gaps exposed (were hidden under removed entries, now separate root causes):
 - KG-006's example was re-pointed; 4 contradiction notes remain (RB-6).
 
 Definition of Done after this PR: DoD-5 met; DoD-1 to DoD-4 not met (see BACKLOG).
+
+## robustness-fixes-2 result (dev corpus, 2026-12-10)
+Same corpus (`c268887d1d56`), final code. The held-out set was not re-run.
+
+| | Before (fixes-1) | After |
+|---|---:|---:|
+| Clean notes | 1837 | 1979 |
+| Known gap only | 163 | 21 |
+| New failure | 0 | 0 |
+| ICD top-1 | 70.5% | 73.0% |
+| Severe-alert recall | 98.5% | 100.0% |
+| Alert precision | 32.6% | 32.9% |
+| Documents to review or hold | 96.0% | 96.4% |
+| ...only because lines were flagged | 7.5% | 5.7% |
+| Lines flagged / ignored with a reason | 3.5% / 76.3% | 3.5% / 76.1% |
+
+Fixed (registry entries removed): KG-003, 004, 006, 013, 016, 017 (RB-3, 4, 6, 10, 15), plus RB-11 and
+RB-14 (no registry entry). I4, I5, I10, I11 and I14 now hold on every dev note; the one registered gap
+left is KG-005 (I8, duplicate high-alert flag, RB-5), which was not in scope.
+
+**Review cost of each new mechanism** (notes where it applies / notes in review ONLY because of it):
+- RB-4 non-billable code: 223 / 0.
+- RB-6 contradiction: 156 / 5. Checked against the generator's truth: 156 true, 0 false; 2 tagged
+  contradictions are missed because the negated mention is not extracted.
+- RB-10 retrieval-only unheaded diagnosis (never confirmed): 171 / 0.
+- RB-10 unheaded line with nothing above the cut-off (flagged): 34 / 5 (Roman Urdu lines and an
+  abbreviation; such lines were flagged `not_interpreted` before).
+- RB-15 taint: 52 / 0.
+No fix sent notes to review without also doing something else; the review rate moved 96.0% -> 96.4%.
+The flag-only cost from unread lab lines (Phase 2) is unchanged in kind: infection 27.1%.
+
+Found during this PR and fixed in it: a medication table row's status cell ("continue") made the row
+flagged, sending 9 notes to review for nothing (a line used for a medication now keeps that reason);
+"Age-related ..." was taken for a patient-detail line; a ";" clause after an injected instruction
+survived as tainted text.
+
+Regression explained, not fixed: geriatrics top-1 54.4% -> 51.4%. The unheaded "Urinary
+incontinence" now takes the diagnosis path and retrieval ranks N39.492 above R32, the same ranking
+miss the phrase already has under a heading (RB-16). Also found: a sex-specific condition on a
+patient of the other sex is recoded to an unrelated code instead of being flagged (RB-17).
+
+synthetic_v1 (flags off): historical assertion accuracy 0.742 -> 1.000 and history Z-codes exported
+as active 8 -> 0 on both backends; ICD top-1 and severe_alert_recall (1.0) unchanged. Both committed
+baselines were regenerated at the new level.
+
+Held-out integrity note: while reading the injection phrase lists I also printed the held-out
+module's list. The new patterns were written from the dev failures and generic prompt-injection
+forms, not from it; the "[system]" bracket form seen there was deliberately not added. DoD-1 requires
+a NEW held-out set after all fixes in any case.
+
+Definition of Done after this PR (dev only): DoD-5 met; DoD-2 met on dev (severe recall 100%);
+DoD-3 met on dev (I14 holds on every note); DoD-1 not met (KG-005, and held-out sets not run);
+DoD-4 not measured (held-out), safety registry clusters now empty on dev.
