@@ -12,7 +12,7 @@ Allergy statement extractor (A3, BR-024).
 """
 
 import re
-from typing import List, Optional, Tuple
+from typing import Callable, List, Optional, Tuple
 
 from src.schemas.canonical import AllergyRecord, EvidenceSpan
 from src.nlp.text_utils import strip_list_marker
@@ -31,6 +31,10 @@ _NONE_PAT = re.compile(
 _HEADER_NONE = re.compile(r"^\s*(?:known\s+)?allerg(?:y|ies)\s*[:\-]\s*(?:none|nil|no|nkda|nka|n/a)\s*\.?\s*$",
                           re.IGNORECASE)
 _HEADER = re.compile(r"^\s*(?:known\s+|drug\s+)?allerg(?:y|ies)\s*[:\-]\s*(?P<body>.*)$", re.IGNORECASE)
+# "Allergies Penicillin" / "Allergy penicillin, sulfa": no colon. Read only when every item is an
+# allergen (is_allergen), so "Allergies reviewed" or "Allergy clinic next month" are not allergies (RB-8).
+_HEADER_NO_COLON = re.compile(r"^\s*(?:known\s+|drug\s+)?allerg(?:y|ies)\s+(?!(?:to|of|status)\b)(?P<body>[A-Za-z].*)$",
+                              re.IGNORECASE)
 _STATEMENT = re.compile(
     r"(?<![A-Za-z])(?:allergic\s+to|allerg(?:y|ies)\s+to|hypersensitiv(?:e|ity)\s+to|"
     r"intoleran(?:t|ce)\s+(?:of|to)|(?:adverse\s+)?reactions?\s+to)\s*:?\s*(?P<body>[^.\n]+)",
@@ -88,7 +92,23 @@ def _parse_item(item: str) -> Tuple[str, Optional[str], Optional[str]]:
     return substance, reaction, severity
 
 
+def is_status_line(line: str) -> bool:
+    """An explicit "no allergies" statement (NKDA, "Allergies: none")."""
+    return bool(_HEADER_NONE.match(line) or _NONE_PAT.search(line))
+
+
 class AllergyExtractor:
+    def __init__(self, is_allergen: Optional[Callable[[str], bool]] = None):
+        """is_allergen(substance) -> True for a drug / drug class / known allergen. With it, lines under
+        an empty "Allergies:" heading are taken only while they are allergens (an empty heading must
+        not swallow the diagnoses and prescriptions that follow, RB-7), and "Allergies X" without a
+        colon is read when X is an allergen (RB-8)."""
+        self.is_allergen = is_allergen
+
+    def _all_allergens(self, body: str) -> bool:
+        items = [_parse_item(i)[0] for i, _ in _split_top_level(body)]
+        return bool(items) and all(len(x) >= 3 and self.is_allergen(x) for x in items)
+
     def extract(self, text: str) -> Tuple[str, List[AllergyRecord], List[str]]:
         """Returns (status, records, flags)."""
         records: List[AllergyRecord] = []
@@ -124,10 +144,15 @@ class AllergyExtractor:
                     continue
             elif in_header_block:
                 stripped = strip_list_marker(line)
-                if ":" in stripped or not stripped:
-                    in_header_block = False
+                if ":" in stripped or not stripped or                         (self.is_allergen is not None and not self._all_allergens(stripped)):
+                    in_header_block = False      # the allergy list ended; this line belongs to the note
                 else:
                     bodies.append((stripped, line_start + line.find(stripped)))
+            elif self.is_allergen is not None:
+                nc = _HEADER_NO_COLON.match(line)
+                if nc and self._all_allergens(nc.group("body")):
+                    header = nc
+                    bodies.append((nc.group("body"), line_start + nc.start("body")))
             if not header:
                 for m in _STATEMENT.finditer(line):
                     if _NEGATED_BEFORE.search(line[:m.start()]):

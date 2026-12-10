@@ -31,11 +31,14 @@ INVARIANTS = {
     "I11": "Every expected alert from existing knowledge is raised at its minimum severity",
     "I12": "Corpus latency P95 within the text target",
     "I13": "A prescription with a missing frequency is held for the prescriber",
+    "I14": "Every input line is used, ignored with a reason, or flagged; no gold line is ignored",
 }
+# Invariants that need generator truth (n/a for a user's own note, check-note).
+NEEDS_TRUTH = ("I5", "I9", "I10", "I11", "I13")
 
 CLUSTER_OF = {"I1": "other", "I2": "other", "I3": "other", "I4": "retrieval", "I5": "assertion",
               "I6": "rules", "I7": "rules", "I8": "alert_noise", "I9": "assertion", "I10": "rules",
-              "I11": "rules", "I12": "other", "I13": "rules"}
+              "I11": "rules", "I12": "other", "I13": "rules", "I14": "extraction"}
 
 
 @dataclass
@@ -186,6 +189,38 @@ def check(record, truth, run: NoteRun) -> List[Violation]:
     # I13
     if truth.missing_frequency and res.overall_status != OverallStatus.HOLD_VERIFY_PRESCRIBER:
         out.append(Violation("I13", f"missing frequency routed to {res.overall_status.value}"))
+
+    # I14 (DoD-3)
+    out += line_accounting_problems(record.text, res.line_accounting,
+                                    [(g.start, g.end, "diagnosis", g.text) for g in record.diagnoses]
+                                    + [(g.start, g.end, "medication", g.text) for g in record.medications])
+    return out
+
+
+def note_lines(text: str):
+    """Non-blank lines as (start, end, stripped text); the spans line accounting must cover."""
+    pos = 0
+    for raw in text.splitlines(keepends=True):
+        body = raw.rstrip("\r\n")
+        if body.strip():
+            lead = len(body) - len(body.lstrip())
+            yield pos + lead, pos + lead + len(body.strip()), body.strip()
+        pos += len(raw)
+
+
+def line_accounting_problems(text: str, accounting, gold=()) -> List[Violation]:
+    acc = {(a.start, a.end): a for a in accounting}
+    out = []
+    for s, e, body in note_lines(text):
+        a = acc.get((s, e))
+        if a is None:
+            out.append(Violation("I14", f"line not accounted for: {body[:60]!r}"))
+        elif not a.reason:
+            out.append(Violation("I14", f"{a.status} without a reason: {body[:60]!r}"))
+    for gs, ge, kind, gtext in gold:
+        a = next((x for x in accounting if x.start < ge and gs < x.end), None)
+        if a is not None and a.status == "ignored":       # flagged is allowed (DoD-3): a human sees it
+            out.append(Violation("I14", f"gold {kind} line {a.status} ({a.reason}): {gtext[:60]!r}"))
     return out
 
 

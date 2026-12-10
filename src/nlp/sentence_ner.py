@@ -22,7 +22,11 @@ from dataclasses import dataclass
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
 _WORD = re.compile(r"[A-Za-z0-9][A-Za-z0-9'\-]*")
-_SENT_SPLIT = re.compile(r"(?<=[.!?;])\s+|\n+")
+# "?" ends a sentence only right after a word ("Pneumonia? Asthma"); a leading "? X" is an uncertainty
+# cue that belongs to X and must stay with it.
+# Markup tags ("<note>", "</assistant>") also end a sentence, so text glued to a tag never takes the
+# next mention's cue; comparison signs ("eGFR > 60", "K+ < 5.5") have a space before them and do not.
+_SENT_SPLIT = re.compile(r"(?<=[.!;])\s+|(?<=[^\s?]\?)\s+|(?<=[A-Za-z\"']>)\s+|\s+(?=</?[A-Za-z])|\n+")
 MAX_NGRAM = 8
 
 GENERIC_HEADS = {

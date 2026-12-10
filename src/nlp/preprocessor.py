@@ -7,6 +7,8 @@ Handles section segmentation, abbreviation expansion, and UCUM unit normalizatio
 import re
 from typing import Dict, List, Tuple, Any
 
+from src.nlp.text_utils import table_cells
+
 # Clinical abbreviations dictionary
 ABBREVIATIONS: Dict[str, str] = {
     # Frequencies
@@ -105,7 +107,7 @@ def expand_condition_abbreviations(text: str) -> str:
 # "Diagnosis (provisional):" (regression 2026-11-26: such a header was missed and the Rx line dropped).
 SECTION_PATTERNS: List[Tuple[str, re.Pattern]] = [
     # OCR tolerance: printed "Complaints" is often read as "Complalnts" / "Compla1nts" (i/l/1 confusion).
-    ("CHIEF_COMPLAINT", re.compile(r"(?i)\b(chief\s+complaint|c/o|presenting\s+compla[il1]nts?)\s*(?:\([^)\n]{1,30}\)\s*)?:", re.IGNORECASE)),
+    ("CHIEF_COMPLAINT", re.compile(r"(?i)\b(chief\s+complaints?|c/o|presenting\s+compla[il1]nts?|compla[il1]nts?)\s*(?:\([^)\n]{1,30}\)\s*)?:", re.IGNORECASE)),
     ("HPI", re.compile(r"(?i)\b(history\s+of\s+present\s+illness|hpi|presenting\s+history)\s*(?:\([^)\n]{1,30}\)\s*)?:", re.IGNORECASE)),
     ("FAMILY_HISTORY", re.compile(r"(?i)\b(family\s+history|fhx|fh)\s*(?:\([^)\n]{1,30}\)\s*)?:", re.IGNORECASE)),
     ("PMH", re.compile(r"(?i)\b(past\s+medical\s+history|past\s+history|pmhx|pmh)\s*(?:\([^)\n]{1,30}\)\s*)?:", re.IGNORECASE)),
@@ -160,8 +162,14 @@ class TextPreprocessor:
                     header = True
                     inline_field = bool(content.strip())
                     break
-            if not header and inline_field and not re.match(r"^\s*(?:\d+[.)]|[-*•])\s*", line):
+            if not header and inline_field and not re.match(r"^\s*(?:\d+[.)]|[-*•])\s*", line) \
+                    and table_cells(line) is None:      # list items and table rows continue the field
                 current, inline_field = "GENERAL", False  # narrative after a one-line field
+            cells = table_cells(content)
+            if cells is not None:            # pipe-table row: one entry per content cell (RB-2)
+                for txt, off in cells:
+                    out.append((current, content_start + off, content_start + off + len(txt), txt))
+                continue
             lead = len(content) - len(content.lstrip())
             content = content.strip()
             if content:

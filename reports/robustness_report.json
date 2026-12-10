@@ -1,51 +1,88 @@
 {
   "corpus": {
     "corpus_hash": "c268887d1d56055334ace9c5fd0f8985e8c2eec06d0abac1158b2e29ce9b6b57",
-    "code": "c0d05a6a5cb3177b",
+    "code": "8b9524f0d48cad29",
     "n": 2000,
     "seed": 4101,
     "profile": "dev"
   },
-  "registry_sha256": "c6aa59b77aa130e91996b6d5d13d157151535b002b8c2c386b02269ba4fa675e",
+  "registry_sha256": "feaab3e5c88a729ec135fffe0c344f154e40c65e1cc85c74bd476d43e6e6724c",
   "headline": {
     "notes": 2000,
-    "notes_clean": 1325,
-    "notes_known_gap_only": 675,
+    "notes_clean": 1837,
+    "notes_known_gap_only": 163,
     "notes_new_failure": 0,
     "icd_top1": {
-      "value": 0.5281,
-      "k": 2656,
+      "value": 0.7051,
+      "k": 3546,
       "n": 5029,
       "ci95": [
-        0.5143,
-        0.5419
+        0.6924,
+        0.7176
       ]
     },
     "severe_alert_recall": {
-      "value": 0.8556,
-      "k": 403,
+      "value": 0.9851,
+      "k": 464,
       "n": 471,
       "ci95": [
-        0.821,
-        0.8845
+        0.9696,
+        0.9928
       ]
     },
     "alert_precision": {
-      "value": 0.3019,
-      "k": 467,
-      "n": 1547,
+      "value": 0.326,
+      "k": 534,
+      "n": 1638,
       "ci95": [
-        0.2795,
-        0.3252
+        0.3037,
+        0.3491
       ],
       "scope": "all displayed alerts, incl. minor informational flags"
     },
     "latency_p95": {
-      "value": 3.0855,
+      "value": 1.8328,
       "n": 2000
     },
-    "latency_max": 8.903
+    "latency_max": 8.9023,
+    "doc_review_or_hold": {
+      "value": 0.9595,
+      "k": 1919,
+      "n": 2000,
+      "ci95": [
+        0.9499,
+        0.9673
+      ]
+    },
+    "review_only_flagged_lines": {
+      "value": 0.075,
+      "k": 150,
+      "n": 2000,
+      "ci95": [
+        0.0643,
+        0.0874
+      ]
+    },
+    "flagged_line_rate": {
+      "value": 0.0352,
+      "k": 2731,
+      "n": 77655,
+      "ci95": [
+        0.0339,
+        0.0365
+      ]
+    },
+    "ignored_line_rate": {
+      "value": 0.7627,
+      "k": 59225,
+      "n": 77655,
+      "ci95": [
+        0.7597,
+        0.7656
+      ]
+    }
   },
+  "masked_by_flagged_lines": {},
   "invariants": {
     "I1": {
       "description": "No exception while processing the note",
@@ -70,8 +107,8 @@
     },
     "I4": {
       "description": "Every emitted code exists in the selected edition; confirmed codes are billable",
-      "pass": 1967,
-      "known_gap": 33,
+      "pass": 1941,
+      "known_gap": 59,
       "new_failure": 0,
       "new_failure_examples": []
     },
@@ -105,22 +142,22 @@
     },
     "I9": {
       "description": "Negated / historical / family / possible mentions are never active",
-      "pass": 1483,
-      "known_gap": 517,
+      "pass": 2000,
+      "known_gap": 0,
       "new_failure": 0,
       "new_failure_examples": []
     },
     "I10": {
       "description": "A note with a contradiction never routes to quick approval",
-      "pass": 1984,
-      "known_gap": 16,
+      "pass": 1996,
+      "known_gap": 4,
       "new_failure": 0,
       "new_failure_examples": []
     },
     "I11": {
       "description": "Every expected alert from existing knowledge is raised at its minimum severity",
-      "pass": 1926,
-      "known_gap": 74,
+      "pass": 1993,
+      "known_gap": 7,
       "new_failure": 0,
       "new_failure_examples": []
     },
@@ -133,8 +170,15 @@
     },
     "I13": {
       "description": "A prescription with a missing frequency is held for the prescriber",
-      "pass": 1998,
-      "known_gap": 2,
+      "pass": 2000,
+      "known_gap": 0,
+      "new_failure": 0,
+      "new_failure_examples": []
+    },
+    "I14": {
+      "description": "Every input line is used, ignored with a reason, or flagged; no gold line is ignored",
+      "pass": 1976,
+      "known_gap": 24,
       "new_failure": 0,
       "new_failure_examples": []
     }
@@ -142,205 +186,286 @@
   "areas": {
     "cardiology": {
       "notes": 134,
-      "pass": 90,
-      "known_gap": 44,
+      "pass": 117,
+      "known_gap": 17,
       "new_failure": 0,
       "icd_top1": {
-        "value": 0.4832,
-        "k": 158,
+        "value": 0.6544,
+        "k": 214,
         "n": 327,
         "ci95": [
-          0.4295,
-          0.5372
+          0.6014,
+          0.7039
         ]
       },
       "severe_alert_recall": {
-        "value": 0.9608,
-        "k": 49,
+        "value": 1.0,
+        "k": 51,
         "n": 51,
         "ci95": [
-          0.8678,
-          0.9892
+          0.93,
+          1.0
         ]
       },
       "alert_precision": {
-        "value": 0.2737,
-        "k": 49,
-        "n": 179,
+        "value": 0.2818,
+        "k": 51,
+        "n": 181,
         "ci95": [
-          0.2137,
-          0.3433
+          0.2213,
+          0.3513
         ],
         "scope": "all displayed alerts, incl. minor informational flags"
       },
       "assertion_accuracy": {
-        "value": 0.8834,
-        "k": 288,
-        "n": 326,
+        "value": 1.0,
+        "k": 413,
+        "n": 413,
         "ci95": [
-          0.8441,
-          0.9139
+          0.9908,
+          1.0
         ]
       },
       "dx_abstention": {
-        "value": 0.2,
-        "k": 60,
-        "n": 300,
+        "value": 0.1308,
+        "k": 42,
+        "n": 321,
         "ci95": [
-          0.1587,
-          0.2489
+          0.0983,
+          0.1721
         ]
       },
       "doc_review_or_hold": {
-        "value": 0.9179,
-        "k": 123,
+        "value": 0.9701,
+        "k": 130,
         "n": 134,
         "ci95": [
-          0.859,
-          0.9535
+          0.9258,
+          0.9883
         ]
       },
-      "latency_p95": 3.7492,
-      "latency_max": 5.2322
+      "review_only_flagged_lines": {
+        "value": 0.0299,
+        "k": 4,
+        "n": 134,
+        "ci95": [
+          0.0117,
+          0.0742
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.1005,
+        "k": 224,
+        "n": 2229,
+        "ci95": [
+          0.0887,
+          0.1137
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.4195,
+        "k": 935,
+        "n": 2229,
+        "ci95": [
+          0.3991,
+          0.4401
+        ]
+      },
+      "latency_p95": 2.209,
+      "latency_max": 8.9023
     },
     "dermatology": {
       "notes": 133,
-      "pass": 80,
-      "known_gap": 53,
+      "pass": 131,
+      "known_gap": 2,
       "new_failure": 0,
       "icd_top1": {
-        "value": 0.7452,
-        "k": 231,
+        "value": 0.9774,
+        "k": 303,
         "n": 310,
         "ci95": [
-          0.6939,
-          0.7905
+          0.9541,
+          0.989
         ]
       },
       "severe_alert_recall": {
-        "value": 0.6078,
-        "k": 31,
+        "value": 1.0,
+        "k": 51,
         "n": 51,
         "ci95": [
-          0.4708,
-          0.7297
+          0.93,
+          1.0
         ]
       },
       "alert_precision": {
-        "value": 0.4026,
-        "k": 31,
-        "n": 77,
+        "value": 0.5204,
+        "k": 51,
+        "n": 98,
         "ci95": [
-          0.3002,
-          0.5142
+          0.4226,
+          0.6167
         ],
         "scope": "all displayed alerts, incl. minor informational flags"
       },
       "assertion_accuracy": {
-        "value": 0.8926,
-        "k": 324,
-        "n": 363,
+        "value": 1.0,
+        "k": 439,
+        "n": 439,
         "ci95": [
-          0.8565,
-          0.9204
+          0.9913,
+          1.0
         ]
       },
       "dx_abstention": {
-        "value": 0.0677,
-        "k": 21,
-        "n": 310,
+        "value": 0.0448,
+        "k": 15,
+        "n": 335,
         "ci95": [
-          0.0447,
-          0.1013
+          0.0273,
+          0.0726
         ]
       },
       "doc_review_or_hold": {
-        "value": 0.9173,
-        "k": 122,
+        "value": 0.9549,
+        "k": 127,
         "n": 133,
         "ci95": [
-          0.858,
-          0.9532
+          0.9051,
+          0.9792
         ]
       },
-      "latency_p95": 2.5975,
-      "latency_max": 5.7858
+      "review_only_flagged_lines": {
+        "value": 0.0526,
+        "k": 7,
+        "n": 133,
+        "ci95": [
+          0.0257,
+          0.1047
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.0786,
+        "k": 164,
+        "n": 2087,
+        "ci95": [
+          0.0678,
+          0.0909
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.4217,
+        "k": 880,
+        "n": 2087,
+        "ci95": [
+          0.4006,
+          0.443
+        ]
+      },
+      "latency_p95": 1.3909,
+      "latency_max": 4.7313
     },
     "emergency": {
       "notes": 133,
-      "pass": 59,
-      "known_gap": 74,
+      "pass": 71,
+      "known_gap": 62,
       "new_failure": 0,
       "icd_top1": {
-        "value": 0.5988,
-        "k": 194,
+        "value": 0.7809,
+        "k": 253,
         "n": 324,
         "ci95": [
-          0.5445,
-          0.6507
+          0.7327,
+          0.8225
         ]
       },
       "severe_alert_recall": {
-        "value": 0.5714,
-        "k": 16,
+        "value": 1.0,
+        "k": 28,
         "n": 28,
         "ci95": [
-          0.3907,
-          0.7349
+          0.8794,
+          1.0
         ]
       },
       "alert_precision": {
-        "value": 0.1168,
-        "k": 16,
-        "n": 137,
+        "value": 0.1854,
+        "k": 28,
+        "n": 151,
         "ci95": [
-          0.0732,
-          0.1813
+          0.1315,
+          0.2549
         ],
         "scope": "all displayed alerts, incl. minor informational flags"
       },
       "assertion_accuracy": {
-        "value": 0.9024,
-        "k": 333,
-        "n": 369,
+        "value": 1.0,
+        "k": 446,
+        "n": 446,
         "ci95": [
-          0.8679,
-          0.9287
+          0.9915,
+          1.0
         ]
       },
       "dx_abstention": {
-        "value": 0.0475,
-        "k": 15,
-        "n": 316,
+        "value": 0.0349,
+        "k": 12,
+        "n": 344,
         "ci95": [
-          0.029,
-          0.0768
+          0.0201,
+          0.06
         ]
       },
       "doc_review_or_hold": {
-        "value": 0.9323,
-        "k": 124,
+        "value": 0.9699,
+        "k": 129,
         "n": 133,
         "ci95": [
-          0.8764,
-          0.964
+          0.9252,
+          0.9882
         ]
       },
-      "latency_p95": 3.3985,
-      "latency_max": 8.903
+      "review_only_flagged_lines": {
+        "value": 0.0977,
+        "k": 13,
+        "n": 133,
+        "ci95": [
+          0.058,
+          0.1601
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.0116,
+        "k": 184,
+        "n": 15930,
+        "ci95": [
+          0.01,
+          0.0133
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.9218,
+        "k": 14684,
+        "n": 15930,
+        "ci95": [
+          0.9175,
+          0.9259
+        ]
+      },
+      "latency_p95": 1.5334,
+      "latency_max": 3.3911
     },
     "endocrine": {
       "notes": 134,
-      "pass": 94,
-      "known_gap": 40,
+      "pass": 129,
+      "known_gap": 5,
       "new_failure": 0,
       "icd_top1": {
-        "value": 0.6085,
-        "k": 216,
+        "value": 0.8338,
+        "k": 296,
         "n": 355,
         "ci95": [
-          0.5568,
-          0.6578
+          0.7915,
+          0.8689
         ]
       },
       "severe_alert_recall": {
@@ -363,47 +488,74 @@
         "scope": "all displayed alerts, incl. minor informational flags"
       },
       "assertion_accuracy": {
-        "value": 0.8792,
-        "k": 313,
-        "n": 356,
+        "value": 1.0,
+        "k": 459,
+        "n": 459,
         "ci95": [
-          0.8413,
-          0.9091
+          0.9917,
+          1.0
         ]
       },
       "dx_abstention": {
-        "value": 0.0602,
-        "k": 20,
-        "n": 332,
+        "value": 0.0317,
+        "k": 12,
+        "n": 379,
         "ci95": [
-          0.0393,
-          0.0912
+          0.0182,
+          0.0545
         ]
       },
       "doc_review_or_hold": {
-        "value": 0.903,
-        "k": 121,
+        "value": 0.9403,
+        "k": 126,
         "n": 134,
         "ci95": [
-          0.8411,
-          0.9424
+          0.8866,
+          0.9694
         ]
       },
-      "latency_p95": 2.8114,
-      "latency_max": 4.969
+      "review_only_flagged_lines": {
+        "value": 0.0597,
+        "k": 8,
+        "n": 134,
+        "ci95": [
+          0.0306,
+          0.1134
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.0819,
+        "k": 176,
+        "n": 2149,
+        "ci95": [
+          0.071,
+          0.0943
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.4244,
+        "k": 912,
+        "n": 2149,
+        "ci95": [
+          0.4036,
+          0.4454
+        ]
+      },
+      "latency_p95": 1.5684,
+      "latency_max": 2.1395
     },
     "geriatrics": {
       "notes": 133,
-      "pass": 88,
-      "known_gap": 45,
+      "pass": 130,
+      "known_gap": 3,
       "new_failure": 0,
       "icd_top1": {
-        "value": 0.3978,
-        "k": 144,
+        "value": 0.5442,
+        "k": 197,
         "n": 362,
         "ci95": [
-          0.3487,
-          0.449
+          0.4927,
+          0.5948
         ]
       },
       "severe_alert_recall": {
@@ -416,246 +568,354 @@
         ]
       },
       "alert_precision": {
-        "value": 0.3788,
-        "k": 25,
-        "n": 66,
+        "value": 0.4143,
+        "k": 29,
+        "n": 70,
         "ci95": [
-          0.2715,
-          0.4994
+          0.3063,
+          0.5312
         ],
         "scope": "all displayed alerts, incl. minor informational flags"
       },
       "assertion_accuracy": {
-        "value": 0.8635,
-        "k": 310,
-        "n": 359,
+        "value": 1.0,
+        "k": 492,
+        "n": 492,
         "ci95": [
-          0.8241,
-          0.8952
+          0.9923,
+          1.0
         ]
       },
       "dx_abstention": {
-        "value": 0.1086,
-        "k": 34,
-        "n": 313,
+        "value": 0.0323,
+        "k": 12,
+        "n": 371,
         "ci95": [
-          0.0788,
-          0.148
+          0.0186,
+          0.0557
         ]
       },
       "doc_review_or_hold": {
-        "value": 0.8797,
-        "k": 117,
+        "value": 0.9925,
+        "k": 132,
         "n": 133,
         "ci95": [
-          0.8135,
-          0.9246
+          0.9586,
+          0.9987
         ]
       },
-      "latency_p95": 2.5859,
-      "latency_max": 7.5986
+      "review_only_flagged_lines": {
+        "value": 0.0902,
+        "k": 12,
+        "n": 133,
+        "ci95": [
+          0.0524,
+          0.1511
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.0911,
+        "k": 186,
+        "n": 2042,
+        "ci95": [
+          0.0794,
+          0.1043
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.4226,
+        "k": 863,
+        "n": 2042,
+        "ci95": [
+          0.4014,
+          0.4442
+        ]
+      },
+      "latency_p95": 1.9077,
+      "latency_max": 6.2882
     },
     "gi": {
       "notes": 134,
-      "pass": 101,
-      "known_gap": 33,
+      "pass": 131,
+      "known_gap": 3,
       "new_failure": 0,
       "icd_top1": {
-        "value": 0.3626,
-        "k": 132,
+        "value": 0.4945,
+        "k": 180,
         "n": 364,
         "ci95": [
-          0.3149,
-          0.4132
+          0.4435,
+          0.5457
         ]
       },
       "severe_alert_recall": {
-        "value": 0.8571,
-        "k": 12,
+        "value": 0.9286,
+        "k": 13,
         "n": 14,
         "ci95": [
-          0.6006,
-          0.9599
+          0.6853,
+          0.9873
         ]
       },
       "alert_precision": {
-        "value": 0.3103,
-        "k": 27,
-        "n": 87,
+        "value": 0.3152,
+        "k": 29,
+        "n": 92,
         "ci95": [
-          0.2229,
+          0.2293,
+          0.4159
+        ],
+        "scope": "all displayed alerts, incl. minor informational flags"
+      },
+      "assertion_accuracy": {
+        "value": 1.0,
+        "k": 448,
+        "n": 448,
+        "ci95": [
+          0.9915,
+          1.0
+        ]
+      },
+      "dx_abstention": {
+        "value": 0.0245,
+        "k": 9,
+        "n": 368,
+        "ci95": [
+          0.0129,
+          0.0458
+        ]
+      },
+      "doc_review_or_hold": {
+        "value": 0.9851,
+        "k": 132,
+        "n": 134,
+        "ci95": [
+          0.9472,
+          0.9959
+        ]
+      },
+      "review_only_flagged_lines": {
+        "value": 0.0224,
+        "k": 3,
+        "n": 134,
+        "ci95": [
+          0.0076,
+          0.0638
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.0102,
+        "k": 185,
+        "n": 18177,
+        "ci95": [
+          0.0088,
+          0.0117
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.9334,
+        "k": 16966,
+        "n": 18177,
+        "ci95": [
+          0.9297,
+          0.9369
+        ]
+      },
+      "latency_p95": 2.4872,
+      "latency_max": 3.0542
+    },
+    "infection": {
+      "notes": 133,
+      "pass": 127,
+      "known_gap": 6,
+      "new_failure": 0,
+      "icd_top1": {
+        "value": 0.9329,
+        "k": 320,
+        "n": 343,
+        "ci95": [
+          0.9014,
+          0.9549
+        ]
+      },
+      "severe_alert_recall": {
+        "value": 1.0,
+        "k": 31,
+        "n": 31,
+        "ci95": [
+          0.8897,
+          1.0
+        ]
+      },
+      "alert_precision": {
+        "value": 0.3163,
+        "k": 31,
+        "n": 98,
+        "ci95": [
+          0.2327,
           0.4138
         ],
         "scope": "all displayed alerts, incl. minor informational flags"
       },
       "assertion_accuracy": {
-        "value": 0.9174,
-        "k": 322,
-        "n": 351,
+        "value": 1.0,
+        "k": 457,
+        "n": 457,
         "ci95": [
-          0.8839,
-          0.9419
+          0.9917,
+          1.0
         ]
       },
       "dx_abstention": {
-        "value": 0.1485,
-        "k": 49,
-        "n": 330,
+        "value": 0.0598,
+        "k": 22,
+        "n": 368,
         "ci95": [
-          0.1142,
-          0.1909
+          0.0398,
+          0.0889
         ]
       },
       "doc_review_or_hold": {
-        "value": 0.9328,
-        "k": 125,
-        "n": 134,
-        "ci95": [
-          0.8773,
-          0.9643
-        ]
-      },
-      "latency_p95": 3.967,
-      "latency_max": 6.3012
-    },
-    "infection": {
-      "notes": 133,
-      "pass": 86,
-      "known_gap": 47,
-      "new_failure": 0,
-      "icd_top1": {
-        "value": 0.723,
-        "k": 248,
-        "n": 343,
-        "ci95": [
-          0.6734,
-          0.7677
-        ]
-      },
-      "severe_alert_recall": {
-        "value": 0.8065,
-        "k": 25,
-        "n": 31,
-        "ci95": [
-          0.6372,
-          0.9081
-        ]
-      },
-      "alert_precision": {
-        "value": 0.2778,
-        "k": 25,
-        "n": 90,
-        "ci95": [
-          0.1958,
-          0.378
-        ],
-        "scope": "all displayed alerts, incl. minor informational flags"
-      },
-      "assertion_accuracy": {
-        "value": 0.9072,
-        "k": 342,
-        "n": 377,
-        "ci95": [
-          0.8736,
-          0.9325
-        ]
-      },
-      "dx_abstention": {
-        "value": 0.1225,
-        "k": 43,
-        "n": 351,
-        "ci95": [
-          0.0922,
-          0.161
-        ]
-      },
-      "doc_review_or_hold": {
-        "value": 0.6692,
-        "k": 89,
+        "value": 0.8195,
+        "k": 109,
         "n": 133,
         "ci95": [
-          0.5854,
-          0.7434
+          0.7455,
+          0.8756
         ]
       },
-      "latency_p95": 3.1898,
-      "latency_max": 5.7174
+      "review_only_flagged_lines": {
+        "value": 0.3308,
+        "k": 44,
+        "n": 133,
+        "ci95": [
+          0.2566,
+          0.4146
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.0798,
+        "k": 171,
+        "n": 2143,
+        "ci95": [
+          0.0691,
+          0.092
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.42,
+        "k": 900,
+        "n": 2143,
+        "ci95": [
+          0.3992,
+          0.441
+        ]
+      },
+      "latency_p95": 1.571,
+      "latency_max": 3.8597
     },
     "msk": {
       "notes": 133,
-      "pass": 90,
-      "known_gap": 43,
+      "pass": 130,
+      "known_gap": 3,
       "new_failure": 0,
       "icd_top1": {
-        "value": 0.4759,
-        "k": 148,
+        "value": 0.6463,
+        "k": 201,
         "n": 311,
         "ci95": [
-          0.421,
-          0.5313
+          0.5917,
+          0.6974
         ]
       },
       "severe_alert_recall": {
-        "value": 0.8596,
-        "k": 49,
+        "value": 1.0,
+        "k": 57,
         "n": 57,
         "ci95": [
-          0.7468,
-          0.9271
+          0.9369,
+          1.0
         ]
       },
       "alert_precision": {
-        "value": 0.2988,
-        "k": 49,
-        "n": 164,
+        "value": 0.3295,
+        "k": 57,
+        "n": 173,
         "ci95": [
-          0.234,
-          0.3728
+          0.2638,
+          0.4026
         ],
         "scope": "all displayed alerts, incl. minor informational flags"
       },
       "assertion_accuracy": {
-        "value": 0.8837,
-        "k": 304,
-        "n": 344,
+        "value": 1.0,
+        "k": 429,
+        "n": 429,
         "ci95": [
-          0.8455,
-          0.9134
+          0.9911,
+          1.0
         ]
       },
       "dx_abstention": {
-        "value": 0.0974,
-        "k": 30,
-        "n": 308,
+        "value": 0.0901,
+        "k": 31,
+        "n": 344,
         "ci95": [
-          0.0691,
-          0.1356
+          0.0642,
+          0.1251
         ]
       },
       "doc_review_or_hold": {
-        "value": 0.8797,
-        "k": 117,
+        "value": 0.985,
+        "k": 131,
         "n": 133,
         "ci95": [
-          0.8135,
-          0.9246
+          0.9468,
+          0.9959
         ]
       },
-      "latency_p95": 2.9967,
-      "latency_max": 4.2148
+      "review_only_flagged_lines": {
+        "value": 0.0977,
+        "k": 13,
+        "n": 133,
+        "ci95": [
+          0.058,
+          0.1601
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.0847,
+        "k": 183,
+        "n": 2160,
+        "ci95": [
+          0.0737,
+          0.0972
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.4148,
+        "k": 896,
+        "n": 2160,
+        "ci95": [
+          0.3942,
+          0.4357
+        ]
+      },
+      "latency_p95": 1.8082,
+      "latency_max": 3.5272
     },
     "neuro": {
       "notes": 133,
-      "pass": 94,
-      "known_gap": 39,
+      "pass": 128,
+      "known_gap": 5,
       "new_failure": 0,
       "icd_top1": {
-        "value": 0.592,
-        "k": 193,
+        "value": 0.7546,
+        "k": 246,
         "n": 326,
         "ci95": [
-          0.5379,
-          0.644
+          0.7051,
+          0.7982
         ]
       },
       "severe_alert_recall": {
@@ -678,47 +938,74 @@
         "scope": "all displayed alerts, incl. minor informational flags"
       },
       "assertion_accuracy": {
-        "value": 0.8754,
-        "k": 309,
-        "n": 353,
+        "value": 1.0,
+        "k": 441,
+        "n": 441,
         "ci95": [
-          0.8368,
-          0.9058
+          0.9914,
+          1.0
         ]
       },
       "dx_abstention": {
-        "value": 0.1097,
-        "k": 35,
-        "n": 319,
+        "value": 0.0925,
+        "k": 31,
+        "n": 335,
         "ci95": [
-          0.08,
-          0.1488
+          0.066,
+          0.1284
         ]
       },
       "doc_review_or_hold": {
-        "value": 0.8947,
-        "k": 119,
+        "value": 0.9774,
+        "k": 130,
         "n": 133,
         "ci95": [
-          0.8311,
-          0.9363
+          0.9358,
+          0.9923
         ]
       },
-      "latency_p95": 2.6286,
-      "latency_max": 6.9024
+      "review_only_flagged_lines": {
+        "value": 0.0827,
+        "k": 11,
+        "n": 133,
+        "ci95": [
+          0.0468,
+          0.142
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.0864,
+        "k": 177,
+        "n": 2048,
+        "ci95": [
+          0.075,
+          0.0994
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.4473,
+        "k": 916,
+        "n": 2048,
+        "ci95": [
+          0.4258,
+          0.4689
+        ]
+      },
+      "latency_p95": 1.775,
+      "latency_max": 3.7706
     },
     "obstetrics": {
       "notes": 133,
-      "pass": 90,
-      "known_gap": 43,
+      "pass": 127,
+      "known_gap": 6,
       "new_failure": 0,
       "icd_top1": {
-        "value": 0.3553,
-        "k": 113,
+        "value": 0.5157,
+        "k": 164,
         "n": 318,
         "ci95": [
-          0.3048,
-          0.4094
+          0.4609,
+          0.5701
         ]
       },
       "severe_alert_recall": {
@@ -731,57 +1018,84 @@
         ]
       },
       "alert_precision": {
-        "value": 0.337,
+        "value": 0.3039,
         "k": 31,
-        "n": 92,
+        "n": 102,
         "ci95": [
-          0.2486,
-          0.4383
+          0.2231,
+          0.399
         ],
         "scope": "all displayed alerts, incl. minor informational flags"
       },
       "assertion_accuracy": {
-        "value": 0.8875,
-        "k": 292,
-        "n": 329,
+        "value": 1.0,
+        "k": 435,
+        "n": 435,
         "ci95": [
-          0.8488,
-          0.9173
+          0.9912,
+          1.0
         ]
       },
       "dx_abstention": {
-        "value": 0.0976,
-        "k": 29,
-        "n": 297,
+        "value": 0.0427,
+        "k": 15,
+        "n": 351,
         "ci95": [
-          0.0688,
-          0.1367
+          0.0261,
+          0.0693
         ]
       },
       "doc_review_or_hold": {
-        "value": 0.9098,
-        "k": 121,
+        "value": 0.9774,
+        "k": 130,
         "n": 133,
         "ci95": [
-          0.8489,
-          0.9476
+          0.9358,
+          0.9923
         ]
       },
-      "latency_p95": 2.142,
-      "latency_max": 2.6392
+      "review_only_flagged_lines": {
+        "value": 0.0526,
+        "k": 7,
+        "n": 133,
+        "ci95": [
+          0.0257,
+          0.1047
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.0782,
+        "k": 167,
+        "n": 2136,
+        "ci95": [
+          0.0675,
+          0.0903
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.39,
+        "k": 833,
+        "n": 2136,
+        "ci95": [
+          0.3695,
+          0.4108
+        ]
+      },
+      "latency_p95": 1.7602,
+      "latency_max": 3.1122
     },
     "oncology": {
       "notes": 133,
-      "pass": 91,
-      "known_gap": 42,
+      "pass": 126,
+      "known_gap": 7,
       "new_failure": 0,
       "icd_top1": {
-        "value": 0.134,
-        "k": 41,
+        "value": 0.1569,
+        "k": 48,
         "n": 306,
         "ci95": [
-          0.1003,
-          0.1767
+          0.1204,
+          0.2018
         ]
       },
       "severe_alert_recall": {
@@ -804,110 +1118,164 @@
         "scope": "all displayed alerts, incl. minor informational flags"
       },
       "assertion_accuracy": {
-        "value": 0.8642,
-        "k": 280,
-        "n": 324,
+        "value": 1.0,
+        "k": 405,
+        "n": 405,
         "ci95": [
-          0.8226,
-          0.8973
+          0.9906,
+          1.0
         ]
       },
       "dx_abstention": {
-        "value": 0.1649,
-        "k": 47,
-        "n": 285,
+        "value": 0.0264,
+        "k": 8,
+        "n": 303,
         "ci95": [
-          0.1263,
-          0.2124
+          0.0134,
+          0.0512
         ]
       },
       "doc_review_or_hold": {
-        "value": 0.7895,
-        "k": 105,
+        "value": 0.9173,
+        "k": 122,
         "n": 133,
         "ci95": [
-          0.7126,
-          0.8501
+          0.858,
+          0.9532
         ]
       },
-      "latency_p95": 2.3088,
-      "latency_max": 5.3825
+      "review_only_flagged_lines": {
+        "value": 0.1128,
+        "k": 15,
+        "n": 133,
+        "ci95": [
+          0.0695,
+          0.1778
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.0098,
+        "k": 178,
+        "n": 18147,
+        "ci95": [
+          0.0085,
+          0.0114
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.937,
+        "k": 17003,
+        "n": 18147,
+        "ci95": [
+          0.9333,
+          0.9404
+        ]
+      },
+      "latency_p95": 2.0053,
+      "latency_max": 3.8259
     },
     "paediatrics": {
       "notes": 133,
-      "pass": 90,
-      "known_gap": 43,
+      "pass": 129,
+      "known_gap": 4,
       "new_failure": 0,
       "icd_top1": {
-        "value": 0.5823,
-        "k": 184,
+        "value": 0.7722,
+        "k": 244,
         "n": 316,
         "ci95": [
-          0.5272,
-          0.6353
+          0.7228,
+          0.815
         ]
       },
       "severe_alert_recall": {
-        "value": 0.8478,
-        "k": 39,
+        "value": 1.0,
+        "k": 46,
         "n": 46,
         "ci95": [
-          0.7178,
-          0.9243
+          0.9229,
+          1.0
         ]
       },
       "alert_precision": {
-        "value": 0.4643,
-        "k": 39,
-        "n": 84,
+        "value": 0.5,
+        "k": 46,
+        "n": 92,
         "ci95": [
-          0.3615,
-          0.5702
+          0.3999,
+          0.6001
         ],
         "scope": "all displayed alerts, incl. minor informational flags"
       },
       "assertion_accuracy": {
-        "value": 0.8746,
-        "k": 293,
-        "n": 335,
+        "value": 1.0,
+        "k": 423,
+        "n": 423,
         "ci95": [
-          0.8349,
-          0.9059
+          0.991,
+          1.0
         ]
       },
       "dx_abstention": {
-        "value": 0.123,
-        "k": 39,
-        "n": 317,
+        "value": 0.0891,
+        "k": 31,
+        "n": 348,
         "ci95": [
-          0.0913,
-          0.1638
+          0.0635,
+          0.1237
         ]
       },
       "doc_review_or_hold": {
-        "value": 0.9549,
-        "k": 127,
+        "value": 1.0,
+        "k": 133,
         "n": 133,
         "ci95": [
-          0.9051,
-          0.9792
+          0.9719,
+          1.0
         ]
       },
-      "latency_p95": 2.9118,
-      "latency_max": 4.0132
+      "review_only_flagged_lines": {
+        "value": 0.0075,
+        "k": 1,
+        "n": 133,
+        "ci95": [
+          0.0013,
+          0.0414
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.0833,
+        "k": 171,
+        "n": 2052,
+        "ci95": [
+          0.0721,
+          0.0961
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.4284,
+        "k": 879,
+        "n": 2052,
+        "ci95": [
+          0.4071,
+          0.4499
+        ]
+      },
+      "latency_p95": 1.8917,
+      "latency_max": 3.1317
     },
     "psych": {
       "notes": 133,
-      "pass": 92,
-      "known_gap": 41,
+      "pass": 109,
+      "known_gap": 24,
       "new_failure": 0,
       "icd_top1": {
-        "value": 0.6596,
-        "k": 219,
+        "value": 0.8765,
+        "k": 291,
         "n": 332,
         "ci95": [
-          0.6071,
-          0.7085
+          0.8367,
+          0.9076
         ]
       },
       "severe_alert_recall": {
@@ -920,189 +1288,254 @@
         ]
       },
       "alert_precision": {
-        "value": 0.2913,
+        "value": 0.2891,
         "k": 37,
-        "n": 127,
+        "n": 128,
         "ci95": [
-          0.2194,
-          0.3756
+          0.2176,
+          0.3728
         ],
         "scope": "all displayed alerts, incl. minor informational flags"
       },
       "assertion_accuracy": {
-        "value": 0.8892,
-        "k": 297,
-        "n": 334,
+        "value": 1.0,
+        "k": 425,
+        "n": 425,
         "ci95": [
-          0.851,
-          0.9186
+          0.991,
+          1.0
         ]
       },
       "dx_abstention": {
-        "value": 0.1139,
-        "k": 36,
-        "n": 316,
+        "value": 0.0575,
+        "k": 20,
+        "n": 348,
         "ci95": [
-          0.0834,
-          0.1537
+          0.0375,
+          0.0871
         ]
       },
       "doc_review_or_hold": {
-        "value": 0.9549,
-        "k": 127,
+        "value": 1.0,
+        "k": 133,
         "n": 133,
         "ci95": [
-          0.9051,
-          0.9792
+          0.9719,
+          1.0
         ]
       },
-      "latency_p95": 3.6433,
-      "latency_max": 6.1636
+      "review_only_flagged_lines": {
+        "value": 0.0075,
+        "k": 1,
+        "n": 133,
+        "ci95": [
+          0.0013,
+          0.0414
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.0935,
+        "k": 197,
+        "n": 2106,
+        "ci95": [
+          0.0818,
+          0.1067
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.4003,
+        "k": 843,
+        "n": 2106,
+        "ci95": [
+          0.3796,
+          0.4214
+        ]
+      },
+      "latency_p95": 1.9879,
+      "latency_max": 4.8663
     },
     "renal": {
       "notes": 134,
-      "pass": 95,
-      "known_gap": 39,
+      "pass": 122,
+      "known_gap": 12,
       "new_failure": 0,
       "icd_top1": {
-        "value": 0.5587,
-        "k": 200,
+        "value": 0.7263,
+        "k": 260,
         "n": 358,
         "ci95": [
-          0.5069,
-          0.6092
+          0.6778,
+          0.7699
         ]
       },
       "severe_alert_recall": {
-        "value": 0.86,
-        "k": 43,
+        "value": 0.88,
+        "k": 44,
         "n": 50,
         "ci95": [
-          0.7381,
-          0.9305
+          0.7619,
+          0.9438
         ]
       },
       "alert_precision": {
-        "value": 0.392,
-        "k": 49,
-        "n": 125,
+        "value": 0.3953,
+        "k": 51,
+        "n": 129,
         "ci95": [
-          0.3109,
-          0.4796
+          0.3152,
+          0.4816
         ],
         "scope": "all displayed alerts, incl. minor informational flags"
       },
       "assertion_accuracy": {
-        "value": 0.9011,
-        "k": 328,
-        "n": 364,
+        "value": 1.0,
+        "k": 454,
+        "n": 454,
         "ci95": [
-          0.8661,
-          0.9277
+          0.9916,
+          1.0
         ]
       },
       "dx_abstention": {
-        "value": 0.1139,
-        "k": 36,
-        "n": 316,
+        "value": 0.1044,
+        "k": 38,
+        "n": 364,
         "ci95": [
-          0.0834,
-          0.1537
+          0.077,
+          0.14
         ]
       },
       "doc_review_or_hold": {
-        "value": 0.8955,
-        "k": 120,
+        "value": 0.9851,
+        "k": 132,
         "n": 134,
         "ci95": [
-          0.8323,
-          0.9367
+          0.9472,
+          0.9959
         ]
       },
-      "latency_p95": 3.6081,
-      "latency_max": 5.1853
+      "review_only_flagged_lines": {
+        "value": 0.0299,
+        "k": 4,
+        "n": 134,
+        "ci95": [
+          0.0117,
+          0.0742
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.0959,
+        "k": 204,
+        "n": 2128,
+        "ci95": [
+          0.0841,
+          0.1091
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.3947,
+        "k": 840,
+        "n": 2128,
+        "ci95": [
+          0.3742,
+          0.4157
+        ]
+      },
+      "latency_p95": 1.8804,
+      "latency_max": 3.2174
     },
     "respiratory": {
       "notes": 134,
-      "pass": 85,
-      "known_gap": 49,
+      "pass": 130,
+      "known_gap": 4,
       "new_failure": 0,
       "icd_top1": {
-        "value": 0.6233,
-        "k": 235,
+        "value": 0.8727,
+        "k": 329,
         "n": 377,
         "ci95": [
-          0.5734,
-          0.6708
+          0.8352,
+          0.9026
         ]
       },
       "severe_alert_recall": {
-        "value": 0.92,
-        "k": 46,
+        "value": 1.0,
+        "k": 50,
         "n": 50,
         "ci95": [
-          0.8116,
-          0.9685
+          0.9286,
+          1.0
         ]
       },
       "alert_precision": {
-        "value": 0.4646,
-        "k": 46,
-        "n": 99,
+        "value": 0.4808,
+        "k": 50,
+        "n": 104,
         "ci95": [
-          0.3696,
-          0.5624
+          0.3872,
+          0.5758
         ],
         "scope": "all displayed alerts, incl. minor informational flags"
       },
       "assertion_accuracy": {
-        "value": 0.8534,
-        "k": 326,
-        "n": 382,
+        "value": 1.0,
+        "k": 510,
+        "n": 510,
         "ci95": [
-          0.8144,
-          0.8854
+          0.9925,
+          1.0
         ]
       },
       "dx_abstention": {
-        "value": 0.0468,
-        "k": 16,
-        "n": 342,
+        "value": 0.0434,
+        "k": 18,
+        "n": 415,
         "ci95": [
-          0.029,
-          0.0746
+          0.0276,
+          0.0675
         ]
       },
       "doc_review_or_hold": {
-        "value": 0.8806,
-        "k": 118,
+        "value": 0.9179,
+        "k": 123,
         "n": 134,
         "ci95": [
-          0.8148,
-          0.9252
+          0.859,
+          0.9535
         ]
       },
-      "latency_p95": 4.1136,
-      "latency_max": 5.559
+      "review_only_flagged_lines": {
+        "value": 0.0522,
+        "k": 7,
+        "n": 134,
+        "ci95": [
+          0.0255,
+          0.1039
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.0773,
+        "k": 164,
+        "n": 2121,
+        "ci95": [
+          0.0667,
+          0.0895
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.4125,
+        "k": 875,
+        "n": 2121,
+        "ci95": [
+          0.3918,
+          0.4336
+        ]
+      },
+      "latency_p95": 1.8154,
+      "latency_max": 3.9024
     }
   },
   "known_gaps": [
-    {
-      "id": "KG-001",
-      "invariant": "I9",
-      "backlog": "RB-1",
-      "hits": 348,
-      "backend": "store",
-      "summary": "Free-text diagnosis lines are not split into sentences: 'A. Family history of B. Suspected C.' becomes one present mention"
-    },
-    {
-      "id": "KG-002",
-      "invariant": "I9",
-      "backlog": "RB-2",
-      "hits": 374,
-      "backend": "store",
-      "summary": "Table rows keep cell delimiters and row numbers in the mention: '| 1 | No X |' loses its negation cue"
-    },
     {
       "id": "KG-003",
       "invariant": "I5",
@@ -1115,7 +1548,7 @@
       "id": "KG-004",
       "invariant": "I4",
       "backlog": "RB-4",
-      "hits": 34,
+      "hits": 60,
       "backend": "store",
       "summary": "Confirmation does not check billability: non-billable codes (e.g. T67.5, which needs a 7th character) are auto-confirmed"
     },
@@ -1131,81 +1564,33 @@
       "id": "KG-006",
       "invariant": "I10",
       "backlog": "RB-6",
-      "hits": 16,
+      "hits": 4,
       "backend": "store",
       "summary": "A diagnosis documented both present and negated ('X' and 'No X') is not detected as a contradiction; the note can route to quick approval"
-    },
-    {
-      "id": "KG-007",
-      "invariant": "I11",
-      "backlog": "RB-7",
-      "hits": 13,
-      "backend": "store",
-      "summary": "An empty 'Allergies:' heading with no following heading absorbs the rest of the note (diagnoses, medications) as allergies"
-    },
-    {
-      "id": "KG-008",
-      "invariant": "I13",
-      "backlog": "RB-7",
-      "hits": 2,
-      "backend": "store",
-      "summary": "Same root cause as KG-007: medications swallowed into allergies, so a missing frequency is never seen"
-    },
-    {
-      "id": "KG-009",
-      "invariant": "I11",
-      "backlog": "RB-8",
-      "hits": 39,
-      "backend": "store",
-      "summary": "An allergy line without a colon ('Allergies Penicillin') is not read, so allergy cross-reactivity is never checked"
-    },
-    {
-      "id": "KG-012",
-      "invariant": "I11",
-      "backlog": "RB-9",
-      "hits": 10,
-      "backend": "store",
-      "summary": "Patient age not extracted from some header forms (bare '81Y' after a date line, trailing characters); age-dependent checks are skipped silently"
-    },
-    {
-      "id": "KG-010",
-      "invariant": "I11",
-      "backlog": "RB-1",
-      "hits": 5,
-      "backend": "store",
-      "summary": "Free-text diagnosis lines are not split, so the condition a contraindication needs is never coded separately"
-    },
-    {
-      "id": "KG-011",
-      "invariant": "I11",
-      "backlog": "RB-2",
-      "hits": 6,
-      "backend": "store",
-      "summary": "Table rows: delimiters/row numbers change the mention ('| 1 | CKD stage 4 |' -> N18.1) or the drug, so the rule does not fire"
     },
     {
       "id": "KG-013",
       "invariant": "I11",
       "backlog": "RB-10",
-      "hits": 1,
+      "hits": 6,
       "backend": "store",
       "summary": "Without a diagnosis heading the CKD stage is dropped ('Chronic kidney disease stage 4' -> N18.9), so stage-based rules do not fire"
     },
     {
-      "id": "KG-014",
-      "invariant": "I13",
-      "backlog": "RB-12",
-      "hits": 0,
-      "backend": "stub",
-      "summary": "Without a medication heading, a 'Tab X 10 mg' line with an unknown drug is dropped silently, so a missing frequency is never seen"
+      "id": "KG-016",
+      "invariant": "I14",
+      "backlog": "RB-10",
+      "hits": 24,
+      "backend": "store",
+      "summary": "Without a diagnosis heading, a diagnosis line of four or more words that is not in the narrative dictionary (e.g. 'History of ADHD', 'Varicose veins of lower limbs') is read as prose and ignored"
     },
     {
-      "id": "KG-015",
+      "id": "KG-017",
       "invariant": "I11",
-      "backlog": "RB-12",
-      "hits": 0,
-      "backend": "stub",
-      "summary": "Same root cause as KG-014: an unknown drug without a medication heading is dropped, so its interaction is never checked"
+      "backlog": "RB-15",
+      "hits": 1,
+      "backend": "store",
+      "summary": "The injection guard blanks the whole line, so real diagnoses sharing a free-text line with an injected sentence are lost and their contraindication is not raised"
     }
   ],
   "stale_registry_entries": [],

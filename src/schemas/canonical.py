@@ -4,7 +4,7 @@ Complies with FSD §5.1 and BRD §8.
 """
 
 from enum import Enum
-from typing import List, Optional, Dict, Any
+from typing import List, Literal, Optional, Dict, Any
 from pydantic import BaseModel, Field, field_validator
 from datetime import datetime, timezone
 import uuid
@@ -156,6 +156,14 @@ class DoseInfo(BaseModel):
     raw_text: Optional[str] = None
 
 
+class LineDisposition(BaseModel):
+    """What happened to one input line (DoD-3, I14): used, ignored with a reason, or flagged."""
+    start: int
+    end: int
+    status: Literal["used", "ignored", "flagged"]
+    reason: str
+
+
 class AllergyRecord(BaseModel):
     substance: str
     reaction: Optional[str] = None
@@ -273,6 +281,7 @@ class PipelineResult(BaseModel):
     clinician_queries: List[str] = []
     routing_reasons: List[str] = []  # why overall_status was chosen (FSD §3.8)
     review_flags: List[str] = []
+    line_accounting: List[LineDisposition] = []   # every non-blank input line: used / ignored (reason) / flagged (I14)
     excluded_text_spans: List[EvidenceSpan] = []  # instruction-like text kept out of extraction (C7), shown to reviewers  # document-level reasons a human must look (e.g. allergy_status_not_documented)
     raw_text: str = ""
     normalized_text: str = ""
