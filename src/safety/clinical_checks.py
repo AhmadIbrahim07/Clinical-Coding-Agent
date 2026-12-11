@@ -215,16 +215,31 @@ class ClinicalChecks:
         # High-alert / controlled substances (informational; routing already enforces review, BRU-6)
         from src.terminology.loader import get_rxnorm_catalog
         rx = get_rxnorm_catalog()
+        # One alert per drug per document (KG-005, I8): every risk class of the drug and every line it is
+        # prescribed on are merged into that alert.
+        by_drug: Dict[str, List[Any]] = {}
         for m in meds:
-            know = rx.get_drug_by_generic(m.generic_name) if m.rxnorm_cui else None
-            for rc in (know or {}).get("risk_classes", []):
+            if m.rxnorm_cui:
+                by_drug.setdefault(m.generic_name.lower(), []).append(m)
+        for group in by_drug.values():
+            m0 = group[0]
+            know = rx.get_drug_by_generic(m0.generic_name)
+            classes = (know or {}).get("risk_classes", [])
+            if not classes:
+                continue
+            labels, parts, sources = [], [], []
+            for rc in classes:
                 label = "Controlled substance" if rc["class"] == "controlled" else "ISMP high-alert medication"
-                add([m], SafetyAlert(
-                    alert_type=AlertType.HIGH_ALERT, severity=AlertSeverity.MINOR,
-                    title=f"{label}: {m.generic_name}",
-                    message=f"{label} ({rc.get('jurisdiction', 'any')}): verify dose, indication and monitoring; mandatory review applies.",
-                    implicated_drugs=[m.generic_name], clinical_rationale=label,
-                    source_reference=rc["source_reference"], action_required=False))
+                labels.append(label)
+                parts.append(f"{label} ({rc.get('jurisdiction', 'any')})")
+                sources.append(rc["source_reference"])
+            evidence = [e for m in group for e in m.evidence]
+            add(group, SafetyAlert(
+                alert_type=AlertType.HIGH_ALERT, severity=AlertSeverity.MINOR,
+                title=f"{' / '.join(dict.fromkeys(labels))}: {m0.generic_name}",
+                message=f"{'; '.join(dict.fromkeys(parts))}: verify dose, indication and monitoring; mandatory review applies.",
+                implicated_drugs=[m0.generic_name], clinical_rationale="; ".join(dict.fromkeys(labels)),
+                source_reference=" | ".join(dict.fromkeys(sources)), action_required=False, evidence=evidence))
 
         # Look-alike / sound-alike
         lasa = k.get("lasa", {})

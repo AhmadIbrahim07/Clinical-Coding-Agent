@@ -183,6 +183,7 @@ class SafetyAlert(BaseModel):
     source_reference: str
     action_required: bool = True
     override_reason: Optional[str] = None
+    evidence: List[EvidenceSpan] = []   # source quotes of the implicated medication lines (KG-005: merged)
 
 
 class NormalizedMedication(BaseModel):

@@ -51,7 +51,7 @@ MAPPINGS: List[Dict] = [
      "expect": ["symptoms", "signs"]},
     {"key": "diabetes_type_default", "trigger": _diabetes_default, "section_id": "I.C.4.a.2",
      "expect": ["type", "diabetes", "not documented"]},
-    {"key": "age_sex_edit", "trigger": _flag("no_code_plausible_for_age_sex"), "section_id": "I.C.16.a.4",
+    {"key": "age_sex_edit", "trigger": _flag("sex_diagnosis_conflict", "age_diagnosis_conflict"), "section_id": "I.C.16.a.4",
      "expect": ["age", "sex"]},
     {"key": "uncertain_diagnosis", "trigger": _uncertain, "section_id": "IV.H", "expect": ["uncertain"]},
 ]

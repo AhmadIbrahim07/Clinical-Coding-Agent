@@ -1,14 +1,24 @@
 """
-Age/sex plausibility of ICD-10-CM candidates and final code statuses (user request 2026-11-26).
+Age/sex plausibility of ICD-10-CM candidates and final code statuses (RB-17, robustness-fixes-3).
 
-General rules, driven by data/coding/age_sex_edits.json (cited; chapter scope, code ranges and code
-titles, modelled on the CMS Medicare Code Editor age/sex edits):
-- a candidate whose code range or title conflicts with the patient's DOCUMENTED age or sex is
-  removed; the next candidate becomes the selection (ranks renumbered). Removed codes are listed in
-  an ADVISORY_AGE_SEX_EXCLUDED flag so a coder can see what was dropped and why;
-- unknown age or sex never filters (each dimension is checked only when documented);
-- the perinatal rule keeps a code when the documented diagnosis itself states a perinatal origin
-  (Official Guidelines I.C.16.a.4);
+Edit lists: data/coding/mce_edits.json, built by scripts/build_mce_edits.py from official files only:
+CMS Medicare Code Editor v44 (FY2027) age lists (newborn 0, pediatric 0-17, maternity 9-64, adult 15-124);
+CMS MCE v41.1 sex lists (CMS deactivated the sex edit on 10/01/2024; v41.1 is the last official list),
+mapped to FY2027 codes; the FY2027 tabular Chapter 16 note (newborn records only).
+
+A conflict NEVER recodes the documented diagnosis to another condition:
+- the SELECTED (rank-1) code conflicts with the recorded sex or age -> the documented diagnosis is kept,
+  no code is assigned, a sex_diagnosis_conflict / age_diagnosis_conflict flag quotes the evidence and a
+  non-leading clinician query is raised; the diagnosis goes to review and is never confirmed;
+- the one exception is retrieval over-specification on an AGE conflict: a code whose title adds a newborn,
+  congenital or pregnancy qualifier the note never mentions (alternative_qualifiers.json) is not the documented
+  condition, so it is dropped (ADVISORY_AGE_SEX_EXCLUDED) and the next candidate stands;
+- a conflicting alternative (rank 2+) or additional code is dropped (ADVISORY_AGE_SEX_EXCLUDED); the
+  selection does not change;
+- sex not recorded and the selected code is sex-specific: the code is kept, flagged sex_not_recorded and
+  never confirmed; sex is never inferred from a diagnosis. Unknown age: age edits are not checked;
+- Official Guidelines I.C.16.a.4: a Chapter 16 (perinatal) code stays when the documented diagnosis
+  states a perinatal origin;
 - alternatives (rank 2+) below ICD_MIN_ALTERNATIVE_SCORE are dropped;
 - finalize_statuses(): only the selected code can be "confirmed"; alternatives are "suggested".
 """
@@ -27,23 +37,36 @@ from src.schemas.canonical import CodedDiagnosis, CodingStatus
 _lock = threading.Lock()
 _rules: Optional[Dict[str, Any]] = None
 
+SEX_CONFLICT = "sex_diagnosis_conflict"
+AGE_CONFLICT = "age_diagnosis_conflict"
+SEX_NOT_RECORDED = "sex_not_recorded"
+EXCLUDED = "ADVISORY_AGE_SEX_EXCLUDED"
+# Official Guidelines I.C.16.a.4: a condition that originated in the perinatal period may be coded
+# throughout life; the documented diagnosis has to say so.
+PERINATAL_ORIGIN_TERMS = ("neonatal", "newborn", "perinatal", "prematurity", "premature birth", "born preterm",
+                          "birth injury", "congenital", "of the newborn", "originating in the perinatal period")
+# Title qualifiers (alternative_qualifiers.json) that make an age-specific code an over-specification when
+# the note never mentions them, e.g. P35.8 "Other congenital viral diseases" for "chickenpox" in an adult.
+AGE_QUALIFIERS = ("perinatal", "pregnancy", "congenital")
+_SEX_NAME = {"F": "Female", "M": "Male"}
+
 
 def _load() -> Dict[str, Any]:
     global _rules
     with _lock:
         if _rules is None:
-            p = Path(settings.DATA_DIR) / "coding" / "age_sex_edits.json"
-            _rules = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"_meta": {}, "rules": []}
+            p = Path(settings.DATA_DIR) / "coding" / "mce_edits.json"
+            data = json.loads(p.read_text(encoding="utf-8"))
+            data["_sets"] = {
+                "sex": {s: frozenset(v["codes"]) for s, v in data["sex"].items()},
+                "age": {k: frozenset(v["codes"]) for k, v in data["age"].items()},
+            }
+            _rules = data
         return _rules
 
 
 def _norm(code: str) -> str:
-    return code.upper().strip()
-
-
-def _in_range(code: str, lo: str, hi: str) -> bool:
-    c = _norm(code)
-    return c[:len(lo)] >= lo.upper() and c[:len(hi)] <= hi.upper()
+    return (code or "").upper().strip()
 
 
 def _sex(value: Optional[str]) -> Optional[str]:
@@ -62,73 +85,123 @@ def _fmt_age(age: Optional[float]) -> str:
     return f"{age:g} years"
 
 
-def _rule_applies(rule: Dict[str, Any], code: str, title: str, skip_titles: Iterable[str]) -> bool:
-    if any(_in_range(code, lo, hi) for lo, hi in rule.get("ranges", [])):
-        return True
-    t = (title or "").lower()
-    if not rule.get("title_terms") or any(t.startswith(p) for p in skip_titles):
-        return False
-    if rule.get("title_excludes") and has_any_term(t, rule["title_excludes"]):
-        return False
-    return has_any_term(t, rule["title_terms"])
+def sex_of_code(code: str) -> Optional[str]:
+    """'F' / 'M' when the code is on a female-only / male-only list, else None."""
+    c = _norm(code)
+    for s, codes in _load()["_sets"]["sex"].items():
+        if c in codes:
+            return s
+    return None
 
 
 def conflict(code: str, title: str, age_years: Optional[float], sex: Optional[str],
              documented_text: str = "") -> Optional[Dict[str, str]]:
-    """The first rule the candidate breaks for this patient, or None. Unknown age / sex: not checked."""
+    """The first edit the code breaks for this patient, or None. Unknown age / sex: that edit is not checked.
+    Returns {"kind": "sex"|"age", "rule", "message"}."""
     data = _load()
-    skip = [s.lower() for s in data.get("_meta", {}).get("title_rules_skip_prefixes", [])]
+    c = _norm(code)
     s = _sex(sex)
-    for rule in data.get("rules", []):
-        if not _rule_applies(rule, code, title, skip):
+    only = sex_of_code(c)
+    if s and only and s != only:
+        return {"kind": "sex", "rule": {"F": "female", "M": "male"}[only],
+                "message": f"{c} is {'female' if only == 'F' else 'male'}-only; recorded sex {_SEX_NAME[s]}"}
+    if age_years is None:
+        return None
+    for rid, edit in data["age"].items():
+        if c not in data["_sets"]["age"][rid]:
             continue
-        broken = False
-        if s and rule.get("sex") and s != rule["sex"]:
-            broken = True
-        if age_years is not None:
-            if rule.get("min_age_years") is not None and age_years < rule["min_age_years"]:
-                broken = True
-            if rule.get("max_age_years") is not None and age_years >= rule["max_age_years"] + (
-                    0 if rule["id"] == "perinatal" else 1):
-                broken = True
-        if broken and rule.get("unless_documented_terms") and has_any_term(documented_text or "",
-                                                                            rule["unless_documented_terms"]):
-            broken = False
-        if broken:
-            msg = rule.get("message", rule["id"]).format(age=_fmt_age(age_years),
-                                                         sex={"F": "female", "M": "male"}.get(s, "unknown-sex"))
-            return {"rule": rule["id"], "message": msg}
+        lo, hi = edit["min_age_years"], edit["max_age_years"]
+        if lo <= age_years < hi + 1:
+            continue
+        if edit.get("perinatal_origin_exception") and has_any_term(documented_text or "", PERINATAL_ORIGIN_TERMS):
+            continue
+        band = f"age {lo}" if lo == hi else f"ages {lo}-{hi}"
+        return {"kind": "age", "rule": rid,
+                "message": f"{c} is a {rid.replace('_', ' ')} code ({band}); patient aged {_fmt_age(age_years)}"}
     return None
 
 
-def apply(diagnoses: List[CodedDiagnosis], age_years: Optional[float], sex: Optional[str]) -> None:
-    """Remove implausible candidates (and additional codes) and weak alternatives, in place."""
+def _one_line(text: str) -> str:
+    return " ".join((text or "").split())
+
+
+def _quote(d: CodedDiagnosis) -> str:
+    return _one_line(d.evidence[0].text if d.evidence else d.documented_text)
+
+
+def _overspecified(bad: Dict[str, str], title: str, document_text: str) -> Optional[str]:
+    """An AGE conflict caused by a newborn / pregnancy qualifier the note never mentions."""
+    if bad["kind"] != "age":
+        return None
+    q = unsupported_qualifier(title, document_text)
+    return q if q in AGE_QUALIFIERS else None
+
+
+def _abstain(d: CodedDiagnosis, bad: Dict[str, str], sex_evidence: Optional[str]) -> None:
+    quote = _quote(d)
+    flag_name = SEX_CONFLICT if bad["kind"] == "sex" else AGE_CONFLICT
+    ev = f' ("{_one_line(sex_evidence)}")' if bad["kind"] == "sex" and sex_evidence else ""
+    flag = f'{flag_name}: "{quote}" -> {bad["message"]}{ev}'
+    if not any(f.startswith(flag_name) for f in d.rule_flags):
+        d.rule_flags.append(flag)
+    d.codes, d.additional_codes = [], []
+    d.status = CodingStatus.NEEDS_REVIEW
+    what = "sex" if bad["kind"] == "sex" else "age"
+    question = (f'The documented diagnosis "{quote}" does not match the patient\'s recorded {what}. '
+                f"Please confirm the diagnosis and the patient's recorded {what}.")
+    d.query = {"diagnosis_id": d.id, "gap_type": flag_name, "question": question, "options": [],
+               "compliance": "non-leading query; no code assigned until the conflict is resolved"}
+
+
+def apply(diagnoses: List[CodedDiagnosis], age_years: Optional[float], sex: Optional[str],
+          sex_evidence: Optional[str] = None, document_text: str = "") -> None:
+    """Age/sex edits and weak alternatives, in place. Never promotes another condition on a conflict."""
     min_alt = settings.ICD_MIN_ALTERNATIVE_SCORE
+    known_sex = _sex(sex)
     for d in diagnoses:
         if not d.codes and not d.additional_codes:
             continue
         text = d.concept_text or d.documented_text
-        kept, dropped = [], []
+        dropped = []
+        # Over-specified AGE conflicts (undocumented newborn / pregnancy qualifier) are not the documented
+        # condition: dropped wherever they rank.
+        kept = []
         for c in d.codes:
             bad = conflict(c.code, c.title, age_years, sex, text)
-            (dropped.append((c.code, bad["message"])) if bad else kept.append(c))
-        had_codes = bool(d.codes)
-        if kept:
-            kept = [kept[0]] + [c for c in kept[1:] if c.confidence >= min_alt]
-        for i, c in enumerate(kept, 1):
-            c.rank = i
+            q = _overspecified(bad, c.title, document_text) if bad else None
+            (dropped.append((c.code, f"{bad['message']}; '{q}' qualifier not documented")) if q else kept.append(c))
         d.codes = kept
+        if d.codes:
+            bad = conflict(d.codes[0].code, d.codes[0].title, age_years, sex, text)
+            if bad:                                    # the documented diagnosis itself conflicts: abstain
+                _record_dropped(d, dropped)
+                _abstain(d, bad, sex_evidence)
+                continue
+            top = d.codes[0]
+            rest = []
+            for c in d.codes[1:]:
+                bad = conflict(c.code, c.title, age_years, sex, text)
+                (dropped.append((c.code, bad["message"])) if bad else rest.append(c))
+            d.codes = [top] + [c for c in rest if c.confidence >= min_alt]
+            if known_sex is None and sex_of_code(top.code):
+                flag = f"{SEX_NOT_RECORDED}: {top.code} is {'female' if sex_of_code(top.code) == 'F' else 'male'}-only"
+                if not any(f.startswith(SEX_NOT_RECORDED) for f in d.rule_flags):
+                    d.rule_flags.append(flag)
+        for i, c in enumerate(d.codes, 1):
+            c.rank = i
         add_kept = []
         for c in d.additional_codes:
             bad = conflict(c.code, c.title, age_years, sex, text)
             (dropped.append((c.code, bad["message"])) if bad else add_kept.append(c))
         d.additional_codes = add_kept
-        if dropped:
-            flag = "ADVISORY_AGE_SEX_EXCLUDED: " + "; ".join(f"{code} ({why})" for code, why in dropped)
-            if flag not in d.rule_flags:
-                d.rule_flags.append(flag)
-        if had_codes and not d.codes and "no_code_plausible_for_age_sex" not in d.rule_flags:
-            d.rule_flags.append("no_code_plausible_for_age_sex")   # routes to review: a coder decides
+        _record_dropped(d, dropped)
+
+
+def _record_dropped(d: CodedDiagnosis, dropped) -> None:
+    if dropped:
+        flag = f"{EXCLUDED}: " + "; ".join(f"{code} ({why})" for code, why in dropped)
+        if flag not in d.rule_flags:
+            d.rule_flags.append(flag)
 
 
 _qualifiers: Optional[List[Dict[str, Any]]] = None
@@ -177,15 +250,17 @@ def apply_qualifiers(diagnoses: List[CodedDiagnosis], document_text: str) -> Non
                 d.rule_flags.append(flag)
 
 
-# A diagnosis carrying one of these flags is never auto-confirmed: a human must look (RB-4, RB-10, RB-15).
-NEVER_CONFIRM_FLAGS = ("from_line_with_injected_text", "unheaded_line_not_in_dictionary", "non_billable_code")
+# A diagnosis carrying one of these flags is never auto-confirmed: a human must look (RB-4, RB-10, RB-15, RB-17).
+# Prefix match: RB-17 flags carry the evidence after a colon.
+NEVER_CONFIRM_FLAGS = ("from_line_with_injected_text", "unheaded_line_not_in_dictionary", "non_billable_code",
+                       SEX_CONFLICT, AGE_CONFLICT, SEX_NOT_RECORDED)
 
 
 def finalize_statuses(diagnoses: List[CodedDiagnosis]) -> None:
     """Only the selected code can be confirmed; alternatives are suggestions (drug-inferred stay so).
     Nothing flagged NEVER_CONFIRM_FLAGS is confirmed."""
     for d in diagnoses:
-        if any(f in d.rule_flags for f in NEVER_CONFIRM_FLAGS):
+        if any(f.startswith(NEVER_CONFIRM_FLAGS) for f in d.rule_flags):
             for c in d.codes + d.additional_codes:
                 if c.status == CodingStatus.CONFIRMED:
                     c.status = CodingStatus.NEEDS_REVIEW

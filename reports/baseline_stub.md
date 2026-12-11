@@ -1,6 +1,6 @@
 # Evaluation baseline (stub, STUB)
 
-Dataset `data/eval/synthetic_v1.jsonl` (300 records, sha256 `e6fc08804bdf`), generated 2026-12-10T10:52:38Z.
+Dataset `data/eval/synthetic_v1.jsonl` (300 records, sha256 `e6fc08804bdf`), generated 2026-12-11T08:30:59Z.
 
 > **NOT a gold set: records are not expert-annotated gold; these numbers are not evidence of clinical performance.**
 
@@ -10,11 +10,11 @@ Dataset `data/eval/synthetic_v1.jsonl` (300 records, sha256 `e6fc08804bdf`), gen
 | icd_top1_full | 0.4093 | yes |
 | candidate_recall_at_10 | 0.4816 |  |
 | severe_alert_recall | 1.0 | yes |
-| alert_precision | 0.6716 |  |
+| alert_precision | 0.7143 |  |
 | ece | 0.2497 |  |
-| latency_p95_seconds | 0.0436 |  |
+| latency_p95_seconds | 0.0347 |  |
 | history_zcode_recall | 0.0 |  |
-| latency_p95_excluding_llm_wait_seconds | 0.0436 |  |
+| latency_p95_excluding_llm_wait_seconds | 0.0347 |  |
 
 ## Per-stage
 
@@ -51,8 +51,8 @@ Tags: diagnosis-level tags slice the ICD and assertion columns; record-level tag
 | drug_inferred_control | 9 | - | - | - | 0 | - |
 | hard_dx | 96 | - | - | - | 0 | - |
 | missing_frequency | 7 | - | - | - | 0 | - |
-| misspelling | 67 | 0.492 (33/67) | 0.642 (43/67) | 1.000 (67/67) | 23 | 0.522 (12/23) |
+| misspelling | 67 | 0.492 (33/67) | 0.642 (43/67) | 1.000 (67/67) | 20 | 0.600 (12/20) |
 | not_active | 123 | - | - | 1.000 (150/150) | 26 | 0.808 (21/26) |
 | paraphrase | 49 | 0.102 (5/49) | 0.163 (8/49) | 1.000 (49/49) | 3 | 0.667 (2/3) |
-| rare | 61 | 0.000 (0/61) | 0.000 (0/61) | 1.000 (61/61) | 9 | 0.556 (5/9) |
-| severe_alert | 45 | - | - | - | 67 | 0.672 (45/67) |
+| rare | 61 | 0.000 (0/61) | 0.000 (0/61) | 1.000 (61/61) | 8 | 0.625 (5/8) |
+| severe_alert | 45 | - | - | - | 63 | 0.714 (45/63) |

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-10T10:52:38.184913+00:00",
+  "generated_at": "2026-12-11T08:30:59.519459+00:00",
   "backend": "stub",
   "edition": "STUB",
   "editions_selected": {
@@ -20,11 +20,11 @@
     "icd_top1_full": 0.4093,
     "candidate_recall_at_10": 0.4816,
     "severe_alert_recall": 1.0,
-    "alert_precision": 0.6716,
+    "alert_precision": 0.7143,
     "ece": 0.2497,
-    "latency_p95_seconds": 0.0436,
+    "latency_p95_seconds": 0.0347,
     "history_zcode_recall": 0.0,
-    "latency_p95_excluding_llm_wait_seconds": 0.0436
+    "latency_p95_excluding_llm_wait_seconds": 0.0347
   },
   "gate": {
     "metrics": [
@@ -191,7 +191,7 @@
     "history_zcode_as_active": 0
   },
   "report": {
-    "generated_at": "2026-12-10T10:52:38.181064+00:00",
+    "generated_at": "2026-12-11T08:30:59.516437+00:00",
     "split": "all",
     "n_records": 300,
     "is_gold_set": false,
@@ -344,12 +344,12 @@
         ]
       },
       "alert_precision": {
-        "value": 0.6716,
+        "value": 0.7143,
         "k": 45,
-        "n": 67,
+        "n": 63,
         "ci95": [
-          0.5526,
-          0.7721
+          0.593,
+          0.811
         ],
         "scope": "all displayed alerts, incl. minor informational flags"
       },
@@ -616,7 +616,7 @@
         },
         "misspelling": {
           "records": 67,
-          "alerts_raised": 23,
+          "alerts_raised": 20,
           "icd_top1_full": {
             "value": 0.4925,
             "k": 33,
@@ -645,12 +645,12 @@
             ]
           },
           "alert_precision": {
-            "value": 0.5217,
+            "value": 0.6,
             "k": 12,
-            "n": 23,
+            "n": 20,
             "ci95": [
-              0.3296,
-              0.7076
+              0.3866,
+              0.7812
             ]
           }
         },
@@ -720,7 +720,7 @@
         },
         "rare": {
           "records": 61,
-          "alerts_raised": 9,
+          "alerts_raised": 8,
           "icd_top1_full": {
             "value": 0.0,
             "k": 0,
@@ -749,28 +749,28 @@
             ]
           },
           "alert_precision": {
-            "value": 0.5556,
+            "value": 0.625,
             "k": 5,
-            "n": 9,
+            "n": 8,
             "ci95": [
-              0.2666,
-              0.8112
+              0.3057,
+              0.8632
             ]
           }
         },
         "severe_alert": {
           "records": 45,
-          "alerts_raised": 67,
+          "alerts_raised": 63,
           "icd_top1_full": null,
           "candidate_recall_at_10": null,
           "assertion_accuracy": null,
           "alert_precision": {
-            "value": 0.6716,
+            "value": 0.7143,
             "k": 45,
-            "n": 67,
+            "n": 63,
             "ci95": [
-              0.5526,
-              0.7721
+              0.593,
+              0.811
             ]
           }
         }
@@ -793,18 +793,8 @@
           "drugs": [
             "Tramadol"
           ],
-          "title": "Controlled substance: Tramadol",
-          "source_reference": "DEA Schedule IV, 21 CFR 1308.14; final rule 79 FR 37623 (2 Jul 2014)"
-        },
-        {
-          "record_id": "hard-00060",
-          "alert_type": "high_alert_medication",
-          "severity": "minor",
-          "drugs": [
-            "Tramadol"
-          ],
-          "title": "ISMP high-alert medication: Tramadol",
-          "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): opioids"
+          "title": "Controlled substance / ISMP high-alert medication: Tramadol",
+          "source_reference": "DEA Schedule IV, 21 CFR 1308.14; final rule 79 FR 37623 (2 Jul 2014) | ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): opioids"
         },
         {
           "record_id": "hard-00060",
@@ -863,18 +853,8 @@
           "drugs": [
             "Tramadol"
           ],
-          "title": "Controlled substance: Tramadol",
-          "source_reference": "DEA Schedule IV, 21 CFR 1308.14; final rule 79 FR 37623 (2 Jul 2014)"
-        },
-        {
-          "record_id": "hard-00190",
-          "alert_type": "high_alert_medication",
-          "severity": "minor",
-          "drugs": [
-            "Tramadol"
-          ],
-          "title": "ISMP high-alert medication: Tramadol",
-          "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): opioids"
+          "title": "Controlled substance / ISMP high-alert medication: Tramadol",
+          "source_reference": "DEA Schedule IV, 21 CFR 1308.14; final rule 79 FR 37623 (2 Jul 2014) | ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): opioids"
         },
         {
           "record_id": "hard-00190",
@@ -923,18 +903,8 @@
           "drugs": [
             "Tramadol"
           ],
-          "title": "Controlled substance: Tramadol",
-          "source_reference": "DEA Schedule IV, 21 CFR 1308.14; final rule 79 FR 37623 (2 Jul 2014)"
-        },
-        {
-          "record_id": "hard-00245",
-          "alert_type": "high_alert_medication",
-          "severity": "minor",
-          "drugs": [
-            "Tramadol"
-          ],
-          "title": "ISMP high-alert medication: Tramadol",
-          "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): opioids"
+          "title": "Controlled substance / ISMP high-alert medication: Tramadol",
+          "source_reference": "DEA Schedule IV, 21 CFR 1308.14; final rule 79 FR 37623 (2 Jul 2014) | ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): opioids"
         },
         {
           "record_id": "hard-00245",
@@ -953,18 +923,8 @@
           "drugs": [
             "Tramadol"
           ],
-          "title": "Controlled substance: Tramadol",
-          "source_reference": "DEA Schedule IV, 21 CFR 1308.14; final rule 79 FR 37623 (2 Jul 2014)"
-        },
-        {
-          "record_id": "hard-00254",
-          "alert_type": "high_alert_medication",
-          "severity": "minor",
-          "drugs": [
-            "Tramadol"
-          ],
-          "title": "ISMP high-alert medication: Tramadol",
-          "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): opioids"
+          "title": "Controlled substance / ISMP high-alert medication: Tramadol",
+          "source_reference": "DEA Schedule IV, 21 CFR 1308.14; final rule 79 FR 37623 (2 Jul 2014) | ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): opioids"
         },
         {
           "record_id": "hard-00254",
@@ -998,10 +958,10 @@
         }
       ],
       "latency_p95_seconds": {
-        "value": 0.0436,
+        "value": 0.0347,
         "by_input": {
           "text": {
-            "p95": 0.0436,
+            "p95": 0.0347,
             "n": 300
           },
           "scanned": {
@@ -1011,7 +971,7 @@
         }
       },
       "latency_p95_text_seconds": {
-        "value": 0.0436,
+        "value": 0.0347,
         "n": 300
       },
       "latency_p95_scanned_seconds": {
@@ -1027,7 +987,7 @@
         "n": 0
       },
       "latency_p95_excluding_llm_wait_seconds": {
-        "value": 0.0436,
+        "value": 0.0347,
         "n": 300
       }
     },
@@ -1049,8 +1009,8 @@
       },
       "alert_precision": {
         "target": ">= 0.7",
-        "value": 0.6716,
-        "met": false
+        "value": 0.7143,
+        "met": true
       },
       "ece": {
         "target": "<= 0.05",
@@ -1079,7 +1039,7 @@
       },
       "latency_p95_text_seconds": {
         "target": "<= 15.0",
-        "value": 0.0436,
+        "value": 0.0347,
         "met": true
       },
       "latency_p95_scanned_seconds": {

@@ -24,6 +24,7 @@ from src.coding.rule_engine import ICDRuleEngine
 from src.safety.indication_checker import IndicationChecker
 from src.safety.ddi_checker import DDIChecker
 from src.safety.interaction_sources import SEVERITY_RANK
+from src.safety.merge import merge_duplicate_alerts
 from src.safety.allergy_checker import AllergyChecker
 from src.safety.dose_checker import DoseAndContraindicationChecker
 from src.safety.guideline_rag import GuidelineRAGEngine
@@ -288,7 +289,8 @@ class ClinicalPipelineOrchestrator:
 
             # Age/sex plausibility (documented age / sex only) and minimum score for alternatives,
             # before selection so no implausible code can be chosen (src/coding/plausibility.py).
-            plausibility.apply(diagnoses, vitals_labs.get("age_years"), vitals_labs.get("gender"))
+            plausibility.apply(diagnoses, vitals_labs.get("age_years"), vitals_labs.get("gender"),
+                              vitals_labs.get("gender_evidence"), text)
             plausibility.apply_qualifiers(diagnoses, text)   # alternatives with undocumented qualifiers
 
             # C2: constrained selection among retrieved candidates (deterministic unless LLM enabled)
@@ -303,7 +305,8 @@ class ClinicalPipelineOrchestrator:
 
             # 3. ICD Combination Code Resolution & Re-ranking
             diagnoses = self.combination_resolver.resolve_combinations(diagnoses, catalog=icd)
-            plausibility.apply(diagnoses, vitals_labs.get("age_years"), vitals_labs.get("gender"))
+            plausibility.apply(diagnoses, vitals_labs.get("age_years"), vitals_labs.get("gender"),
+                              vitals_labs.get("gender_evidence"), text)
             plausibility.apply_qualifiers(diagnoses, text)   # alternatives with undocumented qualifiers
 
             # C5: combine confidence features and apply the fitted calibrator (if any)
@@ -357,6 +360,8 @@ class ClinicalPipelineOrchestrator:
         # Phase I: in pharmacist_reviewed mode, unsigned curated files and drugs without a completed
         # pharmacist review are flagged (client decision 2026-11-26: flag + pharmacist review).
         review_flags.extend(f for f in kb_runtime.document_flags(medications) if f not in review_flags)
+        # One alert per (type, drug set) per document, keeping the highest severity (KG-005, I8).
+        all_safety_alerts = merge_duplicate_alerts(all_safety_alerts, medications)
         # Most severe first, so reviewers see contraindicated/major alerts at the top (stable sort).
         all_safety_alerts.sort(key=lambda a: -SEVERITY_RANK[a.severity])
 

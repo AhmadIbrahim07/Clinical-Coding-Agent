@@ -1,17 +1,4 @@
 {
   "_doc": "Known robustness gaps, one per root cause (docs/adr/0006-robustness-harness.md). Matched violations are known gaps (xfail), never passes. Remove an entry in the PR that fixes it.",
-  "entries": [
-    {
-      "id": "KG-005",
-      "invariant": "I8",
-      "cluster": "alert_noise",
-      "match": {
-        "detail": "^high_alert_medication .* raised twice"
-      },
-      "example": "rb-dev-psych-410100066",
-      "since": "2026-12-09",
-      "backlog": "RB-5",
-      "summary": "The high-alert-medication flag is raised twice for the same drug (tramadol)"
-    }
-  ]
+  "entries": []
 }

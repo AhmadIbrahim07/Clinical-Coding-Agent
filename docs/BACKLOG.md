@@ -98,6 +98,10 @@ held-out and the new held-out set not run); DoD-2 met on dev (severe recall 100%
 (I14 holds on all 2,000 notes); DoD-4 not measured (held-out); no safety-related registry entry left
 on dev (KG-005 is alert noise).
 
+Status after fixes-3 (dev only; held-out not re-run): DoD-1 met on dev (2,000/2,000 notes clean,
+registry empty), not yet on held-out or the new held-out set; DoD-2 met on dev (severe recall 100%);
+DoD-3 met on dev; DoD-4 not measured (held-out).
+
 ## Robustness known gaps (ADR 0006, found 2026-12-09)
 
 Root causes from the 2,000-note robustness corpus (`reports/robustness_report.md`,
@@ -122,8 +126,11 @@ the item and delete its registry entries in the PR that fixes it.
   category/header code gets `non_billable_code`: never confirmed, the note goes to review, and a
   specificity query lists the billable codes below it (descendants when there are no direct
   children, e.g. T67.5 -> T67.5XXA). KG-004 removed.
-- [ ] **RB-5 Duplicate high-alert flag.** `high_alert_medication` is raised twice for tramadol (I8).
-  KG-005.
+- [x] **RB-5 Duplicate high-alert flag** (fixed on `fixes-3`). One `high_alert_medication` alert per
+  drug per document: every risk class (controlled, ISMP) and every line the drug is prescribed on are
+  merged into it, with the line quotes as evidence. A document-level merge (`src/safety/merge.py`)
+  then joins any alerts with the same type and drug set, keeping the highest severity, so I8 holds
+  for every alert type. KG-005 removed.
 - [x] **RB-6 Present-vs-negated contradictions are not detected** (fixed on `robustness-fixes-2`).
   One condition documented both present and absent ("Scabies" and "No Scabies") gets
   `assertion_conflict` on both mentions and goes to review. Present vs historical / family / possible
@@ -182,10 +189,15 @@ the item and delete its registry entries in the PR that fixes it.
 - [ ] **RB-16 "Urinary incontinence" ranks N39.492 (postural) above R32.** A retrieval ranking miss
   (52 dev diagnoses under a heading). Since RB-10 the unheaded line takes the same path, so
   geriatrics top-1 fell 54.4% -> 51.1% on dev although the rule is right.
-- [ ] **RB-17 A sex-specific condition on a patient of the other sex is recoded, not flagged.** "BPH"
-  in a female patient: the male-only N40.x codes are excluded and N85.01 (endometrial hyperplasia)
-  is selected instead. It should abstain and query. (The generator also gives BPH to female
-  geriatrics patients; that is a generator bug, but it exposed the pipeline gap.)
+- [x] **RB-17 A sex-specific condition on a patient of the other sex is recoded, not flagged** (fixed
+  on `fixes-3`). An age/sex conflict on the selected code never promotes another condition: the
+  documented diagnosis is kept uncoded with `sex_diagnosis_conflict` / `age_diagnosis_conflict`
+  (evidence quote + non-leading query) and goes to review. Sex not recorded for a sex-specific code:
+  code kept, `sex_not_recorded`, never confirmed. Edit lists are built from official files only
+  (`scripts/build_mce_edits.py`): CMS MCE v44 age lists, CMS MCE v41.1 sex lists (CMS deactivated
+  the sex edit on 10/01/2024) mapped to FY2027, and the tabular Chapter 16 note; the hand-written
+  `age_sex_edits.json` is gone. The generator still gives BPH to female geriatrics patients (not
+  changed, to keep the dev corpus hash); those notes are now flagged instead of recoded.
 
 ## Pharmacist decisions pending
 

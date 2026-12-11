@@ -3,11 +3,11 @@
 Every scoring failure and invariant violation in exactly one cluster (src/evaluation/robustness/triage.py).
 Synthetic, engineer-labelled notes; no fixes in this phase.
 
-Total failures: **2916**
+Total failures: **2874**
 
 | Cluster | Count | Top kinds | Top perturbations |
 |---|---:|---|---|
-| alert_noise | 1126 | alert_fp 1105, I8 21 | p:scenario 712, p:layout_table 418, p:headings_synonym 356 |
+| alert_noise | 1084 | alert_fp 1084 | p:scenario 670, p:layout_table 398, p:headings_synonym 346 |
 | retrieval | 663 | retrieval_miss 345, cutoff_drop 318 | p:abbreviate 297, p:headings_synonym 235, p:layout_table 232 |
 | ranking | 636 | ranking_miss 636 | p:scenario 255, p:layout_table 221, p:headings_synonym 216 |
 | extraction | 378 | dx_spurious 280, ner_miss 61, med_spurious 37 | p:headings_none 281, p:layout_table 181, p:duplicate_lines 170 |
@@ -49,9 +49,9 @@ By area: cardiology 17, emergency 18, geriatrics 24, gi 17, obstetrics 15, psych
 - `rb-dev-psych-410100081` future_rule: hyponatraemia_ssri_thiazide ['Sertraline'] >= major
 - `rb-dev-geriatrics-410100103` future_rule: hyponatraemia_ssri_thiazide ['Sertraline'] >= major
 
-## alert_noise (1126)
+## alert_noise (1084)
 
-By area: cardiology 130, dermatology 47, emergency 135, endocrine 74, geriatrics 41, gi 63, infection 67, msk 116, neuro 48, obstetrics 72, oncology 55, paediatrics 46, psych 100, renal 78, respiratory 54
+By area: cardiology 130, dermatology 47, emergency 111, endocrine 74, geriatrics 41, gi 63, infection 67, msk 116, neuro 48, obstetrics 72, oncology 55, paediatrics 46, psych 82, renal 78, respiratory 54
 
 - `rb-dev-endocrine-410100002` alert_fp: drug_drug_interaction moderate ['Atorvastatin', 'Montelukast']
 - `rb-dev-respiratory-410100003` alert_fp: drug_drug_interaction moderate ['Cetirizine', 'Propranolol']
