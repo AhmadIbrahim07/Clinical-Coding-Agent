@@ -147,6 +147,7 @@ def _dx_texts(res):
     return [d.documented_text.lower() for d in res.diagnoses]
 
 
+@store
 @pytest.mark.parametrize("ros", [
     "Review of systems otherwise unremarkable.",
     "Review of systems otherwise unremarkable",
@@ -172,6 +173,7 @@ def test_negative_ros_statement_is_a_ros_line_not_a_diagnosis(orch, ros, where):
     assert not any(r.startswith("uninterpreted_lines") for r in res.routing_reasons), res.routing_reasons
 
 
+@store
 def test_rb24_dev_note_shape(orch):
     text = ("Date: Oct 22, 2026\nAge: 87 years\nfemale\nComplaints:\nReview of systems otherwise unremarkable.\n"
             "Allergies:\nClinical impression - Renal colic. Nephrotic syndrome.\nCap Omeprazole 20 mg OD x 14 days")
@@ -205,6 +207,7 @@ def test_negative_ros_findings_stay_absent(orch):
     assert all(v != "present" for k, v in by.items() if k != "hypertension"), by
 
 
+@store
 @pytest.mark.parametrize("dx,prefix", [("Rosacea", "L71"), ("Rose spots", None), ("Rosacea, systemic review pending", "L71")])
 def test_ros_lead_is_word_boundary_only(orch, dx, prefix):
     text = f"Age: 50 years\nSex: Male\nDiagnosis:\n{dx}\n"
