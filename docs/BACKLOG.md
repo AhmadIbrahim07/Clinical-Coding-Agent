@@ -235,6 +235,8 @@ the item and delete its registry entries in the PR that fixes it.
   The FY2027 index has "nondiabetic" only under coma (E15); hypoglycemia NOS is E16.2. Over-
   specification (coma not documented). Strict xfail in `tests/test_fixes_4.py`. Not patched in
   fixes-4 (would need a "coma not documented" qualifier rule, cf. alternative_qualifiers.json).
+  E15 adds an undocumented qualifier (coma); fix by adding coma to alternative_qualifiers.json in the
+  next fixes batch.
 - [ ] **RB-24 "Review of systems otherwise unremarkable" is extracted as an (uncoded) diagnosis.**
   One dev note; it is a review-of-systems statement, not advice, so RB-22 does not cover it. Never
   coded, but it adds a review line.
