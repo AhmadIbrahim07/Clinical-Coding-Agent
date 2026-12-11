@@ -3,31 +3,31 @@
 Every scoring failure and invariant violation in exactly one cluster (src/evaluation/robustness/triage.py).
 Synthetic, engineer-labelled notes; no fixes in this phase.
 
-Total failures: **2874**
+Total failures: **2767**
 
 | Cluster | Count | Top kinds | Top perturbations |
 |---|---:|---|---|
 | alert_noise | 1084 | alert_fp 1084 | p:scenario 670, p:layout_table 398, p:headings_synonym 346 |
-| retrieval | 663 | retrieval_miss 345, cutoff_drop 318 | p:abbreviate 297, p:headings_synonym 235, p:layout_table 232 |
 | ranking | 636 | ranking_miss 636 | p:scenario 255, p:layout_table 221, p:headings_synonym 216 |
-| extraction | 378 | dx_spurious 280, ner_miss 61, med_spurious 37 | p:headings_none 281, p:layout_table 181, p:duplicate_lines 170 |
+| retrieval | 624 | retrieval_miss 345, cutoff_drop 279 | p:abbreviate 297, p:headings_synonym 227, p:scenario 219 |
+| extraction | 310 | dx_spurious 213, ner_miss 60, med_spurious 37 | p:headings_none 213, p:duplicate_lines 156, p:layout_table 147 |
 | knowledge_gap | 113 | future_rule 113 | p:scenario 113, p:layout_table 47, p:abbreviate 40 |
 | assertion | 0 |  |  |
 | units | 0 |  |  |
 | rules | 0 |  |  |
 | other | 0 |  |  |
 
-## extraction (378)
+## extraction (310)
 
-By area: cardiology 17, dermatology 29, emergency 30, endocrine 13, geriatrics 17, gi 26, infection 22, msk 38, neuro 21, obstetrics 24, oncology 14, paediatrics 43, psych 37, renal 25, respiratory 22
+By area: cardiology 16, dermatology 22, emergency 21, endocrine 13, geriatrics 14, gi 20, infection 21, msk 32, neuro 20, obstetrics 18, oncology 11, paediatrics 35, psych 32, renal 17, respiratory 18
 
 - `rb-dev-endocrine-410100002` dx_spurious: 'Vitamin D deficiency'
 - `rb-dev-geriatrics-410100013` dx_spurious: 'Presbycusis'
 - `rb-dev-infection-410100040` dx_spurious: 'Dengue fever'
 
-## retrieval (663)
+## retrieval (624)
 
-By area: cardiology 92, emergency 61, endocrine 2, geriatrics 22, gi 92, infection 11, msk 16, neuro 35, obstetrics 86, oncology 183, paediatrics 23, psych 14, renal 26
+By area: cardiology 92, emergency 61, endocrine 2, geriatrics 22, gi 53, infection 11, msk 16, neuro 35, obstetrics 86, oncology 183, paediatrics 23, psych 14, renal 26
 
 - `rb-dev-cardiology-410100000` retrieval_miss: 'Varicose veins of lower limbs' -> I83.812 (gold I83.90)
 - `rb-dev-renal-410100001` retrieval_miss: 'PKD' -> None (gold Q61.3)

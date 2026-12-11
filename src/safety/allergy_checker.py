@@ -43,6 +43,7 @@ class AllergyChecker:
             if (med.id, key) in emitted:
                 return
             emitted.add((med.id, key))
+            alert.rule_id = "allergy:" + key      # direct / cross / same-substance are different rules (BRU-4)
             alerts.append(alert)
             med.alerts.append(alert)
 

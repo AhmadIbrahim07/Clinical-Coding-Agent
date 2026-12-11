@@ -4,7 +4,11 @@ Complies with FSD §3.4 (Module M4) and BRD §8.1 (BR-004, BR-006).
 Extracts diagnoses, medications, allergies, symptoms, vitals, labs, investigations, and advice with assertion detection.
 """
 
+import json
 import re
+import unicodedata
+from functools import lru_cache
+from pathlib import Path
 from typing import List, Dict, Any, Tuple
 from src.schemas.canonical import (
     TextEntity, EntityType, AssertionType, EvidenceSpan, CodedDiagnosis, NormalizedMedication
@@ -35,6 +39,27 @@ _TRAILING_JUNK = re.compile(r"[^\w)\]]+$")
 _PATIENT_LINE = re.compile(
     r"(?i)^\s*(?:\d{1,3}\s*(?:y|yo|y/o|yrs?|years?)\b|(?:fe)?male\b|[mf]\b|(?:not\s+|non[-\s]?)?pregnant\b|"
     r"lmp\b|g\d+\s*p\d+|(?:age|gender|sex|dob|name|weight|wt|height|ht)\b(?!-))")   # not "Age-related ..."
+
+# Advice / instruction lines are not diagnoses (RB-22): leads and status cells from data/nlp/advice_leads.json.
+@lru_cache(maxsize=1)
+def _advice_patterns():
+    cfg = json.loads((Path(settings.DATA_DIR) / "nlp" / "advice_leads.json").read_text(encoding="utf-8"))
+
+    def alt(phrases):
+        parts = sorted((re.escape(x.lower()).replace(r"\ ", r"[\s-]+") for x in phrases), key=len, reverse=True)
+        return "(?:" + "|".join(parts) + ")"
+    lead = re.compile(r"(?i)^" + alt(cfg["leads"]) + r"(?![A-Za-z0-9])")
+    status = re.compile(r"(?i)^" + alt(cfg["status_cells"]) + r"[\s.!]*$")
+    return lead, status
+
+
+def _strip_format(s: str) -> str:
+    """Drop trailing whitespace and invisible format characters (zero-width space, BOM): they are not text."""
+    s = s.rstrip()
+    while s and (s[-1].isspace() or unicodedata.category(s[-1]) == "Cf"):
+        s = s[:-1]
+    return s
+
 
 # Rule flag on content read from a line that also held injected text (RB-15).
 TAINT_FLAG = "from_line_with_injected_text"
@@ -130,7 +155,7 @@ class ClinicalNER:
         return results
 
     # ------------------------------------------------------------------ C1 helpers
-    NARRATIVE_SECTIONS = {"GENERAL", "HPI", "PMH", "FAMILY_HISTORY", "HISTORY", "CHIEF_COMPLAINT"}
+    NARRATIVE_SECTIONS = {"GENERAL", "HPI", "PMH", "FAMILY_HISTORY", "HISTORY", "CHIEF_COMPLAINT", "PLAN"}
     SECTION_ASSERTION = {"PMH": AssertionType.HISTORICAL, "FAMILY_HISTORY": AssertionType.FAMILY}
 
     @property
@@ -195,10 +220,23 @@ class ClinicalNER:
         if DX_LEAD_IN.match(line):
             return True
         words = re.findall(r"[A-Za-z]+", line)
-        if len(words) > 8 or (len(words) >= 2 and line.rstrip().endswith(".")) or ":" in line:
+        if len(words) > 8 or (len(words) >= 2 and _strip_format(line).endswith(".")) or ":" in line:
             return False
         return not (DATE_LINE.match(line) or PAGE_MARKER.match(line) or is_identifier(line) or is_lab_like(line)
                     or is_allergy_status_line(line) or self._drug_like_line(line) or _PATIENT_LINE.match(line))
+
+    def _advice_line(self, line: str) -> bool:
+        """An advice / instruction line ("Advised adequate hydration and rest.", "Follow up in two weeks",
+        "Plan discussed with patient", a table cell holding only "continue") is not a diagnosis (RB-22).
+        Context decides, never a bare noun: the line must start with an instruction lead, or be a status
+        cell. A line that carries a prescription is never advice: the medication path reads it."""
+        c = _strip_format(strip_list_marker(line))
+        lead, status = _advice_patterns()
+        if not c or not (lead.match(c) or status.match(c)):
+            return False
+        if re.search(r"\b(rx|tab|cap|syp|inj|mg|mcg)\b", c, re.IGNORECASE) or STRENGTH.search(c):
+            return False
+        return not any(m.kind == "drug" for m in self.matcher.find(c, 0))
 
     def _narrative_entities(self, text, lines, dx_section, allergy_spans, diagnoses, medications, skip=()):
         have_dx = {norm_phrase(d.concept_text or d.documented_text) for d in diagnoses}
@@ -382,8 +420,18 @@ class ClinicalNER:
 
         # 2. Diagnosis-section lines (compound splitting + per-part assertion, A1)
         dx_section = "DIAGNOSIS" if any(l[0] == "DIAGNOSIS" for l in lines) else "CHIEF_COMPLAINT"
+
+        # 2a. Advice / instruction lines in a diagnosis, complaints, plan or unheaded position are advice,
+        #     not diagnoses (RB-22). Read on the whole line before any sentence or compound split.
+        advice_spans = []
         for sec, start, end, content in lines:
-            if sec != dx_section:
+            if sec in (dx_section, "CHIEF_COMPLAINT", "GENERAL", "PLAN") and self._advice_line(content):
+                advice.append(_strip_format(strip_list_marker(content)))
+                advice_spans.append((start, end))
+        advice_set = set(advice_spans)
+
+        for sec, start, end, content in lines:
+            if sec != dx_section or (start, end) in advice_set:
                 continue
             line_clean = strip_list_marker(content)
             if not line_clean or len(line_clean) < 3:
@@ -433,7 +481,8 @@ class ClinicalNER:
         #     condition the dictionary does not know still reaches retrieval (flagged, never confirmed).
         unheaded = []
         for sec, start, end, content in lines:
-            if sec != "GENERAL" or any(a < end and start < b for a, b in allergy_spans):
+            if sec not in ("GENERAL", "PLAN") or (start, end) in advice_set \
+                    or any(a < end and start < b for a, b in allergy_spans):
                 continue
             line_clean = strip_list_marker(content)
             if not self._unheaded_dx_line(line_clean):
@@ -452,6 +501,8 @@ class ClinicalNER:
                     found = None
                     break
                 known = any(m.kind == "condition" for m in mentions)
+                if sec == "PLAN" and not known:
+                    continue                  # plan text the dictionary does not know is advice (RB-22)
                 for d in self._diagnoses_from_line(text, sent, s_start):
                     d.rule_flags.append("extracted_from_unheaded_line")
                     if not known:
@@ -462,7 +513,8 @@ class ClinicalNER:
                 unheaded.append((start, end))
 
         # 3b. Sentence-level NER over all other narrative text (C1)
-        self._narrative_entities(text, lines, dx_section, allergy_spans, diagnoses, medications, skip=unheaded)
+        self._narrative_entities(text, lines, dx_section, allergy_spans, diagnoses, medications,
+                                 skip=unheaded + advice_spans)
 
         # 3b'. A drug-like line outside the Rx / diagnosis sections that produced no medication is
         #      parsed anyway: an unknown drug is held for the prescriber, never dropped (RB-12).
@@ -624,8 +676,9 @@ class ClinicalNER:
         used += [(m.evidence[0].start, m.evidence[0].end, "medication") for m in medications if m.evidence]
         used += [(s, e, "allergy") for s, e in allergy_spans] + accounted
         used += [(d.evidence[0].start, d.evidence[0].end, "unheaded_diagnosis_candidate") for d in cand]
+        used += [(s, e, "advice") for s, e in advice_spans]
         line_accounting = account_lines(original_text, section_lines, used, injected_spans,
-                                        advice_sections=("ADVICE", "FOLLOW_UP", "MEDICATIONS"),
+                                        advice_sections=("ADVICE", "FOLLOW_UP", "MEDICATIONS", "PLAN"),
                                         is_drug_like=self._drug_like_line)
 
         return {

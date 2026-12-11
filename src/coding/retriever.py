@@ -12,6 +12,7 @@ from src.terminology.loader import get_icd_catalog
 from src.config import settings
 from src.nlp.text_utils import has_any_term, drug_matches
 from src.nlp.preprocessor import expand_condition_abbreviations
+from src.nlp.negated_qualifiers import negated_stems, title_asserts
 
 DIABETES_INFERENCE_TERMS = ["diabetes", "diabetic", "diabetes mellitus", "t2dm", "t2d", "t1dm", "t1d",
                             "dm", "dm2", "niddm", "iddm", "prediabetes", "pcos", "polycystic ovary syndrome"]
@@ -26,6 +27,27 @@ def is_codable(diagnosis: CodedDiagnosis) -> bool:
     if diagnosis.assertion == AssertionType.POSSIBLE:
         return settings.UNCERTAIN_DIAGNOSIS_POLICY == "code_as_confirmed"
     return False
+
+
+_NON_PREFIX = re.compile(r"(?i)\bnon[-\s]+(?=[a-z]{3})")
+
+
+def drop_negated_qualifiers(text: str, cands: List[Dict[str, Any]],
+                            excluded: Optional[List[str]] = None) -> List[Dict[str, Any]]:
+    """RB-21: drop candidates whose title asserts a qualifier the mention negates
+    ("non-alcoholic fatty liver" never gets "Alcoholic fatty liver"). src/nlp/negated_qualifiers.py."""
+    stems = negated_stems(text or "")
+    if not stems:
+        return cands
+    kept = []
+    for c in cands:
+        hit = title_asserts(c.get("title", ""), stems)
+        if hit:
+            if excluded is not None:
+                excluded.append(f"{c['code']} ({hit.lower()})")
+        else:
+            kept.append(c)
+    return kept
 
 
 class ICDRetriever:
@@ -50,7 +72,12 @@ class ICDRetriever:
             if "no_codable_words" not in diagnosis.rule_flags:
                 diagnosis.rule_flags.append("no_codable_words")
             return []
-        candidates_raw = self.candidate_pool(cat, doc_text, diagnosis)
+        excluded: List[str] = []
+        candidates_raw = self.candidate_pool(cat, doc_text, diagnosis, excluded=excluded)
+        if excluded:                          # RB-21: never retrieved; listed so a coder can see why
+            flag = "ADVISORY_NEGATED_QUALIFIER_EXCLUDED: " + "; ".join(dict.fromkeys(excluded))
+            if flag not in diagnosis.rule_flags:
+                diagnosis.rule_flags.append(flag)
         # B4 cut-off: drop weak candidates, cap at top-N. If nothing survives, the diagnosis
         # stays uncoded and is flagged for a coder (abstain over guess).
         min_score = settings.ICD_MIN_CANDIDATE_SCORE
@@ -104,10 +131,12 @@ class ICDRetriever:
 
         return candidates
 
-    def candidate_pool(self, cat, text: str, diagnosis: Optional[CodedDiagnosis] = None) -> List[Dict[str, Any]]:
+    def candidate_pool(self, cat, text: str, diagnosis: Optional[CodedDiagnosis] = None,
+                       excluded: Optional[List[str]] = None) -> List[Dict[str, Any]]:
         """ranked_pool() plus, when LLM_QUERY_REWRITE is on and the gate allows it, codes found by
-        retrieving LLM-proposed clinical terms for a weak mention (src/coding/llm_rewrite.py)."""
-        pool = self.ranked_pool(cat, text)
+        retrieving LLM-proposed clinical terms for a weak mention (src/coding/llm_rewrite.py).
+        Codes whose title asserts a qualifier the mention negates are never returned (RB-21)."""
+        pool = self.ranked_pool(cat, text, excluded=excluded)
         if not settings.LLM_QUERY_REWRITE:
             return pool
         from src.coding import llm_rewrite as RW
@@ -126,9 +155,11 @@ class ICDRetriever:
                     continue                     # same rule as the embedding channel: billable codes only
                 if c["code"] not in extra or c["score"] > extra[c["code"]]["score"]:
                     extra[c["code"]] = dict(c, rewrite_term=t)
-        return RW.merge(pool, extra)
+        # Rewrite terms lose the "non-" prefix: filter against the original mention again.
+        return drop_negated_qualifiers(text + " ; " + expand_condition_abbreviations(text), RW.merge(pool, extra),
+                                       excluded)
 
-    def ranked_pool(self, cat, text: str) -> List[Dict[str, Any]]:
+    def ranked_pool(self, cat, text: str, excluded: Optional[List[str]] = None) -> List[Dict[str, Any]]:
         """Candidates in final order, before the score cut-off.
 
         With ICD_RERANKER_ENABLED and the model available: a wider pool (lexical top-N plus embedding
@@ -138,10 +169,12 @@ class ICDRetriever:
             from src.coding.cross_encoder import get_cross_encoder
             rr = get_cross_encoder()
             if rr.available():
-                return rr.rerank(cat, text, self._search(cat, text, lexical_top_k=settings.ICD_RERANKER_POOL))
-        return self._search(cat, text)
+                return rr.rerank(cat, text, self._search(cat, text, lexical_top_k=settings.ICD_RERANKER_POOL,
+                                                         excluded=excluded))
+        return self._search(cat, text, excluded=excluded)
 
-    def _search(self, cat, text: str, lexical_top_k: Optional[int] = None) -> List[Dict[str, Any]]:
+    def _search(self, cat, text: str, lexical_top_k: Optional[int] = None,
+                excluded: Optional[List[str]] = None) -> List[Dict[str, Any]]:
         """Search the literal text and its abbreviation-expanded form; best score per code wins.
 
         With ICD_EMBEDDINGS_ENABLED and an index built for this edition, codes found ONLY by the
@@ -151,13 +184,17 @@ class ICDRetriever:
         expanded = expand_condition_abbreviations(text)
         if expanded.lower() != text.lower():
             variants.append(expanded)
+        fused = _NON_PREFIX.sub("non", text)    # "non-alcoholic" -> "nonalcoholic", as the tabular writes it
+        if fused.lower() != text.lower():
+            variants.append(fused)
         lexical = self._lexical_search(cat, variants, lexical_top_k)
         if settings.ICD_EMBEDDINGS_ENABLED and hasattr(cat, "_row"):
             from src.coding.hybrid import get_embedding_retriever
             emb = get_embedding_retriever()
             if emb.available(cat):
-                return self._with_embeddings(cat, variants, lexical, emb)
-        return lexical
+                return drop_negated_qualifiers(" ; ".join(variants), self._with_embeddings(cat, variants, lexical, emb),
+                                               excluded)
+        return drop_negated_qualifiers(" ; ".join(variants), lexical, excluded)
 
     def _lexical_search(self, cat, variants: List[str], top_k: Optional[int] = None) -> List[Dict[str, Any]]:
         best: Dict[str, Dict[str, Any]] = {}

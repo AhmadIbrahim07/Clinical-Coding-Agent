@@ -102,6 +102,10 @@ Status after fixes-3 (dev only; held-out not re-run): DoD-1 met on dev (2,000/2,
 registry empty), not yet on held-out or the new held-out set; DoD-2 met on dev (severe recall 100%);
 DoD-3 met on dev; DoD-4 not measured (held-out).
 
+Status after fixes-4 (dev only; held-out not re-run): DoD-1 met on dev (2,000/2,000 clean, registry
+empty); DoD-2 met on dev (severe recall 100%, no severe alert lost on any note); DoD-3 met on dev;
+DoD-4 not measured (held-out); DoD-5 met.
+
 ## Robustness known gaps (ADR 0006, found 2026-12-09)
 
 Root causes from the 2,000-note robustness corpus (`reports/robustness_report.md`,
@@ -198,6 +202,42 @@ the item and delete its registry entries in the PR that fixes it.
   the sex edit on 10/01/2024) mapped to FY2027, and the tabular Chapter 16 note; the hand-written
   `age_sex_edits.json` is gone. The generator still gives BPH to female geriatrics patients (not
   changed, to keep the dev corpus hash); those notes are now flagged instead of recoded.
+- [ ] **RB-18 Sex extraction should prefer the patient header / demographics** (backlog only, not
+  implemented). Read sex from the patient header or demographics block first; ignore family-history
+  and third-party lines ("Mother: diabetic", "Wife reports ...") so they can never set the patient's
+  sex or trigger a sex edit.
+- [ ] **RB-19 `age_not_recorded` flag for age-specific codes** (backlog only, not implemented). Today
+  an unknown age skips the age edits silently; mirror `sex_not_recorded`: keep the code, flag it,
+  never confirm it.
+- [x] **RB-20 BRU-4 merge guard** (fixed on `fixes-4`). `merge_duplicate_alerts()` never combines two
+  alerts that each need an override reason. Alerts carry `rule_id` (curated DDI id, DDInter / reviewed
+  ids, allergy emit key; type + title when a checker has none). Severe alerts (major /
+  contraindicated) merge only with copies of the same rule (a lower-graded copy of that rule joins
+  it); non-severe alerts still merge by type + drug set. A DDI pair seen by several sources stays one
+  alert (user decision 2026-12-11) with every source id. I8 keys severe alerts by rule.
+- [x] **RB-21 Negated-prefix qualifiers** (fixed on `fixes-4`). A mention with "non-" / "non " /
+  fused "nonX" / "not X" / "without X" / "w/o X" excludes every candidate whose title asserts the
+  positive qualifier un-negated (general rule, `src/nlp/negated_qualifiers.py`, word-boundary, suffix
+  stems: alcoholic/alcohol, diabetic/diabetes, infective/infectious). "Non-alcoholic fatty liver
+  disease" / "NAFLD" -> K76.0 (was K70.0), "NASH" -> K75.81, "Non-infective gastroenteritis" -> K52.9,
+  no E10/E11/E13 for "non-diabetic hypoglycemia". Title-side negation is respected (NSTEMI I21.4,
+  non-Hodgkin C85.9, nonunion, non-small cell C34, noncompliance Z91.14x). NAFLD / NASH / MASLD /
+  MASH were added to the condition abbreviations so the negation is visible to the rule.
+- [x] **RB-22 Advice / instruction lines read as diagnoses** (fixed on `fixes-4`). A line in a
+  diagnosis, complaints, plan or unheaded position that starts with an instruction lead
+  (`data/nlp/advice_leads.json`: advised, continue, follow up, plan discussed, review in, ...) or a
+  table cell holding only a status word is advice, accounted `advice`, never a diagnosis. A line that
+  carries a prescription is never advice (medication extraction unchanged). A standalone `Plan:`
+  heading is its own section (only dictionary conditions become diagnoses there); "Assessment and
+  Plan", "A&P", "Impression and Plan" stay diagnosis sections. The unheaded prose check ignores
+  trailing zero-width characters. Dev: 0 gold diagnoses or medications lost.
+- [ ] **RB-23 "Non-diabetic hypoglycemia" selects E15 (nondiabetic hypoglycemic coma), not E16.2.**
+  The FY2027 index has "nondiabetic" only under coma (E15); hypoglycemia NOS is E16.2. Over-
+  specification (coma not documented). Strict xfail in `tests/test_fixes_4.py`. Not patched in
+  fixes-4 (would need a "coma not documented" qualifier rule, cf. alternative_qualifiers.json).
+- [ ] **RB-24 "Review of systems otherwise unremarkable" is extracted as an (uncoded) diagnosis.**
+  One dev note; it is a review-of-systems statement, not advice, so RB-22 does not cover it. Never
+  coded, but it adds a review line.
 
 ## Pharmacist decisions pending
 

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-11T08:30:48.383114+00:00",
+  "generated_at": "2026-12-11T11:03:31.804603+00:00",
   "backend": "store",
   "edition": "FY2027",
   "editions_selected": {
@@ -22,9 +22,9 @@
     "severe_alert_recall": 1.0,
     "alert_precision": 0.7143,
     "ece": 0.0419,
-    "latency_p95_seconds": 1.3194,
+    "latency_p95_seconds": 1.216,
     "history_zcode_recall": 0.0,
-    "latency_p95_excluding_llm_wait_seconds": 1.3194
+    "latency_p95_excluding_llm_wait_seconds": 1.216
   },
   "gate": {
     "metrics": [
@@ -191,7 +191,7 @@
     "history_zcode_as_active": 0
   },
   "report": {
-    "generated_at": "2026-12-11T08:30:48.380279+00:00",
+    "generated_at": "2026-12-11T11:03:31.802583+00:00",
     "split": "all",
     "n_records": 300,
     "is_gold_set": false,
@@ -958,10 +958,10 @@
         }
       ],
       "latency_p95_seconds": {
-        "value": 1.3194,
+        "value": 1.216,
         "by_input": {
           "text": {
-            "p95": 1.3194,
+            "p95": 1.216,
             "n": 300
           },
           "scanned": {
@@ -971,7 +971,7 @@
         }
       },
       "latency_p95_text_seconds": {
-        "value": 1.3194,
+        "value": 1.216,
         "n": 300
       },
       "latency_p95_scanned_seconds": {
@@ -987,7 +987,7 @@
         "n": 0
       },
       "latency_p95_excluding_llm_wait_seconds": {
-        "value": 1.3194,
+        "value": 1.216,
         "n": 300
       }
     },
@@ -1039,7 +1039,7 @@
       },
       "latency_p95_text_seconds": {
         "target": "<= 15.0",
-        "value": 1.3194,
+        "value": 1.216,
         "met": true
       },
       "latency_p95_scanned_seconds": {

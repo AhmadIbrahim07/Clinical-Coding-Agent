@@ -366,3 +366,53 @@ synthetic records; the congenital qualifier was added to the over-specification 
 Definition of Done after this PR (dev only): DoD-1 met on dev (zero I1-I14 violations, registry
 empty); held-out and the new held-out set not run, so DoD-1 is not met overall. DoD-2 and DoD-3 met
 on dev; DoD-4 not measured (held-out); DoD-5 met.
+
+## fixes-4 result (dev corpus, 2026-12-11)
+Same corpus (`c268887d1d56`), final code, flags off. The held-out sets were not run or opened.
+
+| | Before (fixes-3) | After |
+|---|---:|---:|
+| Clean notes | 2000 | 2000 |
+| Known gap only | 0 | 0 |
+| New failure | 0 | 0 |
+| ICD top-1 | 73.0% | 73.8% |
+| Severe-alert recall | 100.0% (471/471) | 100.0% (471/471) |
+| Alert precision | 33.3% (541/1625) | 33.3% (541/1625) |
+| Documents to review or hold | 96.5% (1929) | 96.5% (1929, same notes) |
+| ...only because lines were flagged | 5.7% (113) | 5.8% (116) |
+| Lines flagged / ignored with a reason | 3.5% / 76.1% | 3.4% / 61.2% |
+
+ICD top-1 per area: gi 55.2 -> 66.2 (39 "Non-alcoholic fatty liver disease" K70.0 -> K76.0, one
+"NAFLD" newly K76.0); every other area unchanged (cardiology 70.0, dermatology 100.0, emergency 81.2,
+endocrine 86.2, geriatrics 51.4, infection 95.9, msk 66.9, neuro 76.4, obstetrics 52.2, oncology 15.7,
+paediatrics 79.8, psych 92.2, renal 78.5, respiratory 88.9). No severe alert was lost on any note
+(checked note by note against the fixes-3 checkpoint). No gold diagnosis or medication was lost on
+any note. I1-I14 hold on all 2,000 dev notes; the registry stays empty.
+
+**RB-20, BRU-4 merge guard.** `SafetyAlert.rule_id` names the source rule. The document-level merge
+keeps joining non-severe duplicates (type + drug set) but never joins two severe alerts of different
+rules, so each keeps its own override-reason requirement; a lower-graded copy of the same rule joins
+it. A DDI pair found by several sources stays one alert carrying every source id (user decision). I8
+now keys severe alerts by rule. Dev alert counts did not change (no dev note had two severe rules on
+the same drugs).
+
+**RB-21, negated-prefix qualifiers.** A candidate whose title asserts a qualifier the mention negates
+("non-alcoholic", "nonalcoholic", "non diabetic", "without diabetes") is excluded from retrieval, from
+`candidate_pool` and after LLM rewrites; title-side negation is respected (NSTEMI, non-Hodgkin,
+nonunion, non-small cell, noncompliance stay). Expected codes come from the FY2027 tabular and
+index. Open: "non-diabetic hypoglycemia" selects E15 (coma) instead of E16.2 (RB-23, strict xfail).
+
+**RB-22, advice lines are not diagnoses.** 49 advice-word diagnoses on dev -> 1 ("Review of systems
+otherwise unremarkable", RB-24): "rest" (Y92.523 x11, Q50.6 x6), "continue" table cells, "Follow up
+in two weeks", "Plan discussed with patient". A trailing zero-width character no longer defeats the
+prose check, which also removed 5 "oriented" -> R40.2250 codes from "General condition fair, alert
+and oriented.". Review cost: the routed set is unchanged; 3 notes now in review only because of
+flagged lines had lost another reason (a wrong K70.0 / "rest" code), not gained a flag. About 11,600
+repeated filler lines in the long notes moved from ignored to used (advice), hence the ignored-line
+rate drop; flagged lines fell 2679 -> 2654.
+
+synthetic_v1 (flags off, both backends): every metric identical to the committed baselines (gate
+pass); both baselines regenerated.
+
+Definition of Done after this PR (dev only): DoD-1 met on dev, not run on held-out or the new
+held-out set; DoD-2 and DoD-3 met on dev; DoD-4 not measured (held-out); DoD-5 met.

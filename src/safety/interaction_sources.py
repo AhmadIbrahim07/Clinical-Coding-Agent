@@ -42,6 +42,7 @@ class InteractionFinding:
     source_version: str
     action_required: bool = True
     notes: List[str] = field(default_factory=list)
+    rule_id: str = ""                    # the source rule (curated id, DDInter pair ids, reviewed rule id)
 
 
 class InteractionSource(Protocol):
@@ -67,7 +68,8 @@ class CuratedRuleSource:
                         out.append(InteractionFinding(
                             x, y, AlertSeverity(rule["severity"]), rule["title"], rule["message"],
                             rule["clinical_rationale"], rule["source_reference"], self.name,
-                            rule.get("version", "unversioned"), rule.get("action_required", True)))
+                            rule.get("version", "unversioned"), rule.get("action_required", True),
+                            rule_id=rule.get("id", "")))
                         break
         return out
 
@@ -123,7 +125,8 @@ class DDInterSource:
                             "Interaction listed in DDInter (deterministic database lookup).",
                             (f"{self.version} ({r['ddinter_id_a']} / {r['ddinter_id_b']}), "
                              f"ddinter.scbdd.com, licence {self.license}"),
-                            self.name, self.version, level in ("Major", "Unknown"), notes))
+                            self.name, self.version, level in ("Major", "Unknown"), notes,
+                            rule_id=f"ddinter:{r['ddinter_id_a']}/{r['ddinter_id_b']}"))
         return out
 
 
@@ -150,7 +153,7 @@ class ReviewedSource:
                     out.append(InteractionFinding(
                         a, b, AlertSeverity(f["severity"]), "pharmacist-reviewed interaction", f["message"],
                         "Approved interaction rule (deterministic lookup).", runtime.citation(r), self.name,
-                        self.version, f["severity"] in ("contraindicated", "major")))
+                        self.version, f["severity"] in ("contraindicated", "major"), rule_id=f"reviewed:{r['id']}"))
         return out
 
 

@@ -223,7 +223,8 @@ def test_an_unheaded_line_with_nothing_above_cut_off_is_flagged_with_a_reason_ne
     by = {res.raw_text[a.start:a.end]: (a.status, a.reason) for a in res.line_accounting}
     assert by["Zzqx frobnicated wibble plorp"] == ("flagged", "no_code_candidate_above_threshold"), by
     assert not any("zzqx" in d.documented_text.lower() for d in res.diagnoses)
-    assert by["Plan discussed with patient, who agrees."] == ("ignored", "narrative_no_findings")
+    # fixes-4 (RB-22): an instruction line is accounted as advice (was ignored as narrative)
+    assert by["Plan discussed with patient, who agrees."] == ("used", "advice")
 
 
 def test_a_retrieval_only_candidate_must_share_a_content_word_with_the_line(orch):
