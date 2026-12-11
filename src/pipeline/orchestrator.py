@@ -289,6 +289,7 @@ class ClinicalPipelineOrchestrator:
 
             # Age/sex plausibility (documented age / sex only) and minimum score for alternatives,
             # before selection so no implausible code can be chosen (src/coding/plausibility.py).
+            plausibility.drop_overspecified_selected(diagnoses, text)   # RB-23: selected code adds undocumented coma
             plausibility.apply(diagnoses, vitals_labs.get("age_years"), vitals_labs.get("gender"),
                               vitals_labs.get("gender_evidence"), text)
             plausibility.apply_qualifiers(diagnoses, text)   # alternatives with undocumented qualifiers
@@ -305,6 +306,7 @@ class ClinicalPipelineOrchestrator:
 
             # 3. ICD Combination Code Resolution & Re-ranking
             diagnoses = self.combination_resolver.resolve_combinations(diagnoses, catalog=icd)
+            plausibility.drop_overspecified_selected(diagnoses, text)
             plausibility.apply(diagnoses, vitals_labs.get("age_years"), vitals_labs.get("gender"),
                               vitals_labs.get("gender_evidence"), text)
             plausibility.apply_qualifiers(diagnoses, text)   # alternatives with undocumented qualifiers

@@ -1,0 +1,24 @@
+{
+  "_meta": {
+    "description": "Review-of-systems statements are not diagnoses (RB-24). A line whose text starts (after a list marker) with one of the leads is a review-of-systems line. It is split into clauses at ';', '.', 'otherwise', 'except (for)' and 'but (for)'. A clause that is only a negative / normal statement (after dropping the filler words below, e.g. 'all other systems') is dropped; a clause starting with a positive marker ('positive for cough') keeps only its finding ('cough'); any other clause is read as written by the diagnosis path, with its own assertion ('negative for chest pain' -> absent). A line with no finding left is accounted 'review_of_systems'. Matching is case-insensitive, word-boundary only ('ROS' never matches 'Rosacea'). Used by src/nlp/ner.py.",
+    "source": "Common review-of-systems phrasing; the dev-corpus filler line 'Review of systems otherwise unremarkable.' (fixes-5). Phrases only; no clinical content."
+  },
+  "leads": [
+    "review of systems", "review of system", "ros", "systemic review", "systems review", "system review",
+    "systemic enquiry", "systemic inquiry", "systems enquiry", "functional enquiry"
+  ],
+  "negative_statements": [
+    "negative", "unremarkable", "normal", "within normal limits", "wnl", "noncontributory", "non-contributory",
+    "non contributory", "nad", "nil", "nil significant", "nil of note", "nothing significant", "no abnormality",
+    "no abnormalities", "no abnormality detected", "no complaints", "no other complaints", "clear", "negative x10",
+    "reviewed and negative", "reviewed and unremarkable"
+  ],
+  "filler_words": [
+    "otherwise", "all", "other", "rest", "of", "the", "systems", "system", "are", "is", "was", "were", "also",
+    "remaining", "remainder", "reviewed", "and", "as", "noted", "above", "per", "hpi", "in"
+  ],
+  "positive_markers": [
+    "positive for", "pos for", "+ve for", "significant for", "remarkable for", "pertinent positives",
+    "pertinent positive", "positive"
+  ]
+}

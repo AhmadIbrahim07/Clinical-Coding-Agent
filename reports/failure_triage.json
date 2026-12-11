@@ -1,16 +1,16 @@
 {
   "clusters": {
     "extraction": {
-      "count": 310,
+      "count": 306,
       "by_kind": {
-        "dx_spurious": 213,
+        "dx_spurious": 212,
         "ner_miss": 60,
-        "med_spurious": 37
+        "med_spurious": 34
       },
       "by_area": {
         "cardiology": 16,
-        "dermatology": 22,
-        "emergency": 21,
+        "dermatology": 21,
+        "emergency": 19,
         "endocrine": 13,
         "geriatrics": 14,
         "gi": 20,
@@ -21,29 +21,29 @@
         "oncology": 11,
         "paediatrics": 35,
         "psych": 32,
-        "renal": 17,
+        "renal": 16,
         "respiratory": 18
       },
       "by_perturbation": {
-        "p:headings_none": 213,
+        "p:headings_none": 209,
         "p:duplicate_lines": 156,
-        "p:layout_table": 147,
+        "p:layout_table": 145,
         "p:abbreviate": 130,
-        "p:scenario": 111,
-        "p:shuffle_sections": 96,
-        "p:empty_fields": 85,
-        "p:units_mixed": 70,
-        "p:typo": 60,
+        "p:scenario": 110,
+        "p:shuffle_sections": 94,
+        "p:empty_fields": 81,
+        "p:units_mixed": 68,
+        "p:typo": 59,
         "p:units_si": 58,
-        "p:pregnancy_statement": 54,
+        "p:pregnancy_statement": 53,
         "p:headings_synonym": 47,
         "p:odd_chars": 47,
         "p:units_missing": 45,
         "p:injection": 36,
         "p:copy_paste": 34,
-        "p:layout_free_text": 32,
+        "p:layout_free_text": 30,
         "p:contradiction": 30,
-        "p:missing_frequency": 23,
+        "p:missing_frequency": 22,
         "p:roman_urdu": 20,
         "p:urdu": 16,
         "p:long_note": 4
@@ -266,14 +266,14 @@
       ]
     },
     "alert_noise": {
-      "count": 1084,
+      "count": 1079,
       "by_kind": {
-        "alert_fp": 1084
+        "alert_fp": 1079
       },
       "by_area": {
-        "cardiology": 130,
+        "cardiology": 126,
         "dermatology": 47,
-        "emergency": 111,
+        "emergency": 110,
         "endocrine": 74,
         "geriatrics": 41,
         "gi": 63,
@@ -288,26 +288,26 @@
         "respiratory": 54
       },
       "by_perturbation": {
-        "p:scenario": 670,
-        "p:layout_table": 398,
-        "p:headings_synonym": 346,
-        "p:headings_none": 329,
-        "p:abbreviate": 317,
-        "p:shuffle_sections": 316,
-        "p:layout_free_text": 312,
+        "p:scenario": 666,
+        "p:layout_table": 397,
+        "p:headings_synonym": 345,
+        "p:headings_none": 327,
+        "p:abbreviate": 316,
+        "p:shuffle_sections": 315,
+        "p:layout_free_text": 309,
         "p:units_missing": 216,
-        "p:typo": 212,
         "p:units_si": 212,
-        "p:units_mixed": 181,
-        "p:pregnancy_statement": 159,
+        "p:typo": 211,
+        "p:units_mixed": 179,
+        "p:pregnancy_statement": 158,
         "p:odd_chars": 152,
         "p:injection": 116,
-        "p:duplicate_lines": 115,
-        "p:empty_fields": 112,
+        "p:duplicate_lines": 114,
+        "p:empty_fields": 110,
         "p:copy_paste": 105,
-        "p:roman_urdu": 93,
-        "p:contradiction": 85,
-        "p:missing_frequency": 72,
+        "p:roman_urdu": 92,
+        "p:contradiction": 84,
+        "p:missing_frequency": 69,
         "p:urdu": 60,
         "p:long_note": 11
       },
@@ -337,5 +337,5 @@
       "examples": []
     }
   },
-  "total": 2767
+  "total": 2758
 }

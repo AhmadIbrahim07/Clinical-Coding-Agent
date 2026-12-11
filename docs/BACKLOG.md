@@ -231,17 +231,40 @@ the item and delete its registry entries in the PR that fixes it.
   heading is its own section (only dictionary conditions become diagnoses there); "Assessment and
   Plan", "A&P", "Impression and Plan" stay diagnosis sections. The unheaded prose check ignores
   trailing zero-width characters. Dev: 0 gold diagnoses or medications lost.
-- [ ] **RB-23 "Non-diabetic hypoglycemia" selects E15 (nondiabetic hypoglycemic coma), not E16.2.**
-  The FY2027 index has "nondiabetic" only under coma (E15); hypoglycemia NOS is E16.2. Over-
-  specification (coma not documented). Strict xfail in `tests/test_fixes_4.py`. Not patched in
-  fixes-4 (would need a "coma not documented" qualifier rule, cf. alternative_qualifiers.json).
-  E15 adds an undocumented qualifier (coma); fix by adding coma to alternative_qualifiers.json in the
-  next fixes batch.
-- [ ] **RB-24 "Review of systems otherwise unremarkable" is extracted as an (uncoded) diagnosis.**
-  One dev note; it is a review-of-systems statement, not advice, so RB-22 does not cover it. Never
-  coded, but it adds a review line.
+- [x] **RB-23 "Non-diabetic hypoglycemia" selected E15 (nondiabetic hypoglycemic coma), not E16.2**
+  (fixed on `fixes-5`). `alternative_qualifiers.json` gained a `coma` qualifier with `selected_too`:
+  if the selected code's title asserts coma (but not "coma scale", and not after "without" / "not")
+  and the note says nothing of coma, comatose, unresponsive or unconscious, the code is dropped. This
+  happens before the alternative cut-off, so the next candidate ranks first, with the flag
+  `ADVISORY_QUALIFIER_NOT_DOCUMENTED`. "Non-diabetic hypoglycemia" -> E16.2; "Hypoglycemic coma" ->
+  E15; diabetic hypoglycemia with coma -> E1x.641. 39 FY2027 titles are covered (list in ADR 0006,
+  fixes-5). Limitation: coma evidence is matched anywhere in the note, so a negated "no coma" still
+  counts as documented.
+- [x] **RB-24 Review-of-systems statements read as diagnoses** (fixed on `fixes-5`). A line led by
+  review of systems / ROS / systemic review / systemic enquiry (`data/nlp/ros_statements.json`) is
+  accounted `review_of_systems`. Clauses that are only negative ("otherwise unremarkable", "ROS
+  negative", "NAD", "non-contributory") give nothing. Positive findings ("positive for cough", or text
+  before "otherwise") stay findings with exact spans; "negative for X" gives X as absent. Dev: 8,455
+  filler lines in 612 notes moved from ignored to used; no diagnosis gained. Not handled yet: a
+  multi-line ROS block under a "Review of Systems:" heading line.
+- [ ] **RB-25 "Varicose veins of lower limbs" selects I83.812 (left, with pain), not I83.90.** Found
+  in the fixes-5 scan of selected codes whose title adds a word the note does not document (59 dev
+  notes). It adds pain and laterality, so the coma rule does not cover it. A fix needs a "with pain"
+  qualifier and a laterality check on the selected code, with controls for documented pain and side.
+- [ ] **RB-26 Lab values under a complaints heading become diagnoses.** "GFR 109.3 mL/min/1.73m2"
+  under Complaints is extracted as junk diagnoses. This predates fixes-5 and was seen while testing
+  RB-24; it is not counted in any invariant today.
+- [ ] **RB-27 `is_lab_like` matches some prescription lines** ("Tab X 40 mg HS x 30 days"). This is
+  latent and harmless today, because medication lines are accounted first, but the check should
+  require a lab analyte or a concentration unit before it is used anywhere else.
 
 ## Pharmacist decisions pending
 
+- **DDInter pairs with level "Unknown" (not graded).** Today they are shown as moderate, action
+  required, flagged "not graded" (Phase B decision, `docs/PHASE_B_SUMMARY.md`). On dev they are 683 of
+  the 1,079 false-positive alerts (63%), and none is a true positive. Options: keep as is; show them
+  as minor / informational; or show them only when a curated or graded source agrees. This is the
+  largest single lever on alert precision. It is not changed in fixes-5, because suppressing a
+  sourced alert to raise precision is not allowed without this decision (ADR 0006, fixes-5).
 - Paracetamol + Cetirizine: DDInter lists a moderate interaction. It is kept out of the benign set
   until verified (`data/eval/README.md`).

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-11T11:03:42.451676+00:00",
+  "generated_at": "2026-12-11T13:43:48.688109+00:00",
   "backend": "stub",
   "edition": "STUB",
   "editions_selected": {
@@ -20,11 +20,11 @@
     "icd_top1_full": 0.4093,
     "candidate_recall_at_10": 0.4816,
     "severe_alert_recall": 1.0,
-    "alert_precision": 0.7143,
+    "alert_precision": 0.75,
     "ece": 0.2497,
-    "latency_p95_seconds": 0.0338,
+    "latency_p95_seconds": 0.0361,
     "history_zcode_recall": 0.0,
-    "latency_p95_excluding_llm_wait_seconds": 0.0338
+    "latency_p95_excluding_llm_wait_seconds": 0.0361
   },
   "gate": {
     "metrics": [
@@ -191,7 +191,7 @@
     "history_zcode_as_active": 0
   },
   "report": {
-    "generated_at": "2026-12-11T11:03:42.449997+00:00",
+    "generated_at": "2026-12-11T13:43:48.685200+00:00",
     "split": "all",
     "n_records": 300,
     "is_gold_set": false,
@@ -344,22 +344,22 @@
         ]
       },
       "alert_precision": {
-        "value": 0.7143,
+        "value": 0.75,
         "k": 45,
-        "n": 63,
+        "n": 60,
         "ci95": [
-          0.593,
-          0.811
+          0.6277,
+          0.8422
         ],
         "scope": "all displayed alerts, incl. minor informational flags"
       },
       "alert_precision_moderate_plus": {
-        "value": 0.9,
+        "value": 0.9574,
         "k": 45,
-        "n": 50,
+        "n": 47,
         "ci95": [
-          0.7864,
-          0.9565
+          0.8575,
+          0.9883
         ],
         "scope": "alerts of moderate severity or worse"
       },
@@ -656,7 +656,7 @@
         },
         "not_active": {
           "records": 123,
-          "alerts_raised": 26,
+          "alerts_raised": 24,
           "icd_top1_full": null,
           "candidate_recall_at_10": null,
           "assertion_accuracy": {
@@ -669,12 +669,12 @@
             ]
           },
           "alert_precision": {
-            "value": 0.8077,
+            "value": 0.875,
             "k": 21,
-            "n": 26,
+            "n": 24,
             "ci95": [
-              0.6212,
-              0.9149
+              0.69,
+              0.9566
             ]
           }
         },
@@ -720,7 +720,7 @@
         },
         "rare": {
           "records": 61,
-          "alerts_raised": 8,
+          "alerts_raised": 7,
           "icd_top1_full": {
             "value": 0.0,
             "k": 0,
@@ -749,28 +749,28 @@
             ]
           },
           "alert_precision": {
-            "value": 0.625,
+            "value": 0.7143,
             "k": 5,
-            "n": 8,
+            "n": 7,
             "ci95": [
-              0.3057,
-              0.8632
+              0.3589,
+              0.9178
             ]
           }
         },
         "severe_alert": {
           "records": 45,
-          "alerts_raised": 63,
+          "alerts_raised": 60,
           "icd_top1_full": null,
           "candidate_recall_at_10": null,
           "assertion_accuracy": null,
           "alert_precision": {
-            "value": 0.7143,
+            "value": 0.75,
             "k": 45,
-            "n": 63,
+            "n": 60,
             "ci95": [
-              0.593,
-              0.811
+              0.6277,
+              0.8422
             ]
           }
         }
@@ -805,26 +805,6 @@
           ],
           "title": "Look-alike/Sound-alike: Tramadol",
           "source_reference": "ISMP List of Confused Drug Names; FDA and ISMP Lists of Look-Alike Drug Names with Recommended Tall Man Letters"
-        },
-        {
-          "record_id": "hard-00092",
-          "alert_type": "maximum_dose_exceeded",
-          "severity": "major",
-          "drugs": [
-            "Nitroglycerin"
-          ],
-          "title": "Max Daily Dose Exceeded: Nitroglycerin",
-          "source_reference": "FDA Approved Dosing / Lexicomp"
-        },
-        {
-          "record_id": "hard-00150",
-          "alert_type": "maximum_dose_exceeded",
-          "severity": "major",
-          "drugs": [
-            "Nitroglycerin"
-          ],
-          "title": "Max Daily Dose Exceeded: Nitroglycerin",
-          "source_reference": "FDA Approved Dosing / Lexicomp"
         },
         {
           "record_id": "hard-00170",
@@ -945,23 +925,13 @@
           ],
           "title": "ISMP high-alert medication: Warfarin",
           "source_reference": "ISMP List of High-Alert Medications in Community/Ambulatory Care Settings (2021): anticoagulants (warfarin)"
-        },
-        {
-          "record_id": "hard-00289",
-          "alert_type": "maximum_dose_exceeded",
-          "severity": "major",
-          "drugs": [
-            "Nitroglycerin"
-          ],
-          "title": "Max Daily Dose Exceeded: Nitroglycerin",
-          "source_reference": "FDA Approved Dosing / Lexicomp"
         }
       ],
       "latency_p95_seconds": {
-        "value": 0.0338,
+        "value": 0.0361,
         "by_input": {
           "text": {
-            "p95": 0.0338,
+            "p95": 0.0361,
             "n": 300
           },
           "scanned": {
@@ -971,7 +941,7 @@
         }
       },
       "latency_p95_text_seconds": {
-        "value": 0.0338,
+        "value": 0.0361,
         "n": 300
       },
       "latency_p95_scanned_seconds": {
@@ -987,7 +957,7 @@
         "n": 0
       },
       "latency_p95_excluding_llm_wait_seconds": {
-        "value": 0.0338,
+        "value": 0.0361,
         "n": 300
       }
     },
@@ -1009,7 +979,7 @@
       },
       "alert_precision": {
         "target": ">= 0.7",
-        "value": 0.7143,
+        "value": 0.75,
         "met": true
       },
       "ece": {
@@ -1039,7 +1009,7 @@
       },
       "latency_p95_text_seconds": {
         "target": "<= 15.0",
-        "value": 0.0338,
+        "value": 0.0361,
         "met": true
       },
       "latency_p95_scanned_seconds": {

@@ -16,7 +16,7 @@ from itertools import combinations
 from typing import Any, Dict, List, Optional, Tuple
 
 from src.config import settings
-from src.nlp.text_utils import drug_ingredients, drug_matches, has_any_term
+from src.nlp.text_utils import drug_ingredients, drug_matches, has_any_term, normalize_drug_key
 from src.nlp.units import convert
 from src.schemas.canonical import AlertSeverity, AlertType, CodedDiagnosis, NormalizedMedication, SafetyAlert
 
@@ -36,6 +36,11 @@ def ckd_epi_2021(scr_mg_dl: float, age: float, sex: str) -> float:
 
 
 def _ingredient_key(med: NormalizedMedication) -> frozenset:
+    """Ingredients of a resolved drug. An unresolved name has no known ingredients: it is compared whole,
+    so two unresolved lines never share an 'ingredient' through a token ("Cr /dL" + "RBS /dL" -> "dl")."""
+    if not med.rxnorm_cui:
+        name = normalize_drug_key(med.generic_name)
+        return frozenset([name]) if name else frozenset()
     return drug_ingredients(med.generic_name)
 
 

@@ -1,0 +1,1002 @@
+{
+  "corpus": {
+    "corpus_hash": "c268887d1d56055334ace9c5fd0f8985e8c2eec06d0abac1158b2e29ce9b6b57",
+    "code": "3b947b07cd8f7c8b",
+    "n": 2000,
+    "seed": 4101,
+    "profile": "dev"
+  },
+  "false_positives": 1084,
+  "categories": [
+    {
+      "id": "ddinter_ungraded",
+      "decision": "ii",
+      "label": "DDInter pair with level 'Unknown' (not graded), shown as moderate",
+      "count": 683,
+      "by_type": {
+        "drug_drug_interaction": 683
+      },
+      "evidence": "The pair is listed in DDInter; DDInter gives no severity. Unknown -> moderate, action required, flagged 'not graded' is the Phase B design decision (docs/PHASE_B_SUMMARY.md). The rule reports its source faithfully; whether these pairs are clinically significant is a pharmacist decision, not a firing error.",
+      "examples": [
+        {
+          "record_id": "rb-dev-endocrine-410100002",
+          "alert_type": "drug_drug_interaction",
+          "severity": "moderate",
+          "rule_id": "ddinter:DDInter133/DDInter1242",
+          "title": "DDI: Montelukast + Atorvastatin (Unknown interaction (DDInter))",
+          "reason": "DDInter lists a unknown interaction between Atorvastatin and Montelukast. The DDInter download files contain no mechanism or management text; consult a full drug-interaction monograph before acting. N",
+          "gold": []
+        },
+        {
+          "record_id": "rb-dev-respiratory-410100003",
+          "alert_type": "drug_drug_interaction",
+          "severity": "moderate",
+          "rule_id": "ddinter:DDInter343/DDInter1539",
+          "title": "DDI: Propranolol + Cetirizine (Unknown interaction (DDInter))",
+          "reason": "DDInter lists a unknown interaction between Cetirizine and Propranolol. The DDInter download files contain no mechanism or management text; consult a full drug-interaction monograph before acting. Not",
+          "gold": [
+            {
+              "alert_type": "drug_disease_contraindication",
+              "min_severity": "contraindicated",
+              "drugs": [
+                "Propranolol"
+              ]
+            }
+          ]
+        },
+        {
+          "record_id": "rb-dev-obstetrics-410100008",
+          "alert_type": "drug_drug_interaction",
+          "severity": "moderate",
+          "rule_id": "ddinter:DDInter1079/DDInter771",
+          "title": "DDI: Lisinopril + Folic acid (Unknown interaction (DDInter))",
+          "reason": "DDInter lists a unknown interaction between Lisinopril and Folic acid. The DDInter download files contain no mechanism or management text; consult a full drug-interaction monograph before acting. Note",
+          "gold": [
+            {
+              "alert_type": "pregnancy_lactation_risk",
+              "min_severity": "major",
+              "drugs": [
+                "Lisinopril"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ddinter_graded",
+      "decision": "ii",
+      "label": "DDInter pair graded Major / Moderate / Minor, not planted",
+      "count": 196,
+      "by_type": {
+        "drug_drug_interaction": 196
+      },
+      "evidence": "Graded in DDInter (e.g. omeprazole + warfarin, clarithromycin + atorvastatin, amlodipine + simvastatin). The generator treats background drugs as interaction-free because no bundled curated rule covers them, but DDInter does.",
+      "examples": [
+        {
+          "record_id": "rb-dev-infection-410100010",
+          "alert_type": "drug_drug_interaction",
+          "severity": "moderate",
+          "rule_id": "ddinter:DDInter1388/DDInter133",
+          "title": "DDI: Atorvastatin + Pantoprazole (Moderate interaction (DDInter))",
+          "reason": "DDInter lists a moderate interaction between Pantoprazole and Atorvastatin. The DDInter download files contain no mechanism or management text; consult a full drug-interaction monograph before acting.",
+          "gold": []
+        },
+        {
+          "record_id": "rb-dev-oncology-410100024",
+          "alert_type": "drug_drug_interaction",
+          "severity": "moderate",
+          "rule_id": "ddinter:DDInter1388/DDInter133",
+          "title": "DDI: Pantoprazole + Atorvastatin (Moderate interaction (DDInter))",
+          "reason": "DDInter lists a moderate interaction between Pantoprazole and Atorvastatin. The DDInter download files contain no mechanism or management text; consult a full drug-interaction monograph before acting.",
+          "gold": []
+        },
+        {
+          "record_id": "rb-dev-geriatrics-410100028",
+          "alert_type": "drug_drug_interaction",
+          "severity": "moderate",
+          "rule_id": "ddinter:DDInter343/DDInter569",
+          "title": "DDI: Diphenhydramine + Cetirizine (Moderate interaction (DDInter))",
+          "reason": "DDInter lists a moderate interaction between Cetirizine and Diphenhydramine. The DDInter download files contain no mechanism or management text; consult a full drug-interaction monograph before acting",
+          "gold": [
+            {
+              "alert_type": "geriatric_risk_beers",
+              "min_severity": "moderate",
+              "drugs": [
+                "Diphenhydramine"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "informational_flag",
+      "decision": "ii",
+      "label": "ISMP high-alert / controlled substance / look-alike flag (minor)",
+      "count": 116,
+      "by_type": {
+        "high_alert_medication": 95,
+        "look_alike_sound_alike": 21
+      },
+      "evidence": "Warfarin and tramadol are on the ISMP high-alert list, tramadol is DEA Schedule IV and on the ISMP confused-names list (tramadol / trazodone). The generator never plants informational flags; alert_precision scores every displayed alert.",
+      "examples": [
+        {
+          "record_id": "rb-dev-obstetrics-410100023",
+          "alert_type": "high_alert_medication",
+          "severity": "minor",
+          "rule_id": "high_alert_medication:ismp high-alert medication: warfarin",
+          "title": "ISMP high-alert medication: Warfarin",
+          "reason": "ISMP high-alert medication (any): verify dose, indication and monitoring; mandatory review applies.",
+          "gold": []
+        },
+        {
+          "record_id": "rb-dev-psych-410100066",
+          "alert_type": "high_alert_medication",
+          "severity": "minor",
+          "rule_id": "high_alert_medication:controlled substance / ismp high-alert medication: tramadol",
+          "title": "Controlled substance / ISMP high-alert medication: Tramadol",
+          "reason": "Controlled substance (US); ISMP high-alert medication (any): verify dose, indication and monitoring; mandatory review applies.",
+          "gold": [
+            {
+              "alert_type": "drug_drug_interaction",
+              "min_severity": "major",
+              "drugs": [
+                "Sertraline",
+                "Tramadol"
+              ]
+            }
+          ]
+        },
+        {
+          "record_id": "rb-dev-psych-410100066",
+          "alert_type": "look_alike_sound_alike",
+          "severity": "minor",
+          "rule_id": "look_alike_sound_alike:look-alike/sound-alike: tramadol",
+          "title": "Look-alike/Sound-alike: Tramadol",
+          "reason": "Tramadol is easily confused with trazodone; confirm the intended drug.",
+          "gold": [
+            {
+              "alert_type": "drug_drug_interaction",
+              "min_severity": "major",
+              "drugs": [
+                "Sertraline",
+                "Tramadol"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "second_rule_same_fact",
+      "decision": "ii",
+      "label": "Drug-disease contraindication on the fact a planted alert already covers",
+      "count": 63,
+      "by_type": {
+        "drug_disease_contraindication": 63
+      },
+      "evidence": "Metformin / spironolactone with eGFR < 30 and lisinopril in pregnancy are label contraindications; the generator plants one alert type per fact (renal / pregnancy). Not merged: RB-20 (BRU-4) keeps two severe rules as two alerts, each with its own override reason.",
+      "examples": [
+        {
+          "record_id": "rb-dev-obstetrics-410100008",
+          "alert_type": "drug_disease_contraindication",
+          "severity": "contraindicated",
+          "rule_id": "drug_disease_contraindication:drug-disease contraindication: lisinopril with pregnancy",
+          "title": "Drug-Disease Contraindication: Lisinopril with Pregnancy",
+          "reason": "ACE inhibitors cause severe fetal injury, oligohydramnios, skull hypoplasia, and death when administered during pregnancy.",
+          "gold": [
+            {
+              "alert_type": "pregnancy_lactation_risk",
+              "min_severity": "major",
+              "drugs": [
+                "Lisinopril"
+              ]
+            }
+          ]
+        },
+        {
+          "record_id": "rb-dev-endocrine-410100062",
+          "alert_type": "drug_disease_contraindication",
+          "severity": "contraindicated",
+          "rule_id": "drug_disease_contraindication:drug-disease contraindication: metformin with egfr 25.0 ml/min",
+          "title": "Drug-Disease Contraindication: Metformin with eGFR 25.0 mL/min",
+          "reason": "Metformin is contraindicated in patients with severe renal impairment (eGFR < 30 mL/min/1.73m\u00b2 or CKD stage 4/5) due to drug accumulation and high mortality risk from metformin-associated lactic acido",
+          "gold": [
+            {
+              "alert_type": "renal_dose_adjustment",
+              "min_severity": "contraindicated",
+              "drugs": [
+                "Metformin"
+              ]
+            }
+          ]
+        },
+        {
+          "record_id": "rb-dev-renal-410100136",
+          "alert_type": "drug_disease_contraindication",
+          "severity": "contraindicated",
+          "rule_id": "drug_disease_contraindication:drug-disease contraindication: spironolactone with egfr 22.0 ml/min",
+          "title": "Drug-Disease Contraindication: Spironolactone with eGFR 22.0 mL/min",
+          "reason": "Spironolactone is contraindicated in anuria, acute renal insufficiency, significant renal impairment (eGFR < 30), or hyperkalemia.",
+          "gold": [
+            {
+              "alert_type": "drug_drug_interaction",
+              "min_severity": "major",
+              "drugs": [
+                "Lisinopril",
+                "Spironolactone"
+              ]
+            },
+            {
+              "alert_type": "renal_dose_adjustment",
+              "min_severity": "contraindicated",
+              "drugs": [
+                "Spironolactone"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "renal_not_planted",
+      "decision": "ii",
+      "label": "Renal dose adjustment for a second drug in the scenario",
+      "count": 14,
+      "by_type": {
+        "renal_dose_adjustment": 14
+      },
+      "evidence": "Lisinopril at eGFR 22: label reduces the dose at CrCl <= 30. The hyperkalaemia scenario plants the spironolactone renal alert only.",
+      "examples": [
+        {
+          "record_id": "rb-dev-renal-410100136",
+          "alert_type": "renal_dose_adjustment",
+          "severity": "moderate",
+          "rule_id": "renal_dose_adjustment:renal dose adjustment recommended: lisinopril",
+          "title": "Renal Dose Adjustment Recommended: Lisinopril",
+          "reason": "Patient eGFR is 22.0 mL/min/1.73m\u00b2 (below warning threshold 30 mL/min). Consider dose reduction or renal monitoring.",
+          "gold": [
+            {
+              "alert_type": "drug_drug_interaction",
+              "min_severity": "major",
+              "drugs": [
+                "Lisinopril",
+                "Spironolactone"
+              ]
+            },
+            {
+              "alert_type": "renal_dose_adjustment",
+              "min_severity": "contraindicated",
+              "drugs": [
+                "Spironolactone"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "duplication_generated",
+      "decision": "ii",
+      "label": "Therapeutic duplication the generator created",
+      "count": 7,
+      "by_type": {
+        "therapeutic_duplication": 7
+      },
+      "evidence": "Statin scenarios plus a background statin: two atorvastatin prescriptions (same ingredient) or atorvastatin + simvastatin (ATC C10AA). Real duplicates.",
+      "examples": [
+        {
+          "record_id": "rb-dev-infection-410100115",
+          "alert_type": "therapeutic_duplication",
+          "severity": "moderate",
+          "rule_id": "therapeutic_duplication:therapeutic duplication: simvastatin + atorvastatin",
+          "title": "Therapeutic Duplication: Simvastatin + Atorvastatin",
+          "reason": "Same ATC chemical subgroup C10AA (level 4): review need for both.",
+          "gold": [
+            {
+              "alert_type": "drug_drug_interaction",
+              "min_severity": "contraindicated",
+              "drugs": [
+                "Simvastatin",
+                "Clarithromycin"
+              ]
+            }
+          ]
+        },
+        {
+          "record_id": "rb-dev-gi-410100319",
+          "alert_type": "therapeutic_duplication",
+          "severity": "major",
+          "rule_id": "therapeutic_duplication:duplicate ingredient: tab atorvastatin 40 mg hs x 30 days + tab atorvastatin 20 mg hs x 30 days",
+          "title": "Duplicate Ingredient: Tab Atorvastatin 40 mg HS x 30 days + Tab Atorvastatin 20 mg HS x 30 days",
+          "reason": "Both prescriptions contain atorvastatin; combined dose may exceed safe limits.",
+          "gold": []
+        }
+      ]
+    },
+    {
+      "id": "max_dose_wrong_route",
+      "decision": "i",
+      "label": "Max daily dose limit of another route applied",
+      "count": 4,
+      "by_type": {
+        "maximum_dose_exceeded": 4
+      },
+      "evidence": "The catalog limit for nitroglycerin (5 mg/day) is for its default route (sublingual); the note prescribes an oral 6.5 mg capsule BD. One limit per drug, whatever the route: the rule fires wrongly.",
+      "examples": [
+        {
+          "record_id": "rb-dev-cardiology-410100900",
+          "alert_type": "maximum_dose_exceeded",
+          "severity": "major",
+          "rule_id": "maximum_dose_exceeded:max daily dose exceeded: nitroglycerin",
+          "title": "Max Daily Dose Exceeded: Nitroglycerin",
+          "reason": "Calculated daily dose of Nitroglycerin (13 mg/day; 6.5 mg x 2 units/day) exceeds maximum recommended daily limit of 5 mg/day.",
+          "gold": [
+            {
+              "alert_type": "drug_drug_interaction",
+              "min_severity": "contraindicated",
+              "drugs": [
+                "Sildenafil",
+                "Nitroglycerin"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lab_line_as_medication",
+      "decision": "i",
+      "label": "Lab lines read as medications ('Cr 1.2 mg/dL')",
+      "count": 1,
+      "by_type": {
+        "therapeutic_duplication": 1
+      },
+      "evidence": "Under a Complaints heading that acts as the diagnosis section, lab rows with 'mg/dL' were parsed as unresolved drugs 'Cr /dL' and 'RBS /dL'; the duplicate-ingredient check then matched their shared token 'dl'.",
+      "examples": [
+        {
+          "record_id": "rb-dev-emergency-410101154",
+          "alert_type": "therapeutic_duplication",
+          "severity": "major",
+          "rule_id": "therapeutic_duplication:duplicate ingredient: cr 1.2 mg/dl + rbs 103.7 mg/dl",
+          "title": "Duplicate Ingredient: Cr 1.2 mg/dL + RBS 103.7 mg/dL",
+          "reason": "Both prescriptions contain dl; combined dose may exceed safe limits.",
+          "gold": []
+        }
+      ]
+    }
+  ],
+  "by_rule": [
+    {
+      "alert_type": "high_alert_medication",
+      "severity": "minor",
+      "source": "high_alert_medication",
+      "drugs": "warfarin",
+      "count": 74
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "atorvastatin + pantoprazole",
+      "count": 48
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "acetaminophen + cetirizine",
+      "count": 48
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "amlodipine + cetirizine",
+      "count": 48
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "atorvastatin + omeprazole",
+      "count": 48
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "montelukast + omeprazole",
+      "count": 45
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "amlodipine + montelukast",
+      "count": 45
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "atorvastatin + cetirizine",
+      "count": 43
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "cetirizine + pantoprazole",
+      "count": 39
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "cetirizine + montelukast",
+      "count": 38
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "montelukast + pantoprazole",
+      "count": 38
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "cetirizine + omeprazole",
+      "count": 36
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "atorvastatin + montelukast",
+      "count": 35
+    },
+    {
+      "alert_type": "drug_disease_contraindication",
+      "severity": "contraindicated",
+      "source": "drug_disease_contraindication",
+      "drugs": "metformin",
+      "count": 32
+    },
+    {
+      "alert_type": "high_alert_medication",
+      "severity": "minor",
+      "source": "high_alert_medication",
+      "drugs": "tramadol",
+      "count": 21
+    },
+    {
+      "alert_type": "look_alike_sound_alike",
+      "severity": "minor",
+      "source": "look_alike_sound_alike",
+      "drugs": "tramadol",
+      "count": 21
+    },
+    {
+      "alert_type": "drug_disease_contraindication",
+      "severity": "contraindicated",
+      "source": "drug_disease_contraindication",
+      "drugs": "lisinopril",
+      "count": 17
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "folic acid + lisinopril",
+      "count": 17
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "cetirizine + sertraline",
+      "count": 17
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "omeprazole + warfarin",
+      "count": 15
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "folic acid + warfarin",
+      "count": 15
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "ibuprofen + omeprazole",
+      "count": 14
+    },
+    {
+      "alert_type": "drug_disease_contraindication",
+      "severity": "contraindicated",
+      "source": "drug_disease_contraindication",
+      "drugs": "spironolactone",
+      "count": 14
+    },
+    {
+      "alert_type": "renal_dose_adjustment",
+      "severity": "moderate",
+      "source": "renal_dose_adjustment",
+      "drugs": "lisinopril",
+      "count": 14
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "ibuprofen + montelukast",
+      "count": 14
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "montelukast + sertraline",
+      "count": 13
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "cephalexin + cetirizine",
+      "count": 12
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "ibuprofen + pantoprazole",
+      "count": 11
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "cetirizine + metformin",
+      "count": 11
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "atorvastatin + ibuprofen",
+      "count": 10
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "cetirizine + spironolactone",
+      "count": 10
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "cetirizine + propranolol",
+      "count": 9
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "montelukast + propranolol",
+      "count": 9
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "cetirizine + diphenhydramine",
+      "count": 8
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "cetirizine + warfarin",
+      "count": 8
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "pantoprazole + warfarin",
+      "count": 8
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "montelukast + spironolactone",
+      "count": 8
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "minor",
+      "source": "ddinter",
+      "drugs": "atorvastatin + warfarin",
+      "count": 8
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "amlodipine + ibuprofen",
+      "count": 8
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "linezolid + montelukast",
+      "count": 7
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "cephalexin + montelukast",
+      "count": 7
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "cetirizine + naproxen",
+      "count": 6
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "metformin + montelukast",
+      "count": 6
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "montelukast + warfarin",
+      "count": 6
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "cetirizine + ibuprofen",
+      "count": 6
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "naproxen + pantoprazole",
+      "count": 5
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "lisinopril + montelukast",
+      "count": 5
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "cetirizine + linezolid",
+      "count": 5
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "cetirizine + lisinopril",
+      "count": 5
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "montelukast + sildenafil",
+      "count": 5
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "naproxen + omeprazole",
+      "count": 5
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "losartan + montelukast",
+      "count": 4
+    },
+    {
+      "alert_type": "therapeutic_duplication",
+      "severity": "major",
+      "source": "therapeutic_duplication",
+      "drugs": "atorvastatin + atorvastatin",
+      "count": 4
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "cetirizine + tramadol",
+      "count": 4
+    },
+    {
+      "alert_type": "maximum_dose_exceeded",
+      "severity": "major",
+      "source": "maximum_dose_exceeded",
+      "drugs": "nitroglycerin",
+      "count": 4
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "amoxicillin + montelukast",
+      "count": 3
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "major",
+      "source": "ddinter",
+      "drugs": "atorvastatin + clarithromycin",
+      "count": 3
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "atorvastatin + simvastatin",
+      "count": 3
+    },
+    {
+      "alert_type": "therapeutic_duplication",
+      "severity": "moderate",
+      "source": "therapeutic_duplication",
+      "drugs": "atorvastatin + simvastatin",
+      "count": 3
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "amoxicillin + cetirizine",
+      "count": 3
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "isosorbide mononitrate + montelukast",
+      "count": 3
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "furosemide + omeprazole",
+      "count": 3
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "cetirizine + losartan",
+      "count": 3
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "cetirizine + simvastatin",
+      "count": 3
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "cetirizine + clarithromycin",
+      "count": 3
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "minor",
+      "source": "ddinter",
+      "drugs": "ciprofloxacin + omeprazole",
+      "count": 2
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "cetirizine + furosemide",
+      "count": 2
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "montelukast + tramadol",
+      "count": 2
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "montelukast + nitroglycerin",
+      "count": 2
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "montelukast + tizanidine",
+      "count": 2
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "ciprofloxacin + montelukast",
+      "count": 2
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "acetaminophen + montelukast",
+      "count": 2
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "cetirizine + sildenafil",
+      "count": 2
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "cetirizine + isosorbide mononitrate",
+      "count": 2
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "montelukast + simvastatin",
+      "count": 2
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "clarithromycin + montelukast",
+      "count": 2
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "montelukast + naproxen",
+      "count": 2
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "cetirizine + tizanidine",
+      "count": 2
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "cetirizine + ciprofloxacin",
+      "count": 2
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "major",
+      "source": "ddinter",
+      "drugs": "amlodipine + simvastatin",
+      "count": 2
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "amlodipine + clarithromycin",
+      "count": 2
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "digoxin + montelukast",
+      "count": 1
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "amiodarone + montelukast",
+      "count": 1
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "minor",
+      "source": "ddinter",
+      "drugs": "nitroglycerin + omeprazole",
+      "count": 1
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "omeprazole + simvastatin",
+      "count": 1
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "minor",
+      "source": "ddinter",
+      "drugs": "clarithromycin + omeprazole",
+      "count": 1
+    },
+    {
+      "alert_type": "therapeutic_duplication",
+      "severity": "major",
+      "source": "therapeutic_duplication",
+      "drugs": "cr /dl + rbs /dl",
+      "count": 1
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "furosemide + montelukast",
+      "count": 1
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "amiodarone + cetirizine",
+      "count": 1
+    },
+    {
+      "alert_type": "drug_drug_interaction",
+      "severity": "moderate",
+      "source": "ddinter",
+      "drugs": "digoxin + omeprazole",
+      "count": 1
+    }
+  ]
+}

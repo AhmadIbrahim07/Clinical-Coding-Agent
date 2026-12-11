@@ -53,6 +53,72 @@ def _advice_patterns():
     return lead, status
 
 
+def _alt(phrases) -> str:
+    parts = sorted((re.escape(x.lower()).replace(r"\ ", r"[\s-]+") for x in phrases), key=len, reverse=True)
+    return "(?:" + "|".join(parts) + ")"
+
+
+# Review-of-systems statements are not diagnoses (RB-24): data/nlp/ros_statements.json.
+@lru_cache(maxsize=1)
+def _ros_patterns():
+    cfg = json.loads((Path(settings.DATA_DIR) / "nlp" / "ros_statements.json").read_text(encoding="utf-8"))
+    lead = re.compile(r"(?i)^" + _alt(cfg["leads"]) + r"(?![A-Za-z0-9])\s*[:\-–—]?\s*")
+    split = re.compile(r"(?i);|\.(?!\d)|\b(?:otherwise|except(?:\s+for)?|but(?:\s+for)?)\b")
+    positive = re.compile(r"(?i)^" + _alt(cfg["positive_markers"]) + r"(?![A-Za-z0-9])\s*[:\-]?\s*")
+    negative = frozenset(" ".join(x.lower().split()) for x in cfg["negative_statements"])
+    filler = frozenset(x.lower() for x in cfg["filler_words"])
+    return lead, split, positive, negative, filler
+
+
+def ros_fragments(text: str, start: int, end: int, content: str):
+    """RB-24. None if the line is not a review-of-systems statement; otherwise the (start, end) spans in
+    `text` of the findings it reports (empty for "ROS negative" / "Review of systems otherwise
+    unremarkable"). The physical line is tested too, so a lead eaten by a heading pattern
+    ("Systemic review: NAD") is still seen."""
+    lead, split, positive, negative, filler = _ros_patterns()
+    cands = [(start, content)]
+    line_start = text.rfind("\n", 0, start) + 1
+    if line_start < start:
+        cands.append((line_start, text[line_start:end]))
+    for base, s in cands:
+        c = strip_list_marker(s)
+        if not c:
+            continue
+        m = lead.match(c)
+        if not m:
+            continue
+        rest_base = base + s.find(c) + m.end()
+        if base != start and rest_base < start:
+            continue                      # physical line: only when the ROS lead IS the stripped heading
+        rest = c[m.end():]
+        frags, pos = [], 0
+        bounds = [(x.start(), x.end()) for x in split.finditer(rest)] + [(len(rest), len(rest))]
+        for b0, b1 in bounds:
+            seg_start, seg = pos, rest[pos:b0]
+            pos = b1
+            core = seg.strip(" \t,:-")
+            if not core:
+                continue
+            cs = seg_start + seg.find(core)                    # offset of core in `rest`
+            p = positive.match(core)
+            if p:                                              # "positive for cough" -> "cough"
+                tail = core[p.end():]
+                finding = tail.strip(" \t,:-")
+                if finding:
+                    frags.append((rest_base + cs + p.end() + tail.find(finding), finding))
+                continue
+            words = re.findall(r"[a-z0-9+\-]+", core.lower())
+            while words and words[0] in filler:
+                words.pop(0)
+            while words and words[-1] in filler:
+                words.pop()
+            if not words or " ".join(words) in negative:      # "all other systems negative"
+                continue
+            frags.append((rest_base + cs, core))               # read as written ("negative for X" -> absent)
+        return [(s0, s0 + len(f)) for s0, f in frags]
+    return None
+
+
 def _strip_format(s: str) -> str:
     """Drop trailing whitespace and invisible format characters (zero-width space, BOM): they are not text."""
     s = s.rstrip()
@@ -174,8 +240,9 @@ class ClinicalNER:
         return self._matcher
 
     def _looks_like_med_line(self, line: str) -> bool:
-        """An Rx-section line is a medication only with a drug name, a dose form or a strength."""
-        if FORM_WORDS.match(line.strip()) or STRENGTH.search(line):
+        """An Rx-section line is a medication only with a drug name, a dose form or a strength. A lab
+        concentration ("Cr 1.2 mg/dL", "RBS 103.7 mg/dL") is not a strength (fixes-5)."""
+        if FORM_WORDS.match(line.strip()) or self._STRENGTH_NOT_CONC.search(line):
             return True
         if any(m.kind == "drug" for m in self.matcher.find(line, 0)):
             return True
@@ -421,14 +488,37 @@ class ClinicalNER:
         # 2. Diagnosis-section lines (compound splitting + per-part assertion, A1)
         dx_section = "DIAGNOSIS" if any(l[0] == "DIAGNOSIS" for l in lines) else "CHIEF_COMPLAINT"
 
-        # 2a. Advice / instruction lines in a diagnosis, complaints, plan or unheaded position are advice,
+        # 2a. Review-of-systems statements are ROS lines, not diagnoses (RB-24): "Review of systems otherwise
+        #      unremarkable" / "ROS negative" give nothing; a positive finding ("ROS: positive for cough,
+        #      otherwise negative") is read on its own, so the trailing "negative" cannot negate it.
+        ros_spans, ros_dx = [], []
+        for sec, start, end, content in lines:
+            if sec not in (dx_section, "CHIEF_COMPLAINT", "GENERAL", "PLAN", "HPI", "HISTORY", "FOLLOW_UP"):
+                continue
+            frags = ros_fragments(text, start, end, content)
+            if frags is None:
+                continue
+            ros_spans.append((start, end))
+            for f_start, f_end in frags:
+                for s_start, _, sent in sentences(text[f_start:f_end], base=f_start):
+                    sent = sent.rstrip(" .;")
+                    if len(sent) < 2:
+                        continue
+                    for d in self._diagnoses_from_line(text, sent, s_start):
+                        d.rule_flags.append("from_review_of_systems")
+                        ros_dx.append(d)
+        ros_set = set(ros_spans)
+
+        # 2b. Advice / instruction lines in a diagnosis, complaints, plan or unheaded position are advice,
         #     not diagnoses (RB-22). Read on the whole line before any sentence or compound split.
         advice_spans = []
         for sec, start, end, content in lines:
+            if (start, end) in ros_set:
+                continue
             if sec in (dx_section, "CHIEF_COMPLAINT", "GENERAL", "PLAN") and self._advice_line(content):
                 advice.append(_strip_format(strip_list_marker(content)))
                 advice_spans.append((start, end))
-        advice_set = set(advice_spans)
+        advice_set = set(advice_spans) | ros_set
 
         for sec, start, end, content in lines:
             if sec != dx_section or (start, end) in advice_set:
@@ -460,6 +550,7 @@ class ClinicalNER:
                 if len(sent) < 3 or DATE_LINE.match(sent) or PAGE_MARKER.match(sent):
                     continue
                 diagnoses.extend(self._diagnoses_from_line(text, sent, s_start))
+        diagnoses.extend(ros_dx)
 
         # 3. Medication-section lines: only lines that look like a prescription (C1)
         for sec, start, end, content in lines:
@@ -514,7 +605,7 @@ class ClinicalNER:
 
         # 3b. Sentence-level NER over all other narrative text (C1)
         self._narrative_entities(text, lines, dx_section, allergy_spans, diagnoses, medications,
-                                 skip=unheaded + advice_spans)
+                                 skip=unheaded + advice_spans + ros_spans)
 
         # 3b'. A drug-like line outside the Rx / diagnosis sections that produced no medication is
         #      parsed anyway: an unknown drug is held for the prescriber, never dropped (RB-12).
@@ -676,6 +767,7 @@ class ClinicalNER:
         used += [(m.evidence[0].start, m.evidence[0].end, "medication") for m in medications if m.evidence]
         used += [(s, e, "allergy") for s, e in allergy_spans] + accounted
         used += [(d.evidence[0].start, d.evidence[0].end, "unheaded_diagnosis_candidate") for d in cand]
+        used += [(s, e, "review_of_systems") for s, e in ros_spans]
         used += [(s, e, "advice") for s, e in advice_spans]
         line_accounting = account_lines(original_text, section_lines, used, injected_spans,
                                         advice_sections=("ADVICE", "FOLLOW_UP", "MEDICATIONS", "PLAN"),

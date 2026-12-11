@@ -1,7 +1,7 @@
 {
   "corpus": {
     "corpus_hash": "c268887d1d56055334ace9c5fd0f8985e8c2eec06d0abac1158b2e29ce9b6b57",
-    "code": "3b947b07cd8f7c8b",
+    "code": "b345f68d6fc20bda",
     "n": 2000,
     "seed": 4101,
     "profile": "dev"
@@ -31,20 +31,20 @@
       ]
     },
     "alert_precision": {
-      "value": 0.3329,
+      "value": 0.334,
       "k": 541,
-      "n": 1625,
+      "n": 1620,
       "ci95": [
-        0.3104,
-        0.3562
+        0.3114,
+        0.3573
       ],
       "scope": "all displayed alerts, incl. minor informational flags"
     },
     "latency_p95": {
-      "value": 1.6442,
+      "value": 2.3464,
       "n": 2000
     },
-    "latency_max": 5.6435,
+    "latency_max": 9.9838,
     "doc_review_or_hold": {
       "value": 0.9645,
       "k": 1929,
@@ -64,21 +64,21 @@
       ]
     },
     "flagged_line_rate": {
-      "value": 0.0342,
-      "k": 2654,
+      "value": 0.0341,
+      "k": 2648,
       "n": 77655,
       "ci95": [
-        0.0329,
-        0.0355
+        0.0328,
+        0.0354
       ]
     },
     "ignored_line_rate": {
-      "value": 0.6117,
-      "k": 47503,
+      "value": 0.503,
+      "k": 39057,
       "n": 77655,
       "ci95": [
-        0.6083,
-        0.6151
+        0.4994,
+        0.5065
       ]
     }
   },
@@ -208,12 +208,12 @@
         ]
       },
       "alert_precision": {
-        "value": 0.2818,
+        "value": 0.2881,
         "k": 51,
-        "n": 181,
+        "n": 177,
         "ci95": [
-          0.2213,
-          0.3513
+          0.2265,
+          0.3588
         ],
         "scope": "all displayed alerts, incl. minor informational flags"
       },
@@ -263,16 +263,16 @@
         ]
       },
       "ignored_line_rate": {
-        "value": 0.3764,
-        "k": 839,
+        "value": 0.3576,
+        "k": 797,
         "n": 2229,
         "ci95": [
-          0.3565,
-          0.3967
+          0.3379,
+          0.3777
         ]
       },
-      "latency_p95": 2.0494,
-      "latency_max": 5.6435
+      "latency_p95": 2.9,
+      "latency_max": 9.9838
     },
     "dermatology": {
       "notes": 133,
@@ -344,25 +344,25 @@
         ]
       },
       "flagged_line_rate": {
-        "value": 0.0771,
-        "k": 161,
+        "value": 0.0776,
+        "k": 162,
         "n": 2087,
         "ci95": [
-          0.0665,
-          0.0894
+          0.0669,
+          0.0899
         ]
       },
       "ignored_line_rate": {
-        "value": 0.3819,
-        "k": 797,
+        "value": 0.3608,
+        "k": 753,
         "n": 2087,
         "ci95": [
-          0.3613,
-          0.4029
+          0.3405,
+          0.3816
         ]
       },
-      "latency_p95": 1.4318,
-      "latency_max": 2.845
+      "latency_p95": 1.7707,
+      "latency_max": 4.0784
     },
     "emergency": {
       "notes": 133,
@@ -388,12 +388,12 @@
         ]
       },
       "alert_precision": {
-        "value": 0.2014,
+        "value": 0.2029,
         "k": 28,
-        "n": 139,
+        "n": 138,
         "ci95": [
-          0.1432,
-          0.2757
+          0.1443,
+          0.2776
         ],
         "scope": "all displayed alerts, incl. minor informational flags"
       },
@@ -434,25 +434,25 @@
         ]
       },
       "flagged_line_rate": {
-        "value": 0.0116,
-        "k": 185,
+        "value": 0.0117,
+        "k": 186,
         "n": 15930,
         "ci95": [
           0.0101,
-          0.0134
+          0.0135
         ]
       },
       "ignored_line_rate": {
-        "value": 0.7675,
-        "k": 12227,
+        "value": 0.6202,
+        "k": 9880,
         "n": 15930,
         "ci95": [
-          0.7609,
-          0.774
+          0.6126,
+          0.6277
         ]
       },
-      "latency_p95": 1.5394,
-      "latency_max": 2.6045
+      "latency_p95": 2.2008,
+      "latency_max": 3.9187
     },
     "endocrine": {
       "notes": 134,
@@ -533,16 +533,16 @@
         ]
       },
       "ignored_line_rate": {
-        "value": 0.3816,
-        "k": 820,
+        "value": 0.3625,
+        "k": 779,
         "n": 2149,
         "ci95": [
-          0.3613,
-          0.4023
+          0.3424,
+          0.383
         ]
       },
-      "latency_p95": 1.4339,
-      "latency_max": 1.8153
+      "latency_p95": 1.9745,
+      "latency_max": 2.5986
     },
     "geriatrics": {
       "notes": 133,
@@ -623,16 +623,16 @@
         ]
       },
       "ignored_line_rate": {
-        "value": 0.3839,
-        "k": 784,
+        "value": 0.3639,
+        "k": 743,
         "n": 2042,
         "ci95": [
-          0.3631,
-          0.4052
+          0.3433,
+          0.385
         ]
       },
-      "latency_p95": 1.6442,
-      "latency_max": 3.7316
+      "latency_p95": 2.5431,
+      "latency_max": 5.8249
     },
     "gi": {
       "notes": 134,
@@ -704,25 +704,25 @@
         ]
       },
       "flagged_line_rate": {
-        "value": 0.0091,
-        "k": 165,
+        "value": 0.009,
+        "k": 164,
         "n": 18177,
         "ci95": [
-          0.0078,
-          0.0106
+          0.0077,
+          0.0105
         ]
       },
       "ignored_line_rate": {
-        "value": 0.6746,
-        "k": 12263,
+        "value": 0.5224,
+        "k": 9496,
         "n": 18177,
         "ci95": [
-          0.6678,
-          0.6814
+          0.5152,
+          0.5297
         ]
       },
-      "latency_p95": 2.4939,
-      "latency_max": 3.3166
+      "latency_p95": 3.5039,
+      "latency_max": 4.7673
     },
     "infection": {
       "notes": 133,
@@ -794,25 +794,25 @@
         ]
       },
       "flagged_line_rate": {
-        "value": 0.0807,
-        "k": 173,
+        "value": 0.0798,
+        "k": 171,
         "n": 2143,
         "ci95": [
-          0.0699,
-          0.093
+          0.0691,
+          0.092
         ]
       },
       "ignored_line_rate": {
-        "value": 0.3794,
-        "k": 813,
+        "value": 0.3593,
+        "k": 770,
         "n": 2143,
         "ci95": [
-          0.3591,
-          0.4001
+          0.3393,
+          0.3799
         ]
       },
-      "latency_p95": 1.3094,
-      "latency_max": 4.4424
+      "latency_p95": 1.7488,
+      "latency_max": 4.6939
     },
     "msk": {
       "notes": 133,
@@ -884,25 +884,25 @@
         ]
       },
       "flagged_line_rate": {
-        "value": 0.0824,
-        "k": 178,
+        "value": 0.0819,
+        "k": 177,
         "n": 2160,
         "ci95": [
-          0.0715,
-          0.0948
+          0.0711,
+          0.0943
         ]
       },
       "ignored_line_rate": {
-        "value": 0.3741,
-        "k": 808,
+        "value": 0.3519,
+        "k": 760,
         "n": 2160,
         "ci95": [
-          0.3539,
-          0.3947
+          0.332,
+          0.3722
         ]
       },
-      "latency_p95": 1.5223,
-      "latency_max": 3.9323
+      "latency_p95": 1.8274,
+      "latency_max": 6.9553
     },
     "neuro": {
       "notes": 133,
@@ -983,16 +983,16 @@
         ]
       },
       "ignored_line_rate": {
-        "value": 0.4009,
-        "k": 821,
+        "value": 0.3794,
+        "k": 777,
         "n": 2048,
         "ci95": [
-          0.3799,
-          0.4223
+          0.3586,
+          0.4006
         ]
       },
-      "latency_p95": 1.57,
-      "latency_max": 2.727
+      "latency_p95": 2.3488,
+      "latency_max": 5.4016
     },
     "obstetrics": {
       "notes": 133,
@@ -1064,25 +1064,25 @@
         ]
       },
       "flagged_line_rate": {
-        "value": 0.081,
-        "k": 173,
+        "value": 0.0805,
+        "k": 172,
         "n": 2136,
         "ci95": [
-          0.0702,
-          0.0933
+          0.0697,
+          0.0928
         ]
       },
       "ignored_line_rate": {
-        "value": 0.3544,
-        "k": 757,
+        "value": 0.3291,
+        "k": 703,
         "n": 2136,
         "ci95": [
-          0.3344,
-          0.3749
+          0.3095,
+          0.3493
         ]
       },
-      "latency_p95": 1.6362,
-      "latency_max": 2.0038
+      "latency_p95": 2.3464,
+      "latency_max": 3.1031
     },
     "oncology": {
       "notes": 133,
@@ -1154,25 +1154,25 @@
         ]
       },
       "flagged_line_rate": {
-        "value": 0.009,
-        "k": 164,
+        "value": 0.0089,
+        "k": 162,
         "n": 18147,
         "ci95": [
-          0.0078,
-          0.0105
+          0.0077,
+          0.0104
         ]
       },
       "ignored_line_rate": {
-        "value": 0.7423,
-        "k": 13471,
+        "value": 0.5874,
+        "k": 10659,
         "n": 18147,
         "ci95": [
-          0.7359,
-          0.7486
+          0.5802,
+          0.5945
         ]
       },
-      "latency_p95": 1.5827,
-      "latency_max": 4.5528
+      "latency_p95": 2.65,
+      "latency_max": 4.5319
     },
     "paediatrics": {
       "notes": 133,
@@ -1244,25 +1244,25 @@
         ]
       },
       "flagged_line_rate": {
-        "value": 0.0848,
-        "k": 174,
+        "value": 0.0843,
+        "k": 173,
         "n": 2052,
         "ci95": [
-          0.0735,
-          0.0976
+          0.073,
+          0.0971
         ]
       },
       "ignored_line_rate": {
-        "value": 0.3879,
-        "k": 796,
+        "value": 0.3665,
+        "k": 752,
         "n": 2052,
         "ci95": [
-          0.3671,
-          0.4092
+          0.3459,
+          0.3876
         ]
       },
-      "latency_p95": 1.7196,
-      "latency_max": 2.6021
+      "latency_p95": 2.3746,
+      "latency_max": 6.7155
     },
     "psych": {
       "notes": 133,
@@ -1343,16 +1343,16 @@
         ]
       },
       "ignored_line_rate": {
-        "value": 0.3585,
-        "k": 755,
+        "value": 0.34,
+        "k": 716,
         "n": 2106,
         "ci95": [
-          0.3383,
-          0.3792
+          0.3201,
+          0.3605
         ]
       },
-      "latency_p95": 1.5898,
-      "latency_max": 2.6024
+      "latency_p95": 2.1683,
+      "latency_max": 3.8666
     },
     "renal": {
       "notes": 134,
@@ -1397,12 +1397,12 @@
         ]
       },
       "dx_abstention": {
-        "value": 0.0658,
-        "k": 24,
-        "n": 365,
+        "value": 0.0632,
+        "k": 23,
+        "n": 364,
         "ci95": [
-          0.0446,
-          0.096
+          0.0425,
+          0.093
         ]
       },
       "doc_review_or_hold": {
@@ -1433,16 +1433,16 @@
         ]
       },
       "ignored_line_rate": {
-        "value": 0.3576,
-        "k": 761,
+        "value": 0.3369,
+        "k": 717,
         "n": 2128,
         "ci95": [
-          0.3375,
-          0.3782
+          0.3172,
+          0.3573
         ]
       },
-      "latency_p95": 1.4471,
-      "latency_max": 2.1265
+      "latency_p95": 2.2257,
+      "latency_max": 3.8235
     },
     "respiratory": {
       "notes": 134,
@@ -1523,16 +1523,16 @@
         ]
       },
       "ignored_line_rate": {
-        "value": 0.3729,
-        "k": 791,
+        "value": 0.356,
+        "k": 755,
         "n": 2121,
         "ci95": [
-          0.3526,
-          0.3937
+          0.3359,
+          0.3766
         ]
       },
-      "latency_p95": 1.7565,
-      "latency_max": 3.5248
+      "latency_p95": 2.3257,
+      "latency_max": 4.9444
     }
   },
   "known_gaps": [],

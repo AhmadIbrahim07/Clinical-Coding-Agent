@@ -168,7 +168,7 @@ def _pool(orch, text):
     ("NASH", "K75.81", ("K70",)),
     ("Non-alcoholic steatohepatitis", "K75.81", ("K70",)),
     ("Alcoholic fatty liver", "K70.0", ()),
-    ("Non-diabetic hypoglycemia", None, ("E08", "E09", "E10", "E11", "E13")),     # E16.2: see the xfail below
+    ("Non-diabetic hypoglycemia", "E16.2", ("E08", "E09", "E10", "E11", "E13")),   # RB-23 fixed in fixes-5 (E15: test_fixes_5)
     ("Non-infective gastroenteritis", "K52.9", ("A09",)),
     ("Hypoglycemia without diabetes", "E16.2", ("E08", "E09", "E10", "E11", "E13")),
 ])
@@ -183,9 +183,9 @@ def test_negated_prefix_mentions_never_retrieve_or_select_the_positive_code(orch
 
 
 @store
-@pytest.mark.xfail(strict=True, reason="RB-23: the fused variant matches E15 'Nondiabetic hypoglycemic coma' "
-                                       "(coma not documented); FY2027 index gives E16.2 for hypoglycemia NOS")
 def test_non_diabetic_hypoglycemia_codes_e16_2(orch):
+    # RB-23 (fixes-5): E15 "Nondiabetic hypoglycemic coma" adds coma, which is not documented
+    # (coma qualifier, data/coding/alternative_qualifiers.json); FY2027 index gives E16.2 for hypoglycemia NOS.
     res = run(orch, "Age: 45 years\nSex: Male\nDiagnosis:\nNon-diabetic hypoglycemia\n")
     assert res.diagnoses[0].codes[0].code == "E16.2"
 
