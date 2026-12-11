@@ -112,6 +112,21 @@ python scripts/eval_baseline.py --backend stub --out reports/baseline_stub.json 
 python scripts/alert_fp_analysis.py                                   # -> reports/alert_precision_analysis.md
 ```
 The report shows where each ICD error starts: NER, assertion, retrieval (recall@10), cut-off, or ranking. CI (`eval-gate` job) reruns the stub evaluation and fails if `icd_top1_full` or `severe_alert_recall` drop more than 2 points below `reports/baseline_stub.json`. If you change the dataset, regenerate both baselines in the same commit.
+
+**Results on synthetic_v1** (FY2027 store, 300 synthetic engineer-labelled records; not a gold set and not evidence of clinical performance). Measured 2026-12-11 on `main` after fixes-4; the LLM column is ADR 0004's chosen configuration (`openai/gpt-oss-120b`, rewrite + selector, embeddings on), synthetic tenant only, flags off by default:
+
+| Metric | All off | Embeddings | Embeddings + LLM |
+|---|---|---|---|
+| ICD top-1 (full code) | 0.845 | 0.845 | 0.948 |
+| ICD top-1 (3-char) | 0.868 | 0.868 | 0.972 |
+| Candidate recall@10 | 0.818 | 0.829 | 0.868 |
+| ECE | 0.042 | 0.042 | 0.015 |
+| Severe-alert recall | 1.000 | 1.000 | 1.000 |
+| Alert precision | 0.714 | 0.714 | 0.714 |
+| Top-1 paraphrase / abbreviation | 0.408 / 0.607 | 0.408 / 0.607 | 0.775 / 0.893 |
+| Top-1 misspelling / rare | 0.910 / 0.951 | 0.910 / 0.951 | 1.000 / 0.951 |
+
+LLM latency reference (Groq free tier, 2026-12-08): P95 9.4 s per document excluding rate-limit waits, 13.3 s wall-clock. Details and caveats: `docs/adr/0004-llm-rewrite-selector.md`.
 **Robustness harness (ADR 0006).** `python scripts/robustness_run.py` generates 2,000 perturbed synthetic notes (seed 4101; resumable, ~1 h on a CPU laptop), checks 13 safety invariants and writes `reports/robustness_report.md` and `reports/failure_triage.md`. Known gaps live in `data/eval/robustness_known_gaps.json`, each linked to a BACKLOG item; any other violation fails `tests/test_robustness_properties.py` (hypothesis, 200 examples in CI; `HYPOTHESIS_PROFILE=full` for 2,000+).
 See `docs/ANNOTATION_GUIDELINE.md`, `docs/SECURITY_TESTING.md`, `docs/PILOT_PLAN.md` and `docs/REGULATORY_NOTES.md`.
 

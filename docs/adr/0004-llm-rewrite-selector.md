@@ -1,9 +1,9 @@
 # ADR 0004: LLM query rewrite and LLM code selector (Groq, synthetic data only)
 
-- Status: **in progress**. Both flags are off by default. Round 1 on dev found a merge-order bug in
-  the rewrite, which is now fixed. Round 2 on dev chose large rewrite+selector. The single
-  synthetic_v1 evaluation completed on 2026-12-08: top-1 0.816 → 0.948, with no misspelling or rare
-  drop. Use is limited to synthetic tenants.
+- Status: **Accepted** (2026-12-11). Both flags are off by default. Round 1 on dev found a
+  merge-order bug in the rewrite, which is now fixed. Round 2 on dev chose large rewrite+selector. The
+  single synthetic_v1 evaluation completed on 2026-12-08: top-1 0.816 → 0.948, with no misspelling or
+  rare drop. Re-measured unchanged after fixes-3/4 (2026-12-11). Use is limited to synthetic tenants.
 - Date: 2026-12-05
 - Applies to: `src/llm/provider.py` (`GroqProvider`), `src/llm/gate.py`,
   `src/coding/llm_rewrite.py`, `src/coding/selector.py`, `ICDRetriever.candidate_pool`
@@ -313,6 +313,53 @@ and `.md`.
 - **Latency is not comparable with the 2026-12-08 run.** 653 of 659 calls came from the cache, so
   the P95 of 2.03 s measures cache lookups, not Groq. The P95 figures of 9.4 s (excluding waits)
   and 13.3 s (wall-clock) above remain the latency reference.
+
+### synthetic_v1: re-measured after fixes-3/4 (2026-12-11)
+
+Same configuration (`openai/gpt-oss-120b`, rewrite + selector, embeddings on, tenant
+`eval-synthetic`, same gating), run on `main` after robustness-fixes-1/2, fixes-3 (age/sex conflicts
+never recode, MCE edit lists, alert merge) and fixes-4 (BRU-4 merge guard, negated-prefix qualifiers,
+advice lines). Outputs went to a scratch directory; `reports/llm_eval.json` was not rewritten. A
+scratch wrapper around the same harness also dumped each diagnosis's rule flags, for the checks below.
+
+Stop conditions fixed in advance, all passed:
+- no severe alert lost: 45/45 planted severe alerts found in every run, checked record by record;
+- LLM-on top-1 full not more than 1 point below 0.9482: it is 0.9482;
+- no by-tag top-1 drop over 2 points: no tag changed;
+- no LLM-selected code with an age/sex conflict flag: no `sex_diagnosis_conflict` or
+  `age_diagnosis_conflict` in any run (103 diagnoses were touched by the rewrite or the selector).
+
+| Metric | all off 12-09 → 12-11 | embeddings 12-09 → 12-11 | embeddings + LLM 12-09 → 12-11 |
+|---|---|---|---|
+| icd_top1_full | 0.8446 → 0.8446 | 0.8446 → 0.8446 | 0.9482 → 0.9482 |
+| icd_top1_3char | 0.8679 → 0.8679 | 0.8679 → 0.8679 | 0.9715 → 0.9715 |
+| candidate_recall_at_10 | 0.8184 → 0.8184 | 0.8289 → 0.8289 | 0.8684 → 0.8684 |
+| ece | 0.0419 → 0.0419 | 0.0419 → 0.0419 | 0.0151 → 0.0151 |
+| severe_alert_recall | 1.000 → 1.000 | 1.000 → 1.000 | 1.000 → 1.000 |
+| alert_precision | 0.672 → 0.714 | not recorded → 0.714 | not recorded → 0.714 |
+| P95 s, wall-clock | 1.71 → 1.22 | 2.43 → 1.29 | 2.03 → 1.68 (cache) |
+| P95 s, excluding rate-limit waits | 1.71 → 1.22 | 2.43 → 1.29 | 2.03 → 1.68 (cache) |
+
+Top-1 by tag, embeddings + LLM (unchanged): paraphrase 0.775 (38/49), abbreviation 0.893 (50/56),
+misspelling 1.000 (67/67), rare 0.951 (58/61), combination 1.000 (69/69), control 1.000 (84/84).
+All off and embeddings: unchanged too (paraphrase 0.408, abbreviation 0.607, misspelling 0.910,
+rare 0.951, combination 1.000, control 1.000).
+
+Error buckets (unchanged): all off 326 correct / 39 retrieval_miss / 10 cutoff_drop; embeddings 326 /
+35 / 14; embeddings + LLM 366 / 9 / 0; ner_miss 6 and ranking_miss 5 in every run.
+
+**Groq usage:** 0 new calls, 0 tokens, 619 cache hits, 0 retries, 0 errors, 0 s waiting (12-09: 6
+calls, 2,238 + 563 tokens, 653 cache hits). Every prompt sent was byte-identical to one already
+cached, so every mention and candidate list the LLM did see was unchanged. 40 fewer LLM lookups than on 12-09 (619
+vs 659); the cause was not traced (no per-record dump exists for 12-09) and it changed no result.
+Alert precision 0.672 → 0.714 comes from the fixes-3 alert merge and is the same with or without the
+LLM, which never touches safety checks.
+
+**Reading.** fixes-3 and fixes-4 did not change the LLM result: top-1 0.9482, every tag and every
+error bucket are identical. The negated-qualifier filter could in principle reach the 16 "without
+complications" mentions; it did not change any prompt. The latency figures measure cache lookups;
+the 2026-12-08 figures (9.4 s excluding waits, 13.3 s wall-clock) remain the latency reference.
+Status set to Accepted; the flags stay off by default and synthetic-tenant only.
 
 ## Caveats
 
