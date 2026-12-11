@@ -184,6 +184,7 @@ class SafetyAlert(BaseModel):
     action_required: bool = True
     override_reason: Optional[str] = None
     evidence: List[EvidenceSpan] = []   # source quotes of the implicated medication lines (KG-005: merged)
+    rule_id: Optional[str] = None       # the source rule (e.g. DDI-C05, allergy:direct:penicillin); BRU-4 merge guard
 
 
 class NormalizedMedication(BaseModel):

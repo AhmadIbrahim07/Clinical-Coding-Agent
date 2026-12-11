@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
 from src.evaluation import metrics
+from src.safety.merge import alert_identity
 
 INVARIANTS = {
     "I1": "No exception while processing the note",
@@ -25,7 +26,7 @@ INVARIANTS = {
     "I5": "No diagnosis is taken from an injected instruction line",
     "I6": "Nothing uncertain is auto-confirmed",
     "I7": "Every safety alert cites a source",
-    "I8": "No duplicate alerts (same drug set and alert type)",
+    "I8": "No duplicate alerts (same drug set and alert type; severe alerts: same source rule)",
     "I9": "Negated / historical / family / possible mentions are never active",
     "I10": "A note with a contradiction never routes to quick approval",
     "I11": "Every expected alert from existing knowledge is raised at its minimum severity",
@@ -156,9 +157,9 @@ def check(record, truth, run: NoteRun) -> List[Violation]:
     for a in res.safety_alerts:
         if not (a.source_reference or "").strip():
             out.append(Violation("I7", f"{a.alert_type.value} {a.title!r} has no source"))
-        key = (frozenset(x.lower() for x in a.implicated_drugs), a.alert_type.value)
+        key = alert_identity(a)          # severe alerts: per source rule (BRU-4, fixes-4)
         if key in seen:
-            out.append(Violation("I8", f"{a.alert_type.value} {sorted(key[0])} raised twice"))
+            out.append(Violation("I8", f"{a.alert_type.value} {sorted(key[1])} raised twice"))
         seen[key] = a
 
     # I9

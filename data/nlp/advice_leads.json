@@ -1,0 +1,21 @@
+{
+  "_meta": {
+    "description": "Advice / instruction / plan lines are not diagnoses (RB-22). A line in a diagnosis, complaints, plan or unheaded position whose text starts (after a list marker) with one of these leads, or a table cell that holds only a status word, is read as advice: it goes to the advice list and line accounting marks it 'advice'. A line that carries a prescription (dose form, strength or a dictionary drug) is never advice, so medication extraction is unchanged. Matching is case-insensitive, at the start of the line, word-boundary only; a bare noun ('rest', 'fluids', 'diet') is never a lead, so 'Rest angina', 'Fluid overload' and 'Diet-controlled diabetes' stay diagnoses. Used by src/nlp/ner.py.",
+    "source": "Instruction phrases that produced false diagnoses on the robustness dev corpus after fixes-3 (filler lines 'Advised adequate hydration and rest.', 'Follow up in two weeks or earlier if worse.', 'Plan discussed with patient, who agrees.', table status cells 'continue') plus common prescription-advice verbs. Phrases only; no clinical content."
+  },
+  "leads": [
+    "advised", "advise", "advice", "advising",
+    "continue", "continued", "discontinue", "stop",
+    "follow up", "follow-up", "followup", "f/u",
+    "plan discussed", "discussed with", "explained to", "explained",
+    "return if", "return to", "return for", "come back",
+    "review in", "review after", "review on", "review with",
+    "encouraged", "counselled", "counseled", "reassured", "reassurance",
+    "avoid", "drink", "take plenty", "plenty of", "maintain adequate",
+    "keep well", "patient agrees", "patient advised"
+  ],
+  "status_cells": [
+    "continue", "continued", "stop", "stopped", "hold", "held", "start", "started",
+    "ongoing", "discontinue", "discontinued", "same", "as before"
+  ]
+}

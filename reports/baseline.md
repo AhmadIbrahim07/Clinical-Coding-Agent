@@ -1,6 +1,6 @@
 # Evaluation baseline (store, FY2027)
 
-Dataset `data/eval/synthetic_v1.jsonl` (300 records, sha256 `e6fc08804bdf`), generated 2026-12-11T08:30:48Z.
+Dataset `data/eval/synthetic_v1.jsonl` (300 records, sha256 `e6fc08804bdf`), generated 2026-12-11T11:03:31Z.
 
 > **NOT a gold set: records are not expert-annotated gold; these numbers are not evidence of clinical performance.**
 
@@ -12,9 +12,9 @@ Dataset `data/eval/synthetic_v1.jsonl` (300 records, sha256 `e6fc08804bdf`), gen
 | severe_alert_recall | 1.0 | yes |
 | alert_precision | 0.7143 |  |
 | ece | 0.0419 |  |
-| latency_p95_seconds | 1.3194 |  |
+| latency_p95_seconds | 1.216 |  |
 | history_zcode_recall | 0.0 |  |
-| latency_p95_excluding_llm_wait_seconds | 1.3194 |  |
+| latency_p95_excluding_llm_wait_seconds | 1.216 |  |
 
 ## Per-stage
 

@@ -71,6 +71,11 @@ CONDITION_ABBREVIATIONS = {
     r"\b(IHD)\b": "Ischemic heart disease",
     r"\b(BPH)\b": "Benign prostatic hyperplasia",
     r"\b(DVT)\b": "Deep vein thrombosis",
+    # FY2027 tabular wording (K76.0 / K75.81 inclusion terms), so a negated qualifier is visible (RB-21)
+    r"\b(NAFLD)\b": "Nonalcoholic fatty liver disease",
+    r"\b(NASH)\b": "Nonalcoholic steatohepatitis",
+    r"\b(MASLD)\b": "Metabolic dysfunction-associated steatotic liver disease",
+    r"\b(MASH)\b": "Metabolic dysfunction-associated steatohepatitis",
 }
 
 
@@ -116,11 +121,14 @@ SECTION_PATTERNS: List[Tuple[str, re.Pattern]] = [
     ("VITALS", re.compile(r"(?i)\b(vitals|vital\s+signs|physical\s+examination|o/e|exam)\s*(?:\([^)\n]{1,30}\)\s*)?:", re.IGNORECASE)),
     # Examination findings are a section of their own: not coded as diagnoses (not a narrative section).
     ("EXAMINATION", re.compile(r"(?i)\b(examination|on\s+examination|general\s+examination|systemic\s+examination)\s*(?:\([^)\n]{1,30}\)\s*)?:", re.IGNORECASE)),
-    ("DIAGNOSIS", re.compile(r"(?i)\b(diagnosis|impression|assessment|dx|diagnoses)\s*(?:\([^)\n]{1,30}\)\s*)?:", re.IGNORECASE)),
+    ("DIAGNOSIS", re.compile(r"(?i)\b(assessment\s*(?:and|&)\s*plan|impression\s*(?:and|&)\s*plan|a\s*&\s*p|diagnosis|impression|assessment|dx|diagnoses)\s*(?:\([^)\n]{1,30}\)\s*)?:", re.IGNORECASE)),
     ("MEDICATIONS", re.compile(r"(?i)\b(medications?|medicines?|meds|rx|prescriptions?|current\s+medications|treatment\s+plan|treatment)\s*(?:\([^)\n]{1,30}\)\s*)?:", re.IGNORECASE)),
     ("INVESTIGATIONS", re.compile(r"(?i)\b(investigations?|labs|diagnostic\s+tests|tests\s+ordered)\s*(?:\([^)\n]{1,30}\)\s*)?:", re.IGNORECASE)),
     ("ADVICE", re.compile(r"(?i)\b(advice|instructions|lifestyle|diet|counseling)\s*(?:\([^)\n]{1,30}\)\s*)?:", re.IGNORECASE)),
-    ("FOLLOW_UP", re.compile(r"(?i)\b(follow\s*-?\s*up|review|next\s+visit)\s*(?:\([^)\n]{1,30}\)\s*)?:", re.IGNORECASE))
+    ("FOLLOW_UP", re.compile(r"(?i)\b(follow\s*-?\s*up|review|next\s+visit)\s*(?:\([^)\n]{1,30}\)\s*)?:", re.IGNORECASE)),
+    # A standalone "Plan:" heading (RB-22). "Assessment and Plan" / "A&P" / "Impression and Plan" stay
+    # diagnosis sections (above); "Treatment plan" is a medication section. Anchored at the line start.
+    ("PLAN", re.compile(r"(?i)^\s*(?:management\s+)?plan(?:\s+of\s+care)?\s*(?:\([^)\n]{1,30}\)\s*)?:")),
 ]
 
 

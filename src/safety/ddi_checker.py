@@ -93,6 +93,8 @@ class DDIChecker:
                 clinical_rationale=primary.clinical_rationale,
                 source_reference=" | ".join(refs),
                 action_required=any(f.action_required for f in findings),
+                # One interaction, several citations: every source rule is recorded (fixes-4 decision).
+                rule_id="|".join(dict.fromkeys(f.rule_id for f in findings if f.rule_id)) or None,
             )
             alerts.append(alert)
             for med in {a.id: a, b.id: b}.values():
