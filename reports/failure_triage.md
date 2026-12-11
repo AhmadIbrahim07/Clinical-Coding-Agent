@@ -3,23 +3,23 @@
 Every scoring failure and invariant violation in exactly one cluster (src/evaluation/robustness/triage.py).
 Synthetic, engineer-labelled notes; no fixes in this phase.
 
-Total failures: **2767**
+Total failures: **2758**
 
 | Cluster | Count | Top kinds | Top perturbations |
 |---|---:|---|---|
-| alert_noise | 1084 | alert_fp 1084 | p:scenario 670, p:layout_table 398, p:headings_synonym 346 |
+| alert_noise | 1079 | alert_fp 1079 | p:scenario 666, p:layout_table 397, p:headings_synonym 345 |
 | ranking | 636 | ranking_miss 636 | p:scenario 255, p:layout_table 221, p:headings_synonym 216 |
 | retrieval | 624 | retrieval_miss 345, cutoff_drop 279 | p:abbreviate 297, p:headings_synonym 227, p:scenario 219 |
-| extraction | 310 | dx_spurious 213, ner_miss 60, med_spurious 37 | p:headings_none 213, p:duplicate_lines 156, p:layout_table 147 |
+| extraction | 306 | dx_spurious 212, ner_miss 60, med_spurious 34 | p:headings_none 209, p:duplicate_lines 156, p:layout_table 145 |
 | knowledge_gap | 113 | future_rule 113 | p:scenario 113, p:layout_table 47, p:abbreviate 40 |
 | assertion | 0 |  |  |
 | units | 0 |  |  |
 | rules | 0 |  |  |
 | other | 0 |  |  |
 
-## extraction (310)
+## extraction (306)
 
-By area: cardiology 16, dermatology 22, emergency 21, endocrine 13, geriatrics 14, gi 20, infection 21, msk 32, neuro 20, obstetrics 18, oncology 11, paediatrics 35, psych 32, renal 17, respiratory 18
+By area: cardiology 16, dermatology 21, emergency 19, endocrine 13, geriatrics 14, gi 20, infection 21, msk 32, neuro 20, obstetrics 18, oncology 11, paediatrics 35, psych 32, renal 16, respiratory 18
 
 - `rb-dev-endocrine-410100002` dx_spurious: 'Vitamin D deficiency'
 - `rb-dev-geriatrics-410100013` dx_spurious: 'Presbycusis'
@@ -49,9 +49,9 @@ By area: cardiology 17, emergency 18, geriatrics 24, gi 17, obstetrics 15, psych
 - `rb-dev-psych-410100081` future_rule: hyponatraemia_ssri_thiazide ['Sertraline'] >= major
 - `rb-dev-geriatrics-410100103` future_rule: hyponatraemia_ssri_thiazide ['Sertraline'] >= major
 
-## alert_noise (1084)
+## alert_noise (1079)
 
-By area: cardiology 130, dermatology 47, emergency 111, endocrine 74, geriatrics 41, gi 63, infection 67, msk 116, neuro 48, obstetrics 72, oncology 55, paediatrics 46, psych 82, renal 78, respiratory 54
+By area: cardiology 126, dermatology 47, emergency 110, endocrine 74, geriatrics 41, gi 63, infection 67, msk 116, neuro 48, obstetrics 72, oncology 55, paediatrics 46, psych 82, renal 78, respiratory 54
 
 - `rb-dev-endocrine-410100002` alert_fp: drug_drug_interaction moderate ['Atorvastatin', 'Montelukast']
 - `rb-dev-respiratory-410100003` alert_fp: drug_drug_interaction moderate ['Cetirizine', 'Propranolol']

@@ -123,10 +123,27 @@ class DoseAndContraindicationChecker:
         alerts.append(alert)
         med.alerts.append(alert)
 
+    # Routes whose mg totals are compared against one another for a max-daily-dose screen (systemic doses);
+    # any other route (sublingual, topical, inhaled ...) only meets a limit written for that route.
+    _SYSTEMIC_ROUTES = frozenset(("oral", "intravenous", "intramuscular", "subcutaneous", "enteral"))
+
+    @classmethod
+    def _route_group(cls, route: Optional[str]) -> Optional[str]:
+        r = (route or "").strip().lower() or None
+        return "systemic" if r in cls._SYSTEMIC_ROUTES else r
+
     def _check_max_dose(self, med: NormalizedMedication, drug_entry: Dict[str, Any], alerts: List[SafetyAlert]):
         max_dose = drug_entry.get("max_daily_dose_mg")
         if not max_dose or med.dose.value is None:
             return  # missing dose is flagged by the parser and routed to hold
+        # The catalog limit belongs to the drug's default route (nitroglycerin: 5 mg/day sublingual). A
+        # prescription on another route is not checked against it; the unchecked dose is flagged, never silent.
+        limit_route = drug_entry.get("max_dose_route") or drug_entry.get("default_route")
+        if med.route and limit_route and self._route_group(med.route) != self._route_group(limit_route):
+            flag = f"max_dose_reference_not_for_route:{med.route} (limit is for {limit_route})"
+            if flag not in med.parse_flags:
+                med.parse_flags.append(flag)
+            return
         ref_unit = "mg"
         per_unit = convert(med.dose.value, med.dose.unit, ref_unit)
         if per_unit is None:

@@ -218,11 +218,26 @@ def _load_qualifiers() -> List[Dict[str, Any]]:
         return _qualifiers
 
 
-def unsupported_qualifier(title: str, document_text: str) -> Optional[str]:
-    """The first qualifier the code title adds that the note never mentions, or None."""
-    t = (title or "").lower()
+# A title clause "without X" / "not X" (up to the next "with", comma, semicolon or bracket) does not add X:
+# "Hepatic failure, unspecified without coma" adds no coma.
+_TITLE_NEGATED_CLAUSE = re.compile(r"\b(?:without|not)\b.*?(?=\bwith\b|[,;()\[\]]|$)", re.IGNORECASE)
+
+
+def _asserted_title(title: str) -> str:
+    return _TITLE_NEGATED_CLAUSE.sub(" ", (title or "").lower())
+
+
+def unsupported_qualifier(title: str, document_text: str, selected: bool = False) -> Optional[str]:
+    """The first qualifier the code title adds that the note never mentions, or None.
+    selected=True considers only qualifiers marked selected_too (coma, RB-23)."""
+    t = _asserted_title(title)
     for q in _load_qualifiers():
-        if not has_any_term(t, q["title_terms"]):
+        if selected and not q.get("selected_too"):
+            continue
+        tq = t
+        for x in q.get("title_exclude_terms", []):          # "coma scale" is a scale, not coma
+            tq = re.sub(rf"(?<![a-z0-9]){re.escape(x)}(?![a-z0-9])", " ", tq)
+        if not has_any_term(tq, q["title_terms"]):
             continue
         if has_any_term(document_text or "", q["note_terms"]) or any(p.search(document_text or "") for p in q["_patterns"]):
             continue
@@ -230,21 +245,47 @@ def unsupported_qualifier(title: str, document_text: str) -> Optional[str]:
     return None
 
 
+def drop_overspecified_selected(diagnoses: List[CodedDiagnosis], document_text: str) -> None:
+    """RB-23: while the SELECTED code's title adds a selected_too qualifier (coma) the note never documents,
+    drop it so the next candidate is selected. Runs before apply() (which drops weak alternatives), so the
+    documented condition's own code (E16.2 under E15) is still there to stand."""
+    for d in diagnoses:
+        dropped = []
+        while d.codes:
+            q = unsupported_qualifier(d.codes[0].title, document_text, selected=True)
+            if not q:
+                break
+            dropped.append(f"{d.codes[0].code} ({q})")
+            d.codes = d.codes[1:]
+        if dropped:
+            for i, c in enumerate(d.codes, 1):
+                c.rank = i
+            if not d.codes:
+                d.status = CodingStatus.NEEDS_REVIEW
+            flag = "ADVISORY_QUALIFIER_NOT_DOCUMENTED: " + "; ".join(dropped)
+            if flag not in d.rule_flags:
+                d.rule_flags.append(flag)
+
+
 def apply_qualifiers(diagnoses: List[CodedDiagnosis], document_text: str) -> None:
     """Drop ALTERNATIVES whose title adds a qualifier (stoma, neonatal, postprocedural, pregnancy ...)
     that the note never mentions (data/coding/alternative_qualifiers.json). The selected code is
-    never touched; dropped alternatives are not refilled."""
+    touched only by a selected_too qualifier (coma, RB-23): it is an over-specification of the documented
+    condition, so it is dropped and the next candidate stands (none left: no code, never a guess).
+    Dropped codes are not refilled."""
     for d in diagnoses:
-        if len(d.codes) < 2:
+        if not d.codes:
             continue
-        kept, dropped = [d.codes[0]], []
-        for c in d.codes[1:]:
-            q = unsupported_qualifier(c.title, document_text)
+        kept, dropped = [], []
+        for i, c in enumerate(d.codes):
+            q = unsupported_qualifier(c.title, document_text, selected=(i == 0))
             (dropped.append(f"{c.code} ({q})") if q else kept.append(c))
         if dropped:
             for i, c in enumerate(kept, 1):
                 c.rank = i
             d.codes = kept
+            if not kept:
+                d.status = CodingStatus.NEEDS_REVIEW
             flag = "ADVISORY_QUALIFIER_NOT_DOCUMENTED: " + "; ".join(dropped)
             if flag not in d.rule_flags:
                 d.rule_flags.append(flag)

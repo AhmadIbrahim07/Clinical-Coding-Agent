@@ -1,8 +1,8 @@
 {
   "_meta": {
-    "description": "Specific qualifiers in ICD-10-CM code titles. An ALTERNATIVE code (rank 2+) whose title carries one of these qualifiers is dropped when the note never mentions it (title_terms are matched in the code title, note_terms / note_patterns in the whole note, word-boundary matching only). The selected code is never affected. Used by src/coding/plausibility.py apply_qualifiers().",
+    "description": "Specific qualifiers in ICD-10-CM code titles. An ALTERNATIVE code (rank 2+) whose title carries one of these qualifiers is dropped when the note never mentions it (title_terms are matched in the code title, note_terms / note_patterns in the whole note, word-boundary matching only). The selected code is never affected, except by an entry marked selected_too (coma, RB-23), whose title qualifier is an over-specification of the documented condition; the next candidate then stands. A title clause \"without X\" / \"not X\" never adds X. Used by src/coding/plausibility.py apply_qualifiers().",
     "rationale": "ICD-10-CM Official Guidelines I.A.9 and I.B.1: a code is assigned from what the provider documents; a qualifier such as a stoma, a procedure, the perinatal period or pregnancy changes the code and must be documented. An alternative that adds an undocumented qualifier is not a plausible alternative for the documented condition.",
-    "version": "2026.11-1"
+    "version": "2026.12-1"
   },
   "qualifiers": [
     {"id": "stoma",
@@ -50,6 +50,12 @@
      "title_terms": ["prosthetic", "prosthesis", "implant", "implanted", "graft", "transplant", "transplanted",
                      "device", "catheter", "shunt"],
      "note_terms": ["prosthetic", "prosthesis", "implant", "implanted", "graft", "transplant", "transplanted",
-                    "device", "catheter", "catheterized", "shunt", "stent", "pacemaker", "dialysis access"]}
+                    "device", "catheter", "catheterized", "shunt", "stent", "pacemaker", "dialysis access"]},
+    {"id": "coma",
+     "selected_too": true,
+     "rationale": "RB-23 (fixes-5): a title that adds coma (E15 'Nondiabetic hypoglycemic coma', E1x.641 '... with hypoglycemia with coma', K72.x1 hepatic failure with coma, E03.5 myxedema coma) codes a manifestation the note must document. Applies to the selected code too: E15 for 'non-diabetic hypoglycemia' is an over-specification; the FY2027 index gives E16.2 for hypoglycemia NOS. A title saying 'without coma' never adds coma; 'coma scale' / 'Glasgow coma scale' (R40.21-R40.24) names a scale, not coma.",
+     "title_terms": ["coma"],
+     "title_exclude_terms": ["coma scale"],
+     "note_terms": ["coma", "comatose", "unresponsive", "unconscious", "unconsciousness"]}
   ]
 }
