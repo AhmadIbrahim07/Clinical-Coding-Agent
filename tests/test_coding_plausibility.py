@@ -1,11 +1,12 @@
 """
 General coding rules (user request 2026-11-26), not fixes for one note:
 
-1. Age/sex plausibility for every candidate code, from code metadata (data/coding/age_sex_edits.json):
-   chapter scope (perinatal P00-P96 newborn records only; pregnancy O00-O9A maternal records,
-   female, ages 9-64), sex-specific code ranges and organ terms, adult / child / newborn titles.
-   A conflicting candidate is removed (the next one becomes the selection). Unknown age or sex
-   never filters. Alternatives also need a minimum score (ICD_MIN_ALTERNATIVE_SCORE).
+1. Age/sex plausibility for every candidate code, from official code lists (data/coding/mce_edits.json,
+   scripts/build_mce_edits.py): CMS MCE v44 age lists, CMS MCE v41.1 sex lists mapped to FY2027, and
+   the tabular Chapter 16 newborn-records note. A conflict on the selected code never recodes (RB-17,
+   tests/test_robustness_fixes_3.py): the diagnosis keeps its text, gets no code and is flagged. Only a
+   conflicting alternative, or an age conflict from an undocumented newborn / pregnancy qualifier, is
+   dropped. Unknown age or sex never filters. Alternatives also need ICD_MIN_ALTERNATIVE_SCORE.
 2. Only the selected code of a diagnosis can be "confirmed"; every alternative is "suggested".
 3. 'Use additional code' / 'Code first' notes: when the companion information is not documented,
    a non-leading clinician query is raised instead of mandatory review; "if applicable" notes are
@@ -24,14 +25,14 @@ from src.schemas.canonical import CodeCandidate, CodedDiagnosis, CodingStatus
 
 @pytest.mark.parametrize("code,title,age,sex,doc,conflict", [
     # newborn (perinatal) codes
-    ("P39.3", "Neonatal urinary tract infection", 34, "M", "urinary tract infection", "perinatal"),
-    ("P22.0", "Respiratory distress syndrome of newborn", 30, "F", "respiratory distress", "perinatal"),
+    ("P39.3", "Neonatal urinary tract infection", 34, "M", "urinary tract infection", "newborn_record"),
+    ("P22.0", "Respiratory distress syndrome of newborn", 30, "F", "respiratory distress", "newborn_record"),
     ("P59.9", "Neonatal jaundice, unspecified", 4 / 365.25, "M", "neonatal jaundice", None),
     ("P27.1", "Bronchopulmonary dysplasia originating in the perinatal period", 5, "F",
      "bronchopulmonary dysplasia originating in the perinatal period", None),       # guideline I.C.16.a.4
     # pregnancy codes
     ("O23.40", "Unspecified infection of urinary tract in pregnancy, unspecified trimester", 40, "M",
-     "urinary tract infection in pregnancy", "maternity"),
+     "urinary tract infection in pregnancy", "female"),       # MCE sex list (checked before age)
     ("O86.20", "Urinary tract infection following delivery, unspecified", 70, "F", "uti", "maternity"),
     ("O23.40", "Unspecified infection of urinary tract in pregnancy, unspecified trimester", 28, "F",
      "urinary tract infection in pregnancy", None),
@@ -41,7 +42,7 @@ from src.schemas.canonical import CodeCandidate, CodedDiagnosis, CodingStatus
     ("N95.1", "Menopausal and female climacteric states", 60, "M", "menopausal symptoms", "female"),
     ("C53.9", "Malignant neoplasm of cervix uteri, unspecified", 45, "M", "cervical cancer", "female"),
     ("Z80.42", "Family history of malignant neoplasm of prostate", 30, "F", "family history", None),
-    # adult / child titles
+    # adult / child lists (MCE v44)
     ("Z00.00", "Encounter for general adult medical examination without abnormal findings", 6, "M", "checkup", "adult"),
     ("Z00.00", "Encounter for general adult medical examination without abnormal findings", 35, "M", "checkup", None),
     ("Z00.129", "Encounter for routine child health examination without abnormal findings", 40, "F", "checkup",
@@ -66,7 +67,7 @@ def test_unknown_age_and_sex_never_filter(code, title):
 
 def test_unknown_sex_still_applies_age_and_unknown_age_still_applies_sex():
     assert plausibility.conflict("P39.3", "Neonatal urinary tract infection", age_years=40, sex=None,
-                                 documented_text="uti")["rule"] == "perinatal"
+                                 documented_text="uti")["rule"] == "newborn_record"
     assert plausibility.conflict("N40.0", "Benign prostatic hyperplasia", age_years=None, sex="F",
                                  documented_text="bph")["rule"] == "male"
     assert plausibility.conflict("N40.0", "Benign prostatic hyperplasia", age_years=70, sex=None,
@@ -74,33 +75,36 @@ def test_unknown_sex_still_applies_age_and_unknown_age_still_applies_sex():
 
 
 def test_rules_file_cites_its_sources():
-    data = json.loads((settings.DATA_DIR / "coding" / "age_sex_edits.json").read_text(encoding="utf-8"))
-    assert data["_meta"]["source"] and all(r.get("source") for r in data["rules"])
+    data = json.loads((settings.DATA_DIR / "coding" / "mce_edits.json").read_text(encoding="utf-8"))
+    assert all(src.get("url") or src.get("store") for src in data["_meta"]["sources"].values())
+    assert all(v.get("source") for v in list(data["age"].values()) + list(data["sex"].values()))
 
 
 def _cand(code, title, conf, status=CodingStatus.CONFIRMED):
     return CodeCandidate(code=code, title=title, confidence=conf, status=status)
 
 
-def test_apply_removes_conflicts_promotes_next_and_drops_weak_alternatives(monkeypatch):
+def test_apply_drops_an_overspecified_newborn_code_and_weak_alternatives(monkeypatch):
+    # P22.0 adds "newborn", never documented: retrieval over-specification, not the documented condition
     monkeypatch.setattr(settings, "ICD_MIN_ALTERNATIVE_SCORE", 0.80)
     d = CodedDiagnosis(documented_text="Respiratory distress", codes=[
         _cand("P22.0", "Respiratory distress syndrome of newborn", 0.97),
         _cand("R06.03", "Acute respiratory distress", 0.95),
         _cand("J80", "Acute respiratory distress syndrome", 0.90),
         _cand("R06.00", "Dyspnea, unspecified", 0.70)])
-    plausibility.apply([d], age_years=30, sex="F")
+    plausibility.apply([d], age_years=30, sex="F", document_text="Diagnosis:\nRespiratory distress")
     assert [c.code for c in d.codes] == ["R06.03", "J80"]                 # P22.0 removed, weak alternative removed
     assert [c.rank for c in d.codes] == [1, 2]
     assert any(f.startswith("ADVISORY_AGE_SEX_EXCLUDED") and "P22.0" in f for f in d.rule_flags)
 
 
-def test_apply_flags_when_nothing_plausible_is_left():
+def test_apply_never_recodes_a_sex_conflict():
+    # RB-17: the next plausible candidate is NOT promoted; the diagnosis is flagged and left uncoded
     d = CodedDiagnosis(documented_text="Benign prostatic hyperplasia", codes=[
         _cand("N40.0", "Benign prostatic hyperplasia without lower urinary tract symptoms", 0.9),
-        _cand("N40.1", "Benign prostatic hyperplasia with lower urinary tract symptoms", 0.9)])
+        _cand("N85.01", "Benign endometrial hyperplasia", 0.85)])
     plausibility.apply([d], age_years=50, sex="F")
-    assert d.codes == [] and "no_code_plausible_for_age_sex" in d.rule_flags
+    assert d.codes == [] and any(f.startswith("sex_diagnosis_conflict") for f in d.rule_flags)
 
 
 def test_finalize_statuses_only_selection_can_be_confirmed():
@@ -157,7 +161,7 @@ def test_pipeline_male_pregnancy_and_female_prostate_leave_no_wrong_code(orch):
     assert not any(c.startswith("O") for c in _codes(r))
     r = _run(orch, "Age: 52 years\nSex: Female\nDiagnosis:\nBenign prostatic hyperplasia")
     assert not any(c.startswith("N40") for c in _codes(r))
-    assert any(f.startswith(("no_code_plausible_for_age_sex", "ADVISORY_AGE_SEX_EXCLUDED")) for f in r.diagnoses[0].rule_flags)
+    assert _codes(r) == [] and any(f.startswith("sex_diagnosis_conflict") for f in r.diagnoses[0].rule_flags)
 
 
 @real

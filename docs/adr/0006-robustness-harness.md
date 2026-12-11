@@ -300,3 +300,69 @@ a NEW held-out set after all fixes in any case.
 Definition of Done after this PR (dev only): DoD-5 met; DoD-2 met on dev (severe recall 100%);
 DoD-3 met on dev (I14 holds on every note); DoD-1 not met (KG-005, and held-out sets not run);
 DoD-4 not measured (held-out), safety registry clusters now empty on dev.
+
+## fixes-3 result (dev corpus, 2026-12-11)
+Same corpus (`c268887d1d56`), final code, flags off. The held-out sets were not run or opened.
+
+| | Before (fixes-2) | After |
+|---|---:|---:|
+| Clean notes | 1979 | 2000 |
+| Known gap only | 21 | 0 |
+| New failure | 0 | 0 |
+| ICD top-1 | 73.0% | 73.0% |
+| Severe-alert recall | 100.0% (471/471) | 100.0% (471/471) |
+| Alert precision | 32.9% (541/1646) | 33.3% (541/1625) |
+| Documents to review or hold | 96.4% | 96.5% |
+| ...only because lines were flagged | 5.7% | 5.7% |
+| Lines flagged / ignored with a reason | 3.5% / 76.1% | 3.5% / 76.1% |
+
+ICD top-1 per area: unchanged in every area (cardiology 70.0, dermatology 100.0, emergency 81.2,
+endocrine 86.2, geriatrics 51.4, gi 55.2, infection 95.9, msk 66.9, neuro 76.4, obstetrics 52.2,
+oncology 15.7, paediatrics 79.8, psych 92.2, renal 78.5, respiratory 88.9). No severe alert was lost
+on any note (checked note by note against the fixes-2 checkpoint, not only the overall recall).
+
+Fixed: RB-5 (KG-005 removed; the registry is now empty) and RB-17. I1-I14 hold on all 2,000 dev notes.
+
+**RB-17, no recoding on an age/sex conflict.** The selected code of a documented diagnosis that
+conflicts with the recorded sex or age is withheld: the diagnosis keeps its text, gets
+`sex_diagnosis_conflict` / `age_diagnosis_conflict` with the evidence quote and a non-leading query,
+and is never confirmed. Before, the conflicting codes were removed and the next candidate was
+promoted, e.g. "BPH" in a female patient became N85.01 (endometrial hyperplasia). A conflicting
+alternative is still just dropped. The only conflict that lets the next candidate stand is an age
+conflict whose code title adds a newborn, congenital or pregnancy qualifier the note never mentions:
+retrieval over-specification, not the documented condition (P22.0 for "respiratory distress",
+P35.8 for "chickenpox" in an adult). Sex not recorded for a sex-specific code: the code is kept,
+`sex_not_recorded`, never confirmed; sex is never inferred. Unknown age: age edits are not checked.
+
+Edit lists (`data/coding/mce_edits.json`, built by `scripts/build_mce_edits.py`, sources and sha256
+recorded in the file; the hand-written `age_sex_edits.json` was removed):
+- age: CMS MCE v44 (FY2027) newborn / pediatric / maternity / adult lists, all codes valid in FY2027;
+  plus the FY2027 tabular Chapter 16 note (newborn records only) for P00-P96, which the MCE newborn
+  list does not carry, with the Official Guidelines I.C.16.a.4 perinatal-origin exception;
+- sex: CMS deactivated the MCE sex-conflict edit on 10/01/2024 and v44 has no sex lists. The lists
+  are MCE v41.1 (the last official ones; 3,431 female, 529 male codes, all still valid in FY2027).
+  A FY2027 code that did not exist in FY2024 inherits an edit only when every FY2024 billable code of
+  its category had it (44 new O-codes, female). Because CMS retired the edit, a conflict only
+  flags for review; it never blocks.
+
+Review cost (notes where it applies / notes in review ONLY because of it): `sex_diagnosis_conflict`
+17 / 0 (16 are the generator's female-BPH notes, formerly N85.01; 1 is "rest", advice extracted as
+a diagnosis, formerly Y92.523); `sex_not_recorded` 40 / 2 (obstetrics notes with a pregnancy code and
+no sex written); `age_diagnosis_conflict` 0. Geriatrics Dx abstention 2.4% -> 6.6%, top-1 unchanged
+(the recoded code was wrong too).
+
+**RB-5 / KG-005, one high-alert alert per drug.** Tramadol's two risk classes (controlled, ISMP) made
+two `high_alert_medication` alerts. Now one alert per drug per document carries every class and the
+quote of every line the drug is on (`SafetyAlert.evidence`). A document-level merge
+(`src/safety/merge.py`) joins any alerts with the same type and drug set, keeping the highest
+severity, the union of sources and evidence, and action-required if any part needs it, so I8 holds
+for every alert type and merging can never lower severe recall.
+
+synthetic_v1 (flags off, both backends): ICD top-1 (3-char and full), candidate recall, severe recall
+(1.0) and ECE unchanged; alert precision 0.672 -> 0.714. Both committed baselines were regenerated.
+During the PR one intermediate version abstained on "chickenpox" (P35.8 ranked first) on two
+synthetic records; the congenital qualifier was added to the over-specification rule, with a test.
+
+Definition of Done after this PR (dev only): DoD-1 met on dev (zero I1-I14 violations, registry
+empty); held-out and the new held-out set not run, so DoD-1 is not met overall. DoD-2 and DoD-3 met
+on dev; DoD-4 not measured (held-out); DoD-5 met.

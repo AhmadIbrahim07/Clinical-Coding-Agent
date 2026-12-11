@@ -1,16 +1,16 @@
 {
   "corpus": {
     "corpus_hash": "c268887d1d56055334ace9c5fd0f8985e8c2eec06d0abac1158b2e29ce9b6b57",
-    "code": "5be119869dfeb117",
+    "code": "172b91718e0ec2b0",
     "n": 2000,
     "seed": 4101,
     "profile": "dev"
   },
-  "registry_sha256": "f5456429cfdc176a5616c212f03a629c8e46a7cb99aaf3c57832070bc86aaf3e",
+  "registry_sha256": "25152b7eb10b3df9cfe95339c314cd96028cd69f3e7b4ec307f7796adb1d4c15",
   "headline": {
     "notes": 2000,
-    "notes_clean": 1979,
-    "notes_known_gap_only": 21,
+    "notes_clean": 2000,
+    "notes_known_gap_only": 0,
     "notes_new_failure": 0,
     "icd_top1": {
       "value": 0.7296,
@@ -31,27 +31,27 @@
       ]
     },
     "alert_precision": {
-      "value": 0.3287,
+      "value": 0.3329,
       "k": 541,
-      "n": 1646,
+      "n": 1625,
       "ci95": [
-        0.3064,
-        0.3517
+        0.3104,
+        0.3562
       ],
       "scope": "all displayed alerts, incl. minor informational flags"
     },
     "latency_p95": {
-      "value": 2.0297,
+      "value": 1.908,
       "n": 2000
     },
-    "latency_max": 6.4549,
+    "latency_max": 8.9477,
     "doc_review_or_hold": {
-      "value": 0.9635,
-      "k": 1927,
+      "value": 0.9645,
+      "k": 1929,
       "n": 2000,
       "ci95": [
-        0.9544,
-        0.9709
+        0.9555,
+        0.9718
       ]
     },
     "review_only_flagged_lines": {
@@ -135,8 +135,8 @@
     },
     "I8": {
       "description": "No duplicate alerts (same drug set and alert type)",
-      "pass": 1979,
-      "known_gap": 21,
+      "pass": 2000,
+      "known_gap": 0,
       "new_failure": 0,
       "new_failure_examples": []
     },
@@ -271,8 +271,8 @@
           0.4306
         ]
       },
-      "latency_p95": 1.9909,
-      "latency_max": 6.4549
+      "latency_p95": 2.1517,
+      "latency_max": 8.9477
     },
     "dermatology": {
       "notes": 133,
@@ -361,13 +361,13 @@
           0.4372
         ]
       },
-      "latency_p95": 1.9673,
-      "latency_max": 3.444
+      "latency_p95": 1.6702,
+      "latency_max": 3.2344
     },
     "emergency": {
       "notes": 133,
-      "pass": 121,
-      "known_gap": 12,
+      "pass": 133,
+      "known_gap": 0,
       "new_failure": 0,
       "icd_top1": {
         "value": 0.8117,
@@ -388,12 +388,12 @@
         ]
       },
       "alert_precision": {
-        "value": 0.1854,
+        "value": 0.2014,
         "k": 28,
-        "n": 151,
+        "n": 139,
         "ci95": [
-          0.1315,
-          0.2549
+          0.1432,
+          0.2757
         ],
         "scope": "all displayed alerts, incl. minor informational flags"
       },
@@ -451,8 +451,8 @@
           0.9251
         ]
       },
-      "latency_p95": 2.0292,
-      "latency_max": 4.4816
+      "latency_p95": 2.3224,
+      "latency_max": 6.1004
     },
     "endocrine": {
       "notes": 134,
@@ -541,8 +541,8 @@
           0.444
         ]
       },
-      "latency_p95": 1.7298,
-      "latency_max": 2.3736
+      "latency_p95": 1.5411,
+      "latency_max": 1.9078
     },
     "geriatrics": {
       "notes": 133,
@@ -587,12 +587,12 @@
         ]
       },
       "dx_abstention": {
-        "value": 0.0237,
-        "k": 9,
+        "value": 0.0658,
+        "k": 25,
         "n": 380,
         "ci95": [
-          0.0125,
-          0.0444
+          0.045,
+          0.0953
         ]
       },
       "doc_review_or_hold": {
@@ -631,8 +631,8 @@
           0.4388
         ]
       },
-      "latency_p95": 2.2344,
-      "latency_max": 3.8098
+      "latency_p95": 2.0866,
+      "latency_max": 5.7967
     },
     "gi": {
       "notes": 134,
@@ -677,12 +677,12 @@
         ]
       },
       "dx_abstention": {
-        "value": 0.0128,
-        "k": 5,
+        "value": 0.0154,
+        "k": 6,
         "n": 390,
         "ci95": [
-          0.0055,
-          0.0297
+          0.0071,
+          0.0332
         ]
       },
       "doc_review_or_hold": {
@@ -721,8 +721,8 @@
           0.9365
         ]
       },
-      "latency_p95": 2.6995,
-      "latency_max": 4.2133
+      "latency_p95": 2.6135,
+      "latency_max": 3.1589
     },
     "infection": {
       "notes": 133,
@@ -811,8 +811,8 @@
           0.4363
         ]
       },
-      "latency_p95": 1.9401,
-      "latency_max": 4.387
+      "latency_p95": 1.4696,
+      "latency_max": 4.3947
     },
     "msk": {
       "notes": 133,
@@ -901,8 +901,8 @@
           0.4301
         ]
       },
-      "latency_p95": 1.884,
-      "latency_max": 3.3538
+      "latency_p95": 2.0433,
+      "latency_max": 3.0813
     },
     "neuro": {
       "notes": 133,
@@ -991,8 +991,8 @@
           0.4635
         ]
       },
-      "latency_p95": 1.831,
-      "latency_max": 3.1249
+      "latency_p95": 1.6185,
+      "latency_max": 3.2932
     },
     "obstetrics": {
       "notes": 133,
@@ -1046,12 +1046,12 @@
         ]
       },
       "doc_review_or_hold": {
-        "value": 0.9774,
-        "k": 130,
+        "value": 0.9925,
+        "k": 132,
         "n": 133,
         "ci95": [
-          0.9358,
-          0.9923
+          0.9586,
+          0.9987
         ]
       },
       "review_only_flagged_lines": {
@@ -1081,8 +1081,8 @@
           0.408
         ]
       },
-      "latency_p95": 2.001,
-      "latency_max": 2.8017
+      "latency_p95": 1.81,
+      "latency_max": 2.666
     },
     "oncology": {
       "notes": 133,
@@ -1171,8 +1171,8 @@
           0.9398
         ]
       },
-      "latency_p95": 2.2229,
-      "latency_max": 3.2102
+      "latency_p95": 2.0162,
+      "latency_max": 2.7085
     },
     "paediatrics": {
       "notes": 133,
@@ -1261,13 +1261,13 @@
           0.445
         ]
       },
-      "latency_p95": 2.0158,
-      "latency_max": 3.4305
+      "latency_p95": 1.9918,
+      "latency_max": 3.6015
     },
     "psych": {
       "notes": 133,
-      "pass": 124,
-      "known_gap": 9,
+      "pass": 133,
+      "known_gap": 0,
       "new_failure": 0,
       "icd_top1": {
         "value": 0.9217,
@@ -1288,12 +1288,12 @@
         ]
       },
       "alert_precision": {
-        "value": 0.2891,
+        "value": 0.3109,
         "k": 37,
-        "n": 128,
+        "n": 119,
         "ci95": [
-          0.2176,
-          0.3728
+          0.2348,
+          0.3989
         ],
         "scope": "all displayed alerts, incl. minor informational flags"
       },
@@ -1351,8 +1351,8 @@
           0.4166
         ]
       },
-      "latency_p95": 2.1121,
-      "latency_max": 3.1697
+      "latency_p95": 1.7025,
+      "latency_max": 3.5262
     },
     "renal": {
       "notes": 134,
@@ -1441,8 +1441,8 @@
           0.4119
         ]
       },
-      "latency_p95": 2.3079,
-      "latency_max": 3.4638
+      "latency_p95": 1.9471,
+      "latency_max": 3.2733
     },
     "respiratory": {
       "notes": 134,
@@ -1531,20 +1531,11 @@
           0.4294
         ]
       },
-      "latency_p95": 2.0555,
-      "latency_max": 3.2258
+      "latency_p95": 1.942,
+      "latency_max": 3.0768
     }
   },
-  "known_gaps": [
-    {
-      "id": "KG-005",
-      "invariant": "I8",
-      "backlog": "RB-5",
-      "hits": 21,
-      "backend": "store",
-      "summary": "The high-alert-medication flag is raised twice for the same drug (tramadol)"
-    }
-  ],
+  "known_gaps": [],
   "stale_registry_entries": [],
   "latency_violation": null
 }

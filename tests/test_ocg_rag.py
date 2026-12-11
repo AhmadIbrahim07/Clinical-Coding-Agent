@@ -173,7 +173,7 @@ def test_evidence_attached_for_verified_mappings_only(tmp_path):
     ex = _diag("Diabetes", "E11.9", "Type 2 diabetes mellitus without complications",
                flags=["EXCLUDES1_VIOLATION: Code E11.9 excludes E10.9"],
                query={"gap_type": "diabetes_type", "question": "q"})
-    aged = _diag("Prostate cancer", "C61", "Malignant neoplasm of prostate", flags=["no_code_plausible_for_age_sex"])
+    aged = _diag("Prostate cancer", "C61", "Malignant neoplasm of prostate", flags=['age_diagnosis_conflict: "Prostate cancer" -> C61 ...'])
     before = [(d.codes[0].code, d.codes[0].confidence, d.status, list(d.rule_flags)) for d in (ex, aged)]
     citations.attach_evidence([ex, aged], r)
     assert {e.section_id for e in ex.guideline_evidence} == {"I.A.12.a", "I.C.4.a.2"}

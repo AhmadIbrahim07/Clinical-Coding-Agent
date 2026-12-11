@@ -594,6 +594,7 @@ class ClinicalNER:
         if gender_match:
             g_str = next(g for g in gender_match.groups() if g).lower()
             vitals_labs["gender"] = "Female" if g_str in ("female", "f", "woman") else "Male"
+            vitals_labs["gender_evidence"] = gender_match.group(0).strip()   # quoted by RB-17 conflict flags
             accounted.append((gender_match.start(), gender_match.end(), "patient_detail"))
         # A standalone sex line ("F", "Gender: M") is a patient detail even when an earlier match won.
         for m in re.finditer(r"(?im)^[^\S\n]*(?:(?:gender|sex)\s*[:=]?\s*)?(?:female|male|f|m)\b[^\S\n]*\S{0,3}[^\S\n]*$", text):

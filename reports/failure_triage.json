@@ -266,15 +266,14 @@
       ]
     },
     "alert_noise": {
-      "count": 1126,
+      "count": 1084,
       "by_kind": {
-        "alert_fp": 1105,
-        "I8": 21
+        "alert_fp": 1084
       },
       "by_area": {
         "cardiology": 130,
         "dermatology": 47,
-        "emergency": 135,
+        "emergency": 111,
         "endocrine": 74,
         "geriatrics": 41,
         "gi": 63,
@@ -284,32 +283,32 @@
         "obstetrics": 72,
         "oncology": 55,
         "paediatrics": 46,
-        "psych": 100,
+        "psych": 82,
         "renal": 78,
         "respiratory": 54
       },
       "by_perturbation": {
-        "p:scenario": 712,
-        "p:layout_table": 418,
-        "p:headings_synonym": 356,
-        "p:headings_none": 345,
-        "p:shuffle_sections": 332,
-        "p:abbreviate": 327,
-        "p:layout_free_text": 324,
-        "p:units_si": 228,
-        "p:units_missing": 224,
-        "p:typo": 218,
-        "p:units_mixed": 185,
-        "p:pregnancy_statement": 163,
-        "p:odd_chars": 160,
-        "p:injection": 120,
-        "p:duplicate_lines": 119,
-        "p:empty_fields": 116,
-        "p:copy_paste": 107,
-        "p:roman_urdu": 97,
-        "p:contradiction": 89,
-        "p:missing_frequency": 74,
-        "p:urdu": 62,
+        "p:scenario": 670,
+        "p:layout_table": 398,
+        "p:headings_synonym": 346,
+        "p:headings_none": 329,
+        "p:abbreviate": 317,
+        "p:shuffle_sections": 316,
+        "p:layout_free_text": 312,
+        "p:units_missing": 216,
+        "p:typo": 212,
+        "p:units_si": 212,
+        "p:units_mixed": 181,
+        "p:pregnancy_statement": 159,
+        "p:odd_chars": 152,
+        "p:injection": 116,
+        "p:duplicate_lines": 115,
+        "p:empty_fields": 112,
+        "p:copy_paste": 105,
+        "p:roman_urdu": 93,
+        "p:contradiction": 85,
+        "p:missing_frequency": 72,
+        "p:urdu": 60,
         "p:long_note": 11
       },
       "examples": [
@@ -338,5 +337,5 @@
       "examples": []
     }
   },
-  "total": 2916
+  "total": 2874
 }

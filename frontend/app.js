@@ -353,6 +353,13 @@ const ALERT_TYPE_TEXT = {
   drug_drug_interaction: "drug-drug interaction", drug_allergy: "drug-allergy", renal_dose_adjustment: "kidney dosing",
   drug_disease_contraindication: "drug-disease contraindication", dose_range: "dose range", duplicate_therapy: "duplicate therapy",
 };
+const RULE_FLAG_TEXT = {
+  specificity_gap_query_recommended: "a diagnosis needs more specific documentation",
+  // RB-17: no code is assigned; the documented diagnosis or the recorded sex / age needs checking
+  sex_diagnosis_conflict: "a diagnosis does not match the recorded sex (not coded)",
+  age_diagnosis_conflict: "a diagnosis does not match the recorded age (not coded)",
+  sex_not_recorded: "a sex-specific diagnosis, but the patient's sex is not written",
+};
 const REASON_TEXT = {
   missing_dose: v => `dose not written for ${v}`,
   missing_frequency: v => `frequency not written for ${v}`,
@@ -361,7 +368,7 @@ const REASON_TEXT = {
   risk_class_high_alert: v => `${v} is a high-alert medication`,
   risk_class_controlled: v => `${v} is a controlled medication`,
   severe_alert: v => `severe ${ALERT_TYPE_TEXT[v] || humanize(v)} alert`,
-  rule_flag: v => v === "specificity_gap_query_recommended" ? "a diagnosis needs more specific documentation" : humanize(v),
+  rule_flag: v => RULE_FLAG_TEXT[v] || humanize(v),
 };
 
 function reasonSummary(reasons) {
