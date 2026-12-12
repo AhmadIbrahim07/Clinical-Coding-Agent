@@ -99,6 +99,11 @@ def run(args) -> int:
                 la = nr.result.line_accounting
                 row["lines"] = {"total": len(la), **Counter(x.status for x in la)}
                 row["flagged_reasons"] = dict(Counter(x.reason for x in la if x.status == "flagged"))
+                # per-diagnosis rule flags and selected match type, so a comparison can attribute code
+                # changes to a mechanism without re-running notes (fixes-7)
+                row["dx_flags"] = [{"span": [d.evidence[0].start, d.evidence[0].end], "flags": list(d.rule_flags),
+                                    "match_type": d.codes[0].match_type if d.codes else None}
+                                   for d in nr.result.diagnoses if d.evidence]
             rows[rec.record_id] = json.loads(json.dumps(row, default=str))
             buf.append(json.dumps(rows[rec.record_id], default=str))
             if len(buf) >= CHECKPOINT_EVERY or k == len(todo):

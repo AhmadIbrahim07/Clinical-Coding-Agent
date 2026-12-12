@@ -1,9 +1,9 @@
 {
   "clusters": {
     "extraction": {
-      "count": 295,
+      "count": 289,
       "by_kind": {
-        "dx_spurious": 201,
+        "dx_spurious": 195,
         "ner_miss": 60,
         "med_spurious": 34
       },
@@ -19,30 +19,30 @@
         "neuro": 20,
         "obstetrics": 18,
         "oncology": 11,
-        "paediatrics": 35,
+        "paediatrics": 29,
         "psych": 32,
         "renal": 16,
         "respiratory": 15
       },
       "by_perturbation": {
         "p:headings_none": 198,
-        "p:duplicate_lines": 154,
-        "p:layout_table": 138,
+        "p:duplicate_lines": 150,
+        "p:layout_table": 134,
         "p:abbreviate": 128,
-        "p:scenario": 101,
-        "p:shuffle_sections": 87,
-        "p:empty_fields": 70,
-        "p:units_mixed": 66,
+        "p:scenario": 99,
+        "p:shuffle_sections": 85,
+        "p:empty_fields": 68,
+        "p:units_mixed": 62,
         "p:units_si": 57,
-        "p:typo": 57,
-        "p:headings_synonym": 47,
+        "p:typo": 51,
         "p:pregnancy_statement": 47,
         "p:odd_chars": 46,
-        "p:units_missing": 43,
-        "p:injection": 36,
+        "p:headings_synonym": 45,
+        "p:units_missing": 41,
         "p:copy_paste": 34,
+        "p:injection": 32,
         "p:contradiction": 30,
-        "p:layout_free_text": 28,
+        "p:layout_free_text": 26,
         "p:roman_urdu": 20,
         "p:missing_frequency": 19,
         "p:urdu": 16,
@@ -81,10 +81,10 @@
       "examples": []
     },
     "retrieval": {
-      "count": 559,
+      "count": 556,
       "by_kind": {
-        "retrieval_miss": 285,
-        "cutoff_drop": 274
+        "retrieval_miss": 284,
+        "cutoff_drop": 272
       },
       "by_area": {
         "cardiology": 32,
@@ -97,30 +97,30 @@
         "neuro": 35,
         "obstetrics": 86,
         "oncology": 183,
-        "paediatrics": 23,
+        "paediatrics": 20,
         "psych": 14,
         "renal": 26
       },
       "by_perturbation": {
         "p:abbreviate": 276,
-        "p:headings_synonym": 208,
-        "p:layout_table": 195,
-        "p:scenario": 194,
-        "p:layout_free_text": 166,
-        "p:shuffle_sections": 143,
-        "p:typo": 142,
-        "p:headings_none": 136,
-        "p:units_missing": 108,
+        "p:headings_synonym": 207,
+        "p:layout_table": 194,
+        "p:scenario": 192,
+        "p:layout_free_text": 164,
+        "p:shuffle_sections": 141,
+        "p:typo": 139,
+        "p:headings_none": 135,
+        "p:units_missing": 107,
         "p:units_si": 99,
-        "p:units_mixed": 93,
+        "p:units_mixed": 92,
         "p:odd_chars": 88,
         "p:pregnancy_statement": 77,
         "p:missing_frequency": 61,
-        "p:injection": 55,
+        "p:injection": 54,
         "p:copy_paste": 51,
-        "p:empty_fields": 50,
-        "p:duplicate_lines": 48,
-        "p:roman_urdu": 32,
+        "p:empty_fields": 49,
+        "p:duplicate_lines": 47,
+        "p:roman_urdu": 31,
         "p:urdu": 30,
         "p:contradiction": 23,
         "p:long_note": 17
@@ -144,9 +144,9 @@
       ]
     },
     "ranking": {
-      "count": 458,
+      "count": 428,
       "by_kind": {
-        "ranking_miss": 458
+        "ranking_miss": 428
       },
       "by_area": {
         "endocrine": 47,
@@ -154,32 +154,31 @@
         "gi": 69,
         "obstetrics": 61,
         "oncology": 75,
-        "paediatrics": 30,
         "renal": 41,
         "respiratory": 42
       },
       "by_perturbation": {
-        "p:scenario": 180,
-        "p:layout_table": 165,
-        "p:layout_free_text": 162,
-        "p:headings_none": 155,
-        "p:headings_synonym": 148,
-        "p:shuffle_sections": 130,
+        "p:scenario": 168,
+        "p:layout_table": 157,
+        "p:headings_none": 149,
+        "p:layout_free_text": 148,
+        "p:headings_synonym": 140,
+        "p:shuffle_sections": 120,
         "p:abbreviate": 119,
-        "p:units_mixed": 93,
-        "p:units_si": 91,
-        "p:units_missing": 84,
-        "p:pregnancy_statement": 72,
-        "p:odd_chars": 67,
-        "p:typo": 66,
-        "p:empty_fields": 46,
-        "p:injection": 38,
+        "p:units_mixed": 88,
+        "p:units_si": 83,
+        "p:units_missing": 78,
+        "p:pregnancy_statement": 67,
+        "p:odd_chars": 63,
+        "p:typo": 62,
+        "p:empty_fields": 43,
         "p:duplicate_lines": 37,
-        "p:missing_frequency": 36,
-        "p:copy_paste": 31,
-        "p:roman_urdu": 30,
-        "p:urdu": 24,
-        "p:contradiction": 24,
+        "p:missing_frequency": 35,
+        "p:injection": 32,
+        "p:copy_paste": 30,
+        "p:roman_urdu": 29,
+        "p:urdu": 23,
+        "p:contradiction": 20,
         "p:long_note": 6
       },
       "examples": [
@@ -335,5 +334,5 @@
       "examples": []
     }
   },
-  "total": 2504
+  "total": 2465
 }

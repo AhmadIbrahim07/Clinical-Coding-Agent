@@ -820,3 +820,182 @@ Definition of Done after this PR (dev only):
 - DoD-2 and DoD-3: met on dev.
 - DoD-4: not measured (held-out).
 - DoD-5: met.
+
+## fixes-7 result (dev corpus, 2026-12-12)
+Same corpus (`c268887d1d56`), final code (fingerprint `c8a58474206cee30`), flags off, run from scratch
+in one session (55.9 min). The held-out sets were not run or opened.
+
+| | Before (fixes-6) | After |
+|---|---:|---:|
+| Clean notes | 2000 | 2000 |
+| Known gap only | 0 | 0 |
+| New failure | 0 | 0 |
+| ICD top-1 | 78.6% (3952/5029) | **79.2% (3985/5029)** |
+| Severe-alert recall | 100.0% (471/471) | 100.0% (471/471) |
+| Alert precision, actionable | 57.7% (541/937) | 57.7% (541/937) |
+| Alert precision, all displayed | 33.4% (541/1620) | 33.4% (541/1620) |
+| INFO alerts | 683 | 683 |
+| Documents to review or hold | 96.6% (1932) | 96.6% (1932, same notes) |
+| ...only because lines were flagged | 5.0% (99) | 5.0% (99) |
+| Lines flagged / ignored with a reason | 3.4% (2657) / 50.3% | 3.4% (2657) / 50.3% |
+| Selected codes that are non-billable | 233 | 232 |
+| Latency P95 / max | 2.25 s / 10.95 s | 1.81 s / 7.93 s |
+
+ICD top-1 per area:
+- **paediatrics: 79.7 -> 90.2 (+10.4).**
+- Every other area is unchanged: cardiology 88.4, dermatology 100.0, emergency 81.2, endocrine 86.2,
+  geriatrics 67.7, gi 66.2, infection 95.9, msk 95.2, neuro 87.4, obstetrics 52.2, oncology 15.7,
+  psych 92.2, renal 78.5, respiratory 88.9.
+
+Checked note by note against the fixes-6 checkpoint (`scripts/compare_fixes7.py`):
+- no severe alert was lost on any note, and no non-severe expected alert either;
+- no gold diagnosis or medication was lost on any note;
+- I1-I14 hold on all 2,000 dev notes, and the registry stays empty.
+
+synthetic_v1 (flags off, both backends): every metric is identical to the fixes-6 baseline, and the
+gate passes. The baselines were regenerated; only timestamps and latency changed.
+
+**1. Unspecified-sibling replacement from the catalog** (`plausibility.catalog_replacement`).
+- *When it applies.* The laterality rule or a symptom qualifier (pain / ulcer / inflammation, RB-25)
+  drops the selected code.
+- *What takes its place.* The billable unspecified sibling, looked up in the FY2027 catalog even when
+  retrieval never returned it:
+  - **laterality:** the same parent's code for the documented side, else its unspecified-side code
+    (H91.12 -> H91.10). When a parent has several unspecified-side codes, the one whose title is
+    closest to the dropped code's, ignoring side words, wins: H65.02 -> H65.00, not H65.07
+    "recurrent"; M79.672 -> M79.673 "foot", not M79.676 "toe(s)";
+  - **symptom:** used only when none of the title's symptoms is documented for the diagnosis. The code
+    without the symptom comes from the cited `symptom_free` map in `alternative_qualifiers.json`
+    (10 keys: I83.0 / I83.1 / I83.81 -> I83.9, I87.01-.03 -> I87.00, I87.31-.33 -> I87.30,
+    G54.6 -> G54.7), then the documented side, else the unspecified side. A test checks that all 53
+    FY2027 billable codes a symptom qualifier can drop (37 ulcer, 11 inflammation, 5 pain) resolve to a
+    billable code.
+- *Reuse or inject.* A sibling that retrieval did return is reused as it is. Otherwise the code is
+  injected:
+  - it inherits the dropped code's confidence and features (user decision 2026-12-12);
+  - `match_type` is `catalog_sibling`;
+  - the diagnosis gets the flag `ADVISORY_REPLACED_FROM_CATALOG: <old> -> <new>`.
+- *No such billable sibling.* 26 FY2027 lateral parents have none, e.g. H50.01 "Monocular esotropia",
+  which has only H50.011 and H50.012. The next retrieved candidate then stands.
+- *A replacement is never non-billable.*
+  - A non-billable candidate whose billable children differ only by side resolves to the
+    documented-side child, else the unspecified-side child (user decision 2026-12-12): H66.9 -> H66.90.
+    2,170 non-billable FY2027 codes have that shape.
+  - Any other non-billable candidate is skipped, with the reason `(non-billable)`.
+  - If nothing is left, the diagnosis gets no code and `NEEDS_REVIEW`.
+- *Closed set.* FSD section 1 requires codes from a controlled vocabulary, and lets the LLM choose
+  only among retrieved candidates. This is a deterministic lookup of a billable code in the loaded
+  edition, with no LLM involved, so both hold.
+- *Dev impact.*
+  - One selected code was injected from the catalog: "Acute otiits media", where H66.9 resolved to
+    H66.90.
+  - No other change: on dev, the unspecified-side siblings of every fixes-6 side drop were already
+    retrieved.
+
+**2. RB-32, otitis media type qualifiers** (`alternative_qualifiers.json`).
+- *The qualifiers.* serous, suppurative, nonsuppurative, allergic, mucoid and sanguinous. Each is
+  `selected_too`, line-scoped and assertion-aware (`evidence_assertion: present`), and applies to
+  H65-H67 only (`code_prefixes`, user decision 2026-12-12).
+- *Bracketed words.* They are nonessential modifiers and are ignored (`title_ignore_parenthesized`):
+  "Acute and subacute allergic otitis media (mucoid) (sanguinous) (serous)" adds only "allergic".
+- *Evidence terms come from the FY2027 index see-references:*
+
+  | Qualifier | Index source | Evidence terms |
+  |---|---|---|
+  | serous | acute / chronic, serous; acute secretory and chronic catarrhal see serous | serous, secretory, catarrhal |
+  | suppurative | suppurative; purulent and exudative see suppurative | suppurative, purulent, exudative |
+  | nonsuppurative | nonsuppurative; effusion, allergic, catarrhal, mucoid, secretory, seromucinous, serous, transudative see nonsuppurative | those words |
+  | mucoid | chronic mucoid; mucinous, secretory and transudative see mucoid | mucoid, mucinous, secretory, transudative |
+  | allergic | allergic | allergic |
+  | sanguinous | sanguinous | sanguinous |
+
+- *Index check.* "Otitis, media, acute, subacute -> H66.90".
+- *Reach in FY2027* (billable H65-H67 titles, once bracketed words and "without" clauses are removed):
+  serous 12, allergic 12, nonsuppurative 16, mucoid 4, suppurative 32, sanguinous 0 (it appears only in
+  brackets today).
+- *Outside H65-H67.* 20 "serous" and 30 "allergic" titles (H10, H31, H33, H35, J30, L23, K52, D69...)
+  are not touched. Extending the rule to them is logged in BACKLOG.
+- *Controls.*
+  - "Acute serous otitis media" -> H65.00 (the side is not documented).
+  - "Acute suppurative otitis media" -> H66.0 (non-billable and flagged, as before; selected by
+    retrieval, not replaced).
+  - "secretory" documents serous and "purulent" documents suppurative.
+  - "no serous effusion" and "?serous" do not document serous.
+  - A "serous" mention on another line does not count.
+
+**3. "Hand, foot and mouth dsiease" split.**
+- *Cause.* The split was wrong. `compound.FIXED_PHRASES` protects the phrase only when every word is
+  spelled exactly, so the misspelt "dsiease" / "disaese" let the line split into "Hand" (A66.3),
+  "foot" (M79.672 in fixes-5, no code in fixes-6) and "mouth dsiease" (B08.8).
+- *Fix.* Fixed phrases now also match with one edit (insertion, deletion, substitution or adjacent
+  transposition; `rapidfuzz` OSA) in a word of 5+ letters. Short words ("and", "foot", "pins") must
+  match exactly.
+- *Dev impact.* 9 fragment diagnoses in 3 notes are gone, replaced by 3 whole-phrase diagnoses, all
+  coded B08.4 (the gold).
+- `COMBINATION_PHRASES` ("nausea and vomiting") stays exact (BACKLOG).
+
+**Code changes on dev, per area and mechanism** (34 notes changed):
+
+| Area | Otitis qualifier | Catalog sibling (side) | Catalog sibling (symptom) | Non-billable resolution | Compound split |
+|---|---:|---:|---:|---:|---:|
+| paediatrics | 32 | 0 | 0 | 1 (inside an otitis change) | 3 notes (9 fragments -> 3 B08.4) |
+
+- **Otitis qualifier: 31 now correct.** "Acute otitis media" H65.00 -> H66.90 (30, including one with
+  NBSP), and "Acute otiits media" H66.9 -> H66.90 (1). One more "Acute otitis media" change, also to
+  H66.90, has no gold code at that span.
+- No other area changed any code.
+
+**The fixes-6 side changes, followed into fixes-7** (user question):
+
+| fixes-6 class | Count | fixes-7 outcome |
+|---|---:|---|
+| Still wrong after fixes-6 | 33 | **33 fixed**: 30 acute otitis media -> H66.90; 1 "otiits" -> H66.90; 2 "foot" fragments -> whole phrase B08.4 |
+| No gold at the span | 18 | 16 unchanged: they were already the unspecified sibling (M75.00 ×5, G56.00 ×5, M67.A09 ×4, H91.10 ×2). 2 changed: a "foot" fragment -> whole phrase B08.4, and acute otitis media H65.00 -> H66.90 |
+
+**Review load.** The routed set is the same 1,932 notes, and the flag-only count is unchanged at 99.
+
+| Mechanism | Applies on dev | In review only because of it |
+|---|---:|---:|
+| Otitis qualifier | 32 diagnoses | 0 |
+| Catalog sibling (side / symptom) | 0 / 0 | 0 |
+| Non-billable side resolution | 1 | 0 |
+| Fixed-phrase typo tolerance | 3 notes | 0 |
+
+- `low_code_confidence` was gained on 3 notes and lost on 5.
+- `non_billable_code` was lost on 1 note ("otiits").
+
+**Latency.**
+- P95 fell from 2.25 s to 1.81 s; the max is 7.93 s. I12 holds.
+- This run was one clean session, while the fixes-6 figure mixed two sessions. The change is machine
+  state, not the code.
+
+**Deviations from the plan.**
+- *The planned e2e controls "Acute secretory otitis media" -> H65.0x and "Acute purulent otitis
+  media" -> H66.0x are unit tests instead.* Retrieval returns only H66.90 for these wordings, because
+  the index see-references are not ingested (RB-28), so the qualifier is never reached. The tests
+  check that the words count as evidence.
+- *The side-only check allows one extra site word across children,* because "Otitis media,
+  unspecified, bilateral" has no "ear". Children that differ by "recurrent" or "foot" / "toe" are still
+  rejected.
+- *The symptom-free map has 10 keys, not 11.* "with both ulcer and inflammation" (I83.2) does not
+  trigger a symptom qualifier.
+
+Limitations:
+- An injected sibling inherits the dropped code's confidence. Its score was not computed by retrieval.
+- The partial-symptom case (one of two title symptoms documented) falls back to the next retrieved
+  candidate.
+- A non-billable code selected by retrieval, not as a replacement, is unchanged. It is flagged
+  `non_billable_code` and never auto-confirmed. 232 such selections remain on dev (O14 71, T67.5 64,
+  N40 44, C83.0 19, E11 14, ...); see BACKLOG.
+- "Acute suppurative otitis media" selects non-billable H66.0. "with / without spontaneous rupture of
+  ear drum" is not yet a qualifier.
+- In another context, "Acute otiits media" under an Assessment heading selects T70.0 (otitic
+  barotrauma, non-billable) as the top retrieved code. It is not a replacement, so it is not changed.
+- "exudative" counts as evidence for both suppurative and nonsuppurative: the index sends acute
+  exudative to suppurative and chronic exudative to nonsuppurative.
+
+Definition of Done after this PR (dev only):
+- DoD-1: met on dev; not run on held-out or the new held-out set.
+- DoD-2 and DoD-3: met on dev.
+- DoD-4: not measured (held-out).
+- DoD-5: met.

@@ -32,7 +32,7 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from src.config import settings
 from src.nlp.text_utils import has_any_term
-from src.schemas.canonical import CodedDiagnosis, CodingStatus
+from src.schemas.canonical import CodeCandidate, CodedDiagnosis, CodingStatus
 
 _lock = threading.Lock()
 _rules: Optional[Dict[str, Any]] = None
@@ -258,18 +258,29 @@ def _hits(text: str, q: Dict[str, Any], ranges) -> bool:
     return False
 
 
+_PARENTHESIZED = re.compile(r"\([^)]*\)")
+
+
 def unsupported_qualifier(title: str, document_text: str, selected: bool = False,
-                          line_scope: Optional[List[Tuple[int, int]]] = None) -> Optional[str]:
+                          line_scope: Optional[List[Tuple[int, int]]] = None,
+                          code: Optional[str] = None) -> Optional[str]:
     """The first qualifier the code title adds that the note never documents, or None.
     selected=True considers only qualifiers marked selected_too (coma, RB-23; pain / ulcer / inflammation,
-    RB-25). A qualifier with "scope": "line" is looked for only in line_scope, the diagnosis's own evidence
-    ranges (see evidence_scope); without one (no evidence span) the whole note is used."""
+    RB-25; otitis media type, RB-32). A qualifier with "scope": "line" is looked for only in line_scope, the
+    diagnosis's own evidence ranges (see evidence_scope); without one (no evidence span) the whole note is
+    used. A qualifier with "code_prefixes" applies only to a code starting with one of them (never when the
+    code is not given); "title_ignore_parenthesized" drops bracketed nonessential modifiers from the title
+    first ("allergic otitis media (mucoid) (sanguinous) (serous)" adds only "allergic")."""
     t = _asserted_title(title)
     text = document_text or ""
+    cu = (code or "").upper()
     for q in _load_qualifiers():
         if selected and not q.get("selected_too"):
             continue
-        tq = t
+        prefixes = q.get("code_prefixes")
+        if prefixes and not (cu and cu.startswith(tuple(p.upper() for p in prefixes))):
+            continue
+        tq = _PARENTHESIZED.sub(" ", t) if q.get("title_ignore_parenthesized") else t
         for x in q.get("title_exclude_terms", []):          # "coma scale" is a scale, not coma
             tq = re.sub(rf"(?<![a-z0-9]){re.escape(x)}(?![a-z0-9])", " ", tq)
         if not has_any_term(tq, q["title_terms"]):
@@ -420,24 +431,171 @@ def lateral_axis_side(code: str, catalog) -> Optional[str]:
     return r[0] if others & ({"left", "right", "bilateral", "unspecified"} - {r[0]}) else None
 
 
-def _same_category(code: str, other: str, catalog) -> bool:
-    a, b = _code_rows(catalog, code), _code_rows(catalog, other)
-    return bool(a and b and a[1] and a[1] == b[1] and b[2])
+# ---------------------------------------------------------------- fixes-7: replacement from the catalog
+SYMPTOM_QUALIFIERS = ("pain", "ulcer", "inflammation")
+_SIDE_TOKENS = {"left", "right", "bilateral", "unspecified"}
+_children_by_edition: Dict[str, Dict[str, List[Tuple[str, str, Optional[str], bool]]]] = {}
+_symptom_free_map: Optional[Dict[str, str]] = None
 
 
-def _unspecified_sibling(code: str, other: str, catalog) -> bool:
-    """`other` is the billable, unspecified-side code of `code`'s category (H91.12 -> H91.10, M75.02 -> M75.00)."""
-    a, b = _code_rows(catalog, code), _code_rows(catalog, other)
-    return bool(a and b and a[1] and a[1] == b[1] and b[2] and b[0] in ("unspecified", None))
+def _has_catalog(catalog) -> bool:
+    return catalog is not None and getattr(catalog, "_conn", None) is not None
+
+
+def _children(catalog) -> Dict[str, List[Tuple[str, str, Optional[str], bool]]]:
+    """parent -> [(code, title, laterality, billable)], one read per edition (codes.parent has no index)."""
+    key = str(getattr(catalog, "db_path", id(catalog)))
+    m = _children_by_edition.get(key)
+    if m is None:
+        m = {}
+        for code, title, lat, billable, parent in catalog._conn().execute(
+                "SELECT code, title, laterality, billable, parent FROM codes"):
+            if parent:
+                m.setdefault(parent, []).append((code, title, lat, bool(billable)))
+        with _lock:
+            _children_by_edition[key] = m
+    return m
+
+
+def _symptom_free() -> Dict[str, str]:
+    global _symptom_free_map
+    if _symptom_free_map is None:
+        p = Path(settings.DATA_DIR) / "coding" / "alternative_qualifiers.json"
+        data = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+        _symptom_free_map = dict((data.get("symptom_free") or {}).get("map") or {})
+    return _symptom_free_map
+
+
+def _axis_free_tokens(title: str) -> set:
+    """Title words without the side words, singular: 'Acute serous otitis media, left ear' and '..., unspecified
+    ear' give the same set; '..., recurrent, unspecified ear' does not."""
+    out = set()
+    for w in re.findall(r"[a-z0-9]+", (title or "").lower()):
+        if w in _SIDE_TOKENS:
+            continue
+        if w.endswith("ies") and len(w) > 4:
+            w = w[:-3] + "y"
+        elif w.endswith("s") and len(w) > 3 and not w.endswith("ss"):
+            w = w[:-1]
+        out.add(w)
+    return out
+
+
+def _is_unspecified_side(lat: Optional[str], title: str) -> bool:
+    return lat == "unspecified" or (lat is None and has_any_term((title or "").lower(), ["unspecified"]))
+
+
+def _side_choice(kids, like_title: str, text: str, span, others) -> Optional[str]:
+    """Among billable kids: the documented-side code, else the unspecified-side code; ties go to the title
+    closest to like_title once side words are ignored (H65.02 -> H65.00, not H65.07 'recurrent')."""
+    kids = [k for k in kids if k[3]]
+    want = _axis_free_tokens(like_title)
+
+    def best(pool):
+        return min(pool, key=lambda k: (len(_axis_free_tokens(k[1]) ^ want), k[0]))[0] if pool else None
+    if span:
+        for side in ("left", "right", "bilateral"):
+            pool = [k for k in kids if k[2] == side]
+            if pool and side_documented(text, span, others, side):
+                return best(pool)
+    return best([k for k in kids if _is_unspecified_side(k[2], k[1])])
+
+
+def _title_of(catalog, code: str) -> str:
+    r = catalog._conn().execute("SELECT title FROM codes WHERE code = ?", (code.upper(),)).fetchone()
+    return r[0] if r else ""
+
+
+def catalog_replacement(code: str, why: str, document_text: str, span, others, catalog) -> Optional[str]:
+    """The billable code that takes the place of `code` after the laterality or a symptom rule dropped it,
+    looked up in the edition's catalog even when retrieval never returned it (fixes-7):
+    - laterality: the same parent's code for the documented side, else its unspecified-side code;
+    - pain / ulcer / inflammation: only when none of the title's symptoms is documented for the diagnosis,
+      the code without the symptom (symptom_free map in alternative_qualifiers.json, FY2027 tabular), with
+      the documented side, else the unspecified side.
+    None when there is no such billable code (H50.011: no unspecified sibling) or no catalog."""
+    if not _has_catalog(catalog):
+        return None
+    row = _code_rows(catalog, code)
+    if row is None:
+        return None
+    text = document_text or ""
+    title = _title_of(catalog, code)
+    kids = _children(catalog)
+    if why == "laterality":
+        return _side_choice([k for k in kids.get(row[1], []) if k[0] != code.upper()], title, text, span, others) \
+            if row[1] else None
+    if why not in SYMPTOM_QUALIFIERS:
+        return None
+    ranges = [(s, e) for s, e, _ in evidence_scope(text, span, others)] if span else [(0, len(text))]
+    t = _asserted_title(title)
+    for q in _load_qualifiers():
+        if q["id"] in SYMPTOM_QUALIFIERS and has_any_term(t, [q["id"]]) and _hits(text, q, ranges):
+            return None                                   # partial: a symptom of the title is documented
+    target, node, m = None, code.upper(), _symptom_free()
+    while node and target is None:
+        target = m.get(node)
+        r = _code_rows(catalog, node)
+        node = r[1] if r else None
+    if not target:
+        return None
+    tr = _code_rows(catalog, target)
+    if tr is None:
+        return None
+    if tr[2]:
+        return target
+    return _side_choice(kids.get(target, []), title, text, span, others)
+
+
+def side_only_child(code: str, document_text: str, span, others, catalog) -> Optional[str]:
+    """A NON-billable code whose billable children differ only by side (H66.9 -> H66.90-.93) resolves to the
+    documented-side child, else the unspecified-side child (user decision 2026-12-12). None otherwise."""
+    if not _has_catalog(catalog):
+        return None
+    kids = _children(catalog).get(code.upper(), [])
+    if not kids or not all(k[3] for k in kids):
+        return None
+    if not all(k[2] in ("left", "right", "bilateral") or _is_unspecified_side(k[2], k[1]) for k in kids):
+        return None
+    # titles differ only by side: beyond the words every child shares, at most one site word ("ear" is
+    # absent from "Otitis media, unspecified, bilateral"); "recurrent" or "foot" / "toe" children differ more
+    sets = [_axis_free_tokens(k[1]) for k in kids]
+    core = set.intersection(*sets)
+    if len(set().union(*sets) - core) > 1:
+        return None
+    return _side_choice(kids, kids[0][1], document_text or "", span, others)
+
+
+def _billable(catalog, c: CodeCandidate) -> bool:
+    """From the catalog when there is one; else the candidate's own flag (unknown counts as billable)."""
+    if _has_catalog(catalog):
+        r = _code_rows(catalog, c.code)
+        if r is not None:
+            return bool(r[2])
+    return c.billable is not False
+
+
+def _from_catalog(catalog, code: str, like: CodeCandidate, why: str) -> CodeCandidate:
+    """A catalog code put in place of `like`: it inherits like's confidence and features (user decision
+    2026-12-12), marked match_type catalog_sibling."""
+    return CodeCandidate(
+        code=code, title=_title_of(catalog, code), billable=True, code_system=like.code_system,
+        code_system_version=like.code_system_version, confidence=like.confidence,
+        confidence_features=dict(like.confidence_features), evidence_spans=list(like.evidence_spans),
+        rationale=f"{code} from the catalog in place of {like.code} ({why} not documented)",
+        match_type="catalog_sibling")
 
 
 def drop_overspecified_selected(diagnoses: List[CodedDiagnosis], document_text: str, catalog=None) -> None:
     """While the SELECTED code adds something the diagnosis does not document, drop it so the next candidate
     is selected:
     - a selected_too qualifier (coma, RB-23, asserted anywhere in the note; pain / ulcer / inflammation,
-      RB-25, asserted in the diagnosis's evidence scope);
-    - a side (RB-25), where side is a coding axis, not documented in the diagnosis's evidence scope. The
-      category's unspecified-side code, when it is a candidate, takes its place (H91.12 -> H91.10).
+      RB-25, and otitis media type, RB-32, asserted in the diagnosis's evidence scope);
+    - a side (RB-25), where side is a coding axis, not documented in the diagnosis's evidence scope.
+    After a laterality or symptom drop, the billable unspecified sibling from the catalog takes the place
+    (H91.12 -> H91.10, I83.812 -> I83.90), reused when it is a candidate, else injected (fixes-7). A promoted
+    replacement is never non-billable: one whose billable children differ only by side resolves to the
+    documented-side, else the unspecified-side child (H66.9 -> H66.90); any other is skipped.
     A code promoted this way was an alternative a moment ago, so every qualifier applies to it.
     Runs before apply() (which drops weak alternatives), so the documented condition's own code is still
     there to stand. Nothing left: no code, NEEDS_REVIEW (never a guess)."""
@@ -450,10 +608,23 @@ def drop_overspecified_selected(diagnoses: List[CodedDiagnosis], document_text: 
         span = spans[i]
         others = [s for j, s in enumerate(spans) if s and j != i]
         scope = [(s, e) for s, e, _ in evidence_scope(text, span, others)] if span else None
-        dropped, promoted = [], False
+        dropped, promoted, seen = [], False, set()
         while d.codes:
             c = d.codes[0]
-            why = unsupported_qualifier(c.title, text, selected=not promoted, line_scope=scope)
+            seen.add(c.code.upper())
+            if promoted and not _billable(catalog, c):
+                child = side_only_child(c.code, text, span, others, catalog)
+                if child and child.upper() not in seen:
+                    existing = next((x for x in d.codes[1:] if x.code.upper() == child.upper()), None)
+                    new = existing or _from_catalog(catalog, child, c, "non-billable; side")
+                    if existing is None:
+                        _add_flag(d, f"ADVISORY_REPLACED_FROM_CATALOG: {c.code} -> {child}")
+                    d.codes = [new] + [x for x in d.codes[1:] if x is not new]
+                else:
+                    dropped.append(f"{c.code} (non-billable)")
+                    d.codes = d.codes[1:]
+                continue
+            why = unsupported_qualifier(c.title, text, selected=not promoted, line_scope=scope, code=c.code)
             side = lateral_axis_side(c.code, catalog) if not why else None
             if side and span:
                 source = side_documented(text, span, others, side)
@@ -467,13 +638,14 @@ def drop_overspecified_selected(diagnoses: List[CodedDiagnosis], document_text: 
                 break
             dropped.append(f"{c.code} ({why})")
             rest = d.codes[1:]
-            if why == "laterality":
-                # the same category's code for the documented side, else its unspecified-side code
-                sib = next((x for x in rest if _same_category(c.code, x.code, catalog)
-                            and (s2 := lateral_axis_side(x.code, catalog))
-                            and side_documented(text, span, others, s2)), None) \
-                    or next((x for x in rest if _unspecified_sibling(c.code, x.code, catalog)), None)
-                if sib is not None:
+            if why == "laterality" or why in SYMPTOM_QUALIFIERS:
+                # the billable unspecified sibling (documented side / without the symptom) from the catalog
+                rep = catalog_replacement(c.code, why, text, span, others, catalog)
+                if rep and rep.upper() not in seen:
+                    sib = next((x for x in rest if x.code.upper() == rep.upper()), None)
+                    if sib is None:
+                        sib = _from_catalog(catalog, rep, c, why)
+                        _add_flag(d, f"ADVISORY_REPLACED_FROM_CATALOG: {c.code} -> {rep}")
                     rest = [sib] + [x for x in rest if x is not sib]
             d.codes, promoted = rest, True
         if dropped:
@@ -481,9 +653,12 @@ def drop_overspecified_selected(diagnoses: List[CodedDiagnosis], document_text: 
                 c.rank = k
             if not d.codes:
                 d.status = CodingStatus.NEEDS_REVIEW
-            flag = "ADVISORY_QUALIFIER_NOT_DOCUMENTED: " + "; ".join(dropped)
-            if flag not in d.rule_flags:
-                d.rule_flags.append(flag)
+            _add_flag(d, "ADVISORY_QUALIFIER_NOT_DOCUMENTED: " + "; ".join(dropped))
+
+
+def _add_flag(d: CodedDiagnosis, flag: str) -> None:
+    if flag not in d.rule_flags:
+        d.rule_flags.append(flag)
 
 
 def apply_qualifiers(diagnoses: List[CodedDiagnosis], document_text: str) -> None:
@@ -501,7 +676,7 @@ def apply_qualifiers(diagnoses: List[CodedDiagnosis], document_text: str) -> Non
         scope = [(s, e) for s, e, _ in evidence_scope(text, span, [x for j, x in enumerate(spans) if x and j != n])]             if span else None
         kept, dropped = [], []
         for i, c in enumerate(d.codes):
-            q = unsupported_qualifier(c.title, text, selected=(i == 0), line_scope=scope)
+            q = unsupported_qualifier(c.title, text, selected=(i == 0), line_scope=scope, code=c.code)
             (dropped.append(f"{c.code} ({q})") if q else kept.append(c))
         if dropped:
             for i, c in enumerate(kept, 1):
