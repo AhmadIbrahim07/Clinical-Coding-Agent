@@ -81,10 +81,10 @@
       "examples": []
     },
     "retrieval": {
-      "count": 556,
+      "count": 480,
       "by_kind": {
-        "retrieval_miss": 284,
-        "cutoff_drop": 272
+        "retrieval_miss": 282,
+        "cutoff_drop": 198
       },
       "by_area": {
         "cardiology": 32,
@@ -93,37 +93,37 @@
         "geriatrics": 22,
         "gi": 53,
         "infection": 11,
-        "msk": 11,
-        "neuro": 35,
-        "obstetrics": 86,
-        "oncology": 183,
-        "paediatrics": 20,
+        "msk": 10,
+        "neuro": 34,
+        "obstetrics": 14,
+        "oncology": 182,
+        "paediatrics": 19,
         "psych": 14,
         "renal": 26
       },
       "by_perturbation": {
-        "p:abbreviate": 276,
-        "p:headings_synonym": 207,
-        "p:layout_table": 194,
-        "p:scenario": 192,
-        "p:layout_free_text": 164,
-        "p:shuffle_sections": 141,
-        "p:typo": 139,
-        "p:headings_none": 135,
-        "p:units_missing": 107,
-        "p:units_si": 99,
-        "p:units_mixed": 92,
-        "p:odd_chars": 88,
-        "p:pregnancy_statement": 77,
-        "p:missing_frequency": 61,
-        "p:injection": 54,
-        "p:copy_paste": 51,
-        "p:empty_fields": 49,
-        "p:duplicate_lines": 47,
-        "p:roman_urdu": 31,
-        "p:urdu": 30,
-        "p:contradiction": 23,
-        "p:long_note": 17
+        "p:abbreviate": 253,
+        "p:headings_synonym": 180,
+        "p:scenario": 167,
+        "p:layout_table": 162,
+        "p:layout_free_text": 141,
+        "p:typo": 119,
+        "p:shuffle_sections": 119,
+        "p:headings_none": 112,
+        "p:units_missing": 98,
+        "p:units_si": 82,
+        "p:units_mixed": 77,
+        "p:odd_chars": 75,
+        "p:pregnancy_statement": 68,
+        "p:missing_frequency": 51,
+        "p:injection": 51,
+        "p:duplicate_lines": 44,
+        "p:copy_paste": 43,
+        "p:empty_fields": 41,
+        "p:roman_urdu": 28,
+        "p:urdu": 25,
+        "p:long_note": 17,
+        "p:contradiction": 16
       },
       "examples": [
         {
@@ -334,5 +334,5 @@
       "examples": []
     }
   },
-  "total": 2465
+  "total": 2389
 }

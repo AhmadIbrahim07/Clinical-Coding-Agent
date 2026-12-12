@@ -999,3 +999,172 @@ Definition of Done after this PR (dev only):
 - DoD-2 and DoD-3: met on dev.
 - DoD-4: not measured (held-out).
 - DoD-5: met.
+
+## fixes-8 result (dev corpus, 2026-12-12)
+Same corpus (`c268887d1d56`), final code (fingerprint `122ca3f14a4fc082`), flags off, run from scratch in one
+session (52.2 min). The held-out sets were not run or opened.
+
+| | Before (fixes-7) | After |
+|---|---:|---:|
+| Clean notes | 2000 | 2000 |
+| Known gap only | 0 | 0 |
+| New failure | 0 | 0 |
+| ICD top-1 | 79.2% (3985/5029) | **80.8% (4061/5029)** |
+| Severe-alert recall | 100.0% (471/471) | 100.0% (471/471) |
+| Alert precision, actionable | 57.7% (541/937) | 57.7% (541/937) |
+| Alert precision, all displayed | 33.4% (541/1620) | 33.4% (541/1620) |
+| INFO alerts | 683 | 683 |
+| Documents to review or hold | 96.6% (1932) | 96.6% (1932, same notes) |
+| ...only because lines were flagged | 5.0% (99) | 5.0% (99) |
+| Lines flagged / ignored with a reason | 3.4% / 50.3% | 3.4% / 50.3% |
+| **Selected codes that are non-billable** | **232** | **135, every one flagged `nonbillable_needs_specificity`** |
+| Latency P95 / max | 1.81 s / 7.93 s | 1.69 s / 4.88 s |
+
+ICD top-1 per area:
+
+| Area | Before | After | Change |
+|---|---:|---:|---:|
+| obstetrics | 52.2 | 74.8 | **+22.6** |
+| msk | 95.2 | 95.5 | +0.3 |
+| neuro | 87.4 | 87.7 | +0.3 |
+| oncology | 15.7 | 16.0 | +0.3 |
+| paediatrics | 90.2 | 90.5 | +0.3 |
+
+Every other area is unchanged: cardiology 88.4, dermatology 100.0, emergency 81.2, endocrine 86.2,
+geriatrics 67.7, gi 66.2, infection 95.9, psych 92.2, renal 78.5, respiratory 88.9.
+
+Checked note by note against the fixes-7 checkpoint (`scripts/compare_fixes8.py`):
+- no severe alert was lost on any note, and no non-severe expected alert either;
+- no gold diagnosis or medication was lost on any note;
+- I1-I14 hold on all 2,000 dev notes, and the registry stays empty;
+- no diagnosis was added or removed; the only code changes are RB-41 resolutions.
+
+**RB-41, a selected non-billable code is never the final code** (`plausibility.resolve_nonbillable`,
+`resolve_nonbillable_selected`).
+- *Scope.* The fixes-7 resolution now applies to every selected code, not only to replacements. A final pass
+  runs after the last qualifier step. `plausibility.apply` (age/sex edits) then runs again, so the edits see
+  the resolved code. The MCE lists hold billable codes only, so a category used to escape them; a male
+  patient's "pre-eclampsia" now resolves to O14.90 and is withheld with `sex_diagnosis_conflict` (RB-17).
+- *Rules, applied level by level* (user decisions 2026-12-12: descend; the "unspecified" definition below):
+  1. Every child is billable and the children differ only by side: the documented-side child, else the
+     unspecified-side child.
+  2. There is only one child, or exactly one child is the unspecified form and nothing in the diagnosis's
+     own scope documents another child: that child. A non-billable child is resolved again with the same
+     rules (O14 -> O14.9 -> O14.90; M67.A -> M67.A0 -> M67.A09).
+  3. Otherwise the code is kept. It gets `nonbillable_needs_specificity: <code> -> <billable descendants>` (up to
+     12 listed, then "(+N more)") and `NEEDS_REVIEW`. The rule engine raises a "which one" clinician query
+     whose options are the code's direct children.
+- *"Unspecified form"* (user decision 2026-12-12). A child counts if:
+  - its title words beyond the parent's (multiset difference) say "unspecified", "NOS" or "not otherwise
+    specified"; or
+  - it is exactly `<3-character category>.9`.
+
+  A bare final 9 does not count: C83.09 means extranodal sites and G44.209 means not intractable.
+- *Scope.* "Documents another child" means a sibling's distinguishing title words (3+ letters, beyond the
+  unspecified child's words, axis stopwords removed) or its side appear in the diagnosis's evidence scope:
+  its own line, an owning heading, or a side cell (the fixes-6 user rule). Text elsewhere in the note never
+  counts.
+  - The match is deliberately **not** assertion-filtered: "Pre-eclampsia, no severe features" still names a
+    severity, so it goes to rule 3. A wrong match can only send a diagnosis to rule 3, never invent
+    specificity.
+- *Confidence and flags.*
+  - A child that retrieval already returned is reused.
+  - Otherwise it is injected with the selected code's confidence and features, `match_type`
+    `catalog_sibling`, and `ADVISORY_REPLACED_FROM_CATALOG` (as fixes-7).
+  - Every resolution adds `ADVISORY_NONBILLABLE_RESOLVED: <path> (rule n)`.
+- *Never auto-confirmed* (user decision 2026-12-12). `ADVISORY_NONBILLABLE_RESOLVED` and
+  `nonbillable_needs_specificity` join `NEVER_CONFIRM_FLAGS`. The fixes-7 replacement path uses the same
+  resolver and flag, so the "Acute otiits media" H66.9 -> H66.90 resolution is now never auto-confirmed too.
+  On dev all 233 RB-41 diagnoses are `needs_review` (diagnosis and selected code).
+- *Query.* For a non-billable code the "which one" query comes first (before the E11 diabetes-type query).
+  Options are its direct children, up to 12, plus the AHIMA tail (O14: mild to moderate / severe / HELLP /
+  unspecified; T67.5: initial encounter / subsequent encounter / sequela).
+- *Closed set.* The result is always a billable descendant of the selected code in the loaded edition. It is
+  a deterministic catalog lookup with no LLM. A test checks this for all 23,524 FY2027 non-billable codes.
+  With an empty scope, 2,263 resolve by rule 1, 2,482 by rule 2 and 18,779 go to rule 3 (mostly
+  7th-character injury categories).
+- *fixes-7 bug fixed on the way.* `side_only_child` accepted children with no side at all when every title
+  said "unspecified". G44.20 would have resolved to G44.201 "intractable". It now requires at least one child
+  with a side.
+
+**Non-billable selections on dev, before and after:**
+
+| Selected | Count | Rule | Result | Gold |
+|---|---:|---|---|---|
+| O14 "Pre-eclampsia" | 71 | 2 | O14 -> O14.9 -> O14.90 | O14.90 (69 correct, 2 without gold at the span) |
+| C83.0 "CLL" | 19 | 2 | C83.00 | C91.10: **wrong before and after** (retrieval error, below) |
+| O99.01 "Anemia complicating pregnancy" | 3 | 2 | O99.019 | O99.019 |
+| C81 "Hodgkin lymphoma" | 1 | 2 | C81 -> C81.9 -> C81.90 | C81.90 |
+| G56.0 "Carpal tunnel syndrome" | 1 | 1 | G56.00 | G56.00 |
+| H66.9 "Acute oittis media" | 1 | 1 | H66.90 | H66.90 |
+| M67.A "Plantar fasciitis" | 1 | 1 | M67.A -> M67.A0 -> M67.A09 | M67.A09 |
+| T67.5 "Heat exhaustion" | 64 | 3 | kept, query: initial / subsequent / sequela | T67.5XXA |
+| N40 "BPH" | 44 | 3 | kept, query: with / without LUTS, nodular | N40.0 |
+| E11 "GDM" | 14 | 3 | kept (E11.8 and E11.9 both count as unspecified) | O24.419 |
+| G44.2 "Tension-type headache" | 7 | 3 | kept (stops at G44.20: intractable or not) | G44.209 |
+| C90.0 "Multiple myeloma" | 6 | 3 | kept, query: remission status | C90.00 |
+
+- Resolved: 97 (3 rule 1, 94 rule 2); 76 now correct, 18 wrong before and after (C83.00), 3 without gold.
+  A fourth rule-1 flag is the fixes-7 H66.90 replacement, whose code did not change.
+- Flagged (rule 3): 135. Their gold codes are never reached by these rules: the 7th character, the N40 index
+  default, the G44.209 "not intractable" default and the C90.00 remission default are not "unspecified"
+  forms, and GDM is a retrieval error. Each is now an explicit query, not a silent category.
+- A sample of 20 resolutions (stratified by code; `scripts/compare_fixes8.py` prints it) is listed for manual
+  review. My check: in 14, the code is the unspecified descendant of the documented condition and matches the
+  gold. In the other 6 ("CLL"), the resolution follows the rule but the retrieved category is the wrong
+  condition.
+
+**"Acute otiits media" under a heading -> T70.0 (user question).**
+- *Cause.* The character-fuzzy channel indexes the FY2027 index term "Aero-otitis media" (T70.0) as "aero
+  otitis media". Against "acute otiits media", `token_sort_ratio` scores exactly 80, the cutoff, which gives
+  0.80 x 0.92 x 0.93 (non-billable) = 0.684. The real otitis media entries come only from the BM25 OR
+  fallback ("acute" / "media"; "otiits" matches no token), at 0.673-0.675.
+- *Why it is the only candidate.* "Otitis, media" in the index points to an incomplete code, so it is not in
+  the fuzzy index. The candidate floor falls between those scores, so T70.0 is left alone.
+- *Where it applies.* Any heading. The unheaded "Clinical impression - ..." line takes the retrieval-only
+  path and ends on H66.90 (fixes-7). No dev note selects T70.0.
+- *After RB-41.* T70.0 goes to rule 3: it is flagged, and the query asks for the barotrauma encounter, which
+  is the wrong question for otitis media. Not fixed here (BACKLOG RB-42).
+
+**Review load.**
+- The routed set is the same 1,932 notes, and the flag-only count is unchanged at 99.
+- Routing reasons:
+  - `rule_flag:nonbillable_needs_specificity` was gained on 134 notes; all of them already carried
+    `non_billable_code`.
+  - `rule_flag:non_billable_code` was lost on 88 notes (resolved).
+  - `low_code_confidence` was gained on 26 notes and lost on 26: the same notes, with the code in the reason
+    text now the resolved code.
+
+| Mechanism | Applies on dev | In review only because of it |
+|---|---:|---:|
+| Rule 1/2 resolution | 97 diagnoses | 0 |
+| Rule 3 flag and query | 135 diagnoses | 0 |
+
+**synthetic_v1 (flags off).**
+- *Store backend.* 3 records changed, all correct resolutions: "chickenpox" B01 -> B01.9 (twice) and "german
+  measles" B06 -> B06.9.
+  - ICD top-1 (full code) rose from 0.8446 to 0.8523, which now **meets** the 0.85 target.
+  - **ECE rose from 0.0419 to 0.0503 and now misses the 0.05 target.** The 3 codes keep the category's
+    confidence (about 0.83), but they are now hits, in a bin where accuracy already exceeded confidence. The
+    calibrator was fitted on the old outputs. Accuracy improved and calibration has not followed; refitting
+    the calibrator is BACKLOG.
+  - The gate (ICD top-1 and severe recall) passes. Severe recall and alert precision are unchanged.
+- *Stub backend.* Every metric is identical.
+- Both baselines were regenerated.
+
+**Latency.** P95 fell from 1.81 s to 1.69 s; the max is 4.88 s. I12 holds. This is machine state; the
+resolver is a few dictionary lookups per non-billable selection.
+
+Limitations:
+- `additional_codes` from the combination resolver are not resolved.
+- Gestational weeks ("at 30 weeks") are not read as a trimester.
+- Rule 3 keeps the originally selected code, not the deepest level reached (G44.2, not G44.20).
+- C83.00 for "CLL" is a retrieval error the rules cannot see. It is never auto-confirmed.
+- The scope match is lexical. A sibling word used in another sense on the diagnosis's line sends the
+  diagnosis to rule 3 (the conservative direction).
+
+Definition of Done after this PR (dev only):
+- DoD-1: met on dev; not run on held-out or the new held-out set.
+- DoD-2 and DoD-3: met on dev.
+- DoD-4: not measured (held-out).
+- DoD-5: met.

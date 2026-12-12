@@ -27,8 +27,9 @@ from __future__ import annotations
 import json
 import re
 import threading
+from collections import Counter
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, NamedTuple, Optional, Tuple
 
 from src.config import settings
 from src.nlp.text_utils import has_any_term
@@ -557,6 +558,10 @@ def side_only_child(code: str, document_text: str, span, others, catalog) -> Opt
         return None
     if not all(k[2] in ("left", "right", "bilateral") or _is_unspecified_side(k[2], k[1]) for k in kids):
         return None
+    # side must actually be the axis: G44.201 / G44.209 ("Tension-type headache, unspecified, (not) intractable")
+    # carry "unspecified" in every title but no child has a side (fixes-8)
+    if not any(k[2] in ("left", "right", "bilateral") for k in kids):
+        return None
     # titles differ only by side: beyond the words every child shares, at most one site word ("ear" is
     # absent from "Otitis media, unspecified, bilateral"); "recurrent" or "foot" / "toe" children differ more
     sets = [_axis_free_tokens(k[1]) for k in kids]
@@ -564,6 +569,109 @@ def side_only_child(code: str, document_text: str, span, others, catalog) -> Opt
     if len(set().union(*sets) - core) > 1:
         return None
     return _side_choice(kids, kids[0][1], document_text or "", span, others)
+
+
+# ---------------------------------------------------------------- fixes-8: RB-41, every selected non-billable code
+NONBILLABLE_RESOLVED = "ADVISORY_NONBILLABLE_RESOLVED"
+NONBILLABLE_NEEDS_SPECIFICITY = "nonbillable_needs_specificity"
+# words that name no axis value: never evidence that a more specific child is documented
+_AXIS_STOPWORDS = {"of", "and", "or", "the", "with", "without", "in", "to", "due", "by", "for", "on", "at", "as",
+                   "other", "specified", "unspecified", "nos", "not", "otherwise", "site", "sites", "type", "part"}
+_NOS_PHRASE = re.compile(r"\bnot otherwise specified\b", re.IGNORECASE)
+
+
+class Resolution(NamedTuple):
+    code: Optional[str]          # the billable descendant, or None (rule 3)
+    rule: Optional[str]          # "rule 1" | "rule 2" | "rule 3"
+    path: List[str]              # the codes walked, selected code first
+    billable_kids: List[str]     # rule 3: every billable descendant of the selected code
+
+
+def _word_counts(title: str) -> Counter:
+    return Counter(re.findall(r"[a-z0-9]+", (title or "").lower()))
+
+
+def _is_unspecified_form(child: Tuple[str, str, Optional[str], bool], parent: str, parent_title: str) -> bool:
+    """User definition (2026-12-12): the child's title words beyond the parent's (multiset difference) say
+    'unspecified' / 'NOS' / 'not otherwise specified', or the child is exactly <3-character category>.9.
+    A bare final 9 is not enough (C83.09 'extranodal sites', G44.209 'not intractable')."""
+    code, title = child[0].upper(), child[1]
+    if len(parent) == 3 and code == parent.upper() + ".9":
+        return True
+    extra = _word_counts(title) - _word_counts(parent_title)
+    if extra.get("unspecified") or extra.get("nos"):
+        return True
+    return len(_NOS_PHRASE.findall(title or "")) > len(_NOS_PHRASE.findall(parent_title or ""))
+
+
+def _scope_text(text: str, span, others) -> str:
+    return " ".join(text[s:e] for s, e, _ in evidence_scope(text, span, others)) if span else ""
+
+
+def _other_child_documented(chosen, kids, text: str, span, others, scope_tokens: set) -> bool:
+    """A sibling of the chosen unspecified child is documented in the diagnosis's own scope: one of its
+    distinguishing title words (beyond the chosen child's words, axis stopwords removed, 3+ letters) is there,
+    or its side is. Not assertion-filtered: "no severe features" still names a severity (conservative: rule 3)."""
+    base = _axis_free_tokens(chosen[1])
+    for k in kids:
+        if k[0] == chosen[0]:
+            continue
+        words = {w for w in _axis_free_tokens(k[1]) - base if len(w) >= 3 and w not in _AXIS_STOPWORDS}
+        if words & scope_tokens:
+            return True
+        if k[2] in ("left", "right", "bilateral") and span and side_documented(text, span, others, k[2]):
+            return True
+    return False
+
+
+def _billable_descendants(catalog, code: str) -> List[str]:
+    kids, out, stack = _children(catalog), [], [code.upper()]
+    while stack:
+        for k in kids.get(stack.pop(), []):
+            (out.append(k[0]) if k[3] else None)
+            stack.append(k[0])
+    return sorted(out)
+
+
+def resolve_nonbillable(code: str, document_text: str, span, others, catalog) -> Resolution:
+    """RB-41 (fixes-8): resolve a non-billable code level by level (user decisions 2026-12-12):
+    1. every child billable and differing only by side -> the documented-side child, else the unspecified-side
+       child (side_only_child);
+    2. only one child, or exactly one child of the unspecified form (_is_unspecified_form) and no other child
+       documented in the diagnosis's own scope (line, owning heading, side cell) -> that child; a non-billable
+       child is resolved again with the same rules (O14 -> O14.9 -> O14.90);
+    3. otherwise None, with every billable descendant listed.
+    The result is always a billable descendant in the loaded edition (a deterministic catalog lookup)."""
+    path = [code.upper()]
+    if not _has_catalog(catalog):
+        return Resolution(None, None, path, [])
+    text = document_text or ""
+    kids_map = _children(catalog)
+    scope_tokens = _axis_free_tokens(_scope_text(text, span, others))
+    node, rule = code.upper(), None
+    while True:
+        row = _code_rows(catalog, node)
+        if row is None:
+            break
+        if row[2]:
+            return Resolution(node, rule or "rule 2", path, [])
+        kids = kids_map.get(node, [])
+        if not kids:
+            break
+        child = side_only_child(node, text, span, others, catalog)
+        if child:
+            return Resolution(child, "rule 1", path + [child], [])
+        if len(kids) == 1:
+            nxt = kids[0][0]
+        else:
+            ptitle = _title_of(catalog, node)
+            uns = [k for k in kids if _is_unspecified_form(k, node, ptitle)]
+            if len(uns) != 1 or _other_child_documented(uns[0], kids, text, span, others, scope_tokens):
+                break
+            nxt = uns[0][0]
+        path.append(nxt)
+        node, rule = nxt, "rule 2"
+    return Resolution(None, "rule 3", [code.upper()], _billable_descendants(catalog, code))
 
 
 def _billable(catalog, c: CodeCandidate) -> bool:
@@ -575,14 +683,14 @@ def _billable(catalog, c: CodeCandidate) -> bool:
     return c.billable is not False
 
 
-def _from_catalog(catalog, code: str, like: CodeCandidate, why: str) -> CodeCandidate:
+def _from_catalog(catalog, code: str, like: CodeCandidate, why: str, rationale: Optional[str] = None) -> CodeCandidate:
     """A catalog code put in place of `like`: it inherits like's confidence and features (user decision
     2026-12-12), marked match_type catalog_sibling."""
     return CodeCandidate(
         code=code, title=_title_of(catalog, code), billable=True, code_system=like.code_system,
         code_system_version=like.code_system_version, confidence=like.confidence,
         confidence_features=dict(like.confidence_features), evidence_spans=list(like.evidence_spans),
-        rationale=f"{code} from the catalog in place of {like.code} ({why} not documented)",
+        rationale=rationale or f"{code} from the catalog in place of {like.code} ({why} not documented)",
         match_type="catalog_sibling")
 
 
@@ -613,12 +721,14 @@ def drop_overspecified_selected(diagnoses: List[CodedDiagnosis], document_text: 
             c = d.codes[0]
             seen.add(c.code.upper())
             if promoted and not _billable(catalog, c):
-                child = side_only_child(c.code, text, span, others, catalog)
+                res = resolve_nonbillable(c.code, text, span, others, catalog)     # RB-41 rules 1-2 (fixes-8)
+                child = res.code
                 if child and child.upper() not in seen:
                     existing = next((x for x in d.codes[1:] if x.code.upper() == child.upper()), None)
                     new = existing or _from_catalog(catalog, child, c, "non-billable; side")
                     if existing is None:
                         _add_flag(d, f"ADVISORY_REPLACED_FROM_CATALOG: {c.code} -> {child}")
+                    _add_flag(d, f"{NONBILLABLE_RESOLVED}: {' -> '.join(res.path)} ({res.rule})")
                     d.codes = [new] + [x for x in d.codes[1:] if x is not new]
                 else:
                     dropped.append(f"{c.code} (non-billable)")
@@ -661,6 +771,54 @@ def _add_flag(d: CodedDiagnosis, flag: str) -> None:
         d.rule_flags.append(flag)
 
 
+def resolve_nonbillable_selected(diagnoses: List[CodedDiagnosis], document_text: str, catalog=None) -> None:
+    """RB-41 (fixes-8): a selected non-billable code is never the final code. Rules 1-2 (resolve_nonbillable)
+    put the billable descendant in its place: reused when retrieval returned it, else injected with the
+    selected code's confidence (as fixes-7, flag ADVISORY_REPLACED_FROM_CATALOG); either way flagged
+    ADVISORY_NONBILLABLE_RESOLVED, which is never auto-confirmed (user decision 2026-12-12). Rule 3: the code
+    is kept, flagged nonbillable_needs_specificity with its billable descendants, NEEDS_REVIEW; the rule
+    engine raises the "which one" query (query_generator, non_billable gap). Drug-inferred suggestions are not
+    in the final set (BR-015) and are left alone. Specificity is looked for only in the diagnosis's own scope
+    (its evidence span's line, owning heading, side cell; its documented text when it has no span)."""
+    if catalog is None:
+        from src.terminology.loader import get_icd_catalog
+        catalog = getattr(get_icd_catalog(), "current", None)
+    if not _has_catalog(catalog):
+        return
+    text = document_text or ""
+    spans = [(d.evidence[0].start, d.evidence[0].end) if d.evidence else None for d in diagnoses]
+    for i, d in enumerate(diagnoses):
+        if not d.codes or d.status == CodingStatus.SUGGESTED_NOT_DOCUMENTED:
+            continue
+        top = d.codes[0]
+        if _billable(catalog, top):
+            continue
+        span = spans[i]
+        if span is not None and 0 <= span[0] < span[1] <= len(text):
+            res = resolve_nonbillable(top.code, text, span, [s for j, s in enumerate(spans) if s and j != i], catalog)
+        else:
+            own = d.documented_text or ""
+            res = resolve_nonbillable(top.code, own, (0, len(own)), [], catalog)
+        if res.code:
+            existing = next((x for x in d.codes[1:] if x.code.upper() == res.code.upper()), None)
+            new = existing or _from_catalog(
+                catalog, res.code, top, "non-billable",
+                rationale=f"{res.code} from the catalog in place of non-billable {top.code} "
+                          f"({' -> '.join(res.path)}, RB-41 {res.rule})")
+            if existing is None:
+                _add_flag(d, f"ADVISORY_REPLACED_FROM_CATALOG: {top.code} -> {res.code}")
+            _add_flag(d, f"{NONBILLABLE_RESOLVED}: {' -> '.join(res.path)} ({res.rule})")
+            d.codes = [new] + [x for x in d.codes[1:] if x is not new]
+            for k, c in enumerate(d.codes, 1):
+                c.rank = k
+        else:
+            kids = res.billable_kids
+            listed = ", ".join(kids[:12]) + (f" (+{len(kids) - 12} more)" if len(kids) > 12 else "")
+            _add_flag(d, f"{NONBILLABLE_NEEDS_SPECIFICITY}: {top.code} -> {listed}")
+            top.status = CodingStatus.NEEDS_REVIEW
+            d.status = CodingStatus.NEEDS_REVIEW
+
+
 def apply_qualifiers(diagnoses: List[CodedDiagnosis], document_text: str) -> None:
     """Drop ALTERNATIVES whose title adds a qualifier (stoma, neonatal, postprocedural, pregnancy ...)
     that the note never mentions (data/coding/alternative_qualifiers.json). The selected code is
@@ -689,10 +847,12 @@ def apply_qualifiers(diagnoses: List[CodedDiagnosis], document_text: str) -> Non
                 d.rule_flags.append(flag)
 
 
-# A diagnosis carrying one of these flags is never auto-confirmed: a human must look (RB-4, RB-10, RB-15, RB-17).
+# A diagnosis carrying one of these flags is never auto-confirmed: a human must look (RB-4, RB-10, RB-15, RB-17,
+# RB-41).
 # Prefix match: RB-17 flags carry the evidence after a colon.
 NEVER_CONFIRM_FLAGS = ("from_line_with_injected_text", "unheaded_line_not_in_dictionary", "non_billable_code",
-                       SEX_CONFLICT, AGE_CONFLICT, SEX_NOT_RECORDED)
+                       SEX_CONFLICT, AGE_CONFLICT, SEX_NOT_RECORDED,
+                       NONBILLABLE_RESOLVED, NONBILLABLE_NEEDS_SPECIFICITY)          # RB-41 (fixes-8)
 
 
 def finalize_statuses(diagnoses: List[CodedDiagnosis]) -> None:
