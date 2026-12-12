@@ -8,7 +8,8 @@ right-hand side is a qualifier intact ("T2DM with CKD", "Diabetes mellitus, type
 
 A known fixed phrase whose words include a separator ("pins and needles", "hand, foot and mouth
 disease") is one concept: separators inside it never split. The list is explicit and matched on
-word boundaries only; everything outside the phrase splits as before.
+word boundaries only, tolerating one edit in a word of 5+ letters ("dsiease", fixes-7); everything
+outside the phrase splits as before.
 """
 
 import re
@@ -50,8 +51,43 @@ _NEGATION_BEFORE = re.compile(r"(?:\b(?:no|not|denies|denied|without|negative\s+
                               re.IGNORECASE)
 
 
+# The same fixed phrases as token lists, for matching that tolerates ONE edit (insertion, deletion,
+# substitution or adjacent transposition) in a word of 5+ letters: "Hand, foot and mouth dsiease" is still the
+# fixed phrase, so it never splits into "Hand" / "foot" / "mouth dsiease" (fixes-7). Short words ("and",
+# "foot", "pins") must match exactly. Commas between the words are allowed, as in the regex above.
+FIXED_PHRASE_TOKENS = (("pins", "and", "needles"), ("hand", "foot", "and", "mouth", "disease"))
+_WORD = re.compile(r"[A-Za-z]+")
+_GAP = re.compile(r"\s*,?\s*")
+
+
+def _word_matches(word: str, want: str) -> bool:
+    w = word.lower()
+    if w == want:
+        return True
+    if len(w) < 5 or len(want) < 5:
+        return False
+    from rapidfuzz.distance import OSA
+    return OSA.distance(w, want, score_cutoff=1) <= 1
+
+
+def _fuzzy_fixed_spans(line: str) -> List[tuple]:
+    words = list(_WORD.finditer(line))
+    spans = []
+    for phrase in FIXED_PHRASE_TOKENS:
+        n = len(phrase)
+        for i in range(len(words) - n + 1):
+            seq = words[i:i + n]
+            if not all(_word_matches(m.group(0), want) for m, want in zip(seq, phrase)):
+                continue
+            # only whitespace / one comma between consecutive words
+            if all(_GAP.fullmatch(line[a.end():b.start()]) for a, b in zip(seq, seq[1:])):
+                spans.append((seq[0].start(), seq[-1].end()))
+    return spans
+
+
 def _protected_spans(line: str) -> List[tuple]:
     spans = [(f.start(), f.end()) for f in FIXED_PHRASES.finditer(line)]
+    spans += _fuzzy_fixed_spans(line)
     spans += [(f.start(), f.end()) for f in COMBINATION_PHRASES.finditer(line)
               if not _NEGATION_BEFORE.search(line[:f.start()])]
     return spans

@@ -111,6 +111,11 @@ dev (2,000/2,000 clean, registry empty); DoD-2 met on dev (severe recall 471/471
 on any note); DoD-3 met on dev; DoD-4 not measured (held-out); DoD-5 met. Dev ICD top-1 after fixes-6:
 78.6% (msk 95.2, infection 95.9, psych 92.2 and dermatology 100.0 are at or above 0.90 on dev).
 
+Status after fixes-7 (dev only; held-out not re-run): unchanged. DoD-1 met on dev (2,000/2,000 clean,
+registry empty); DoD-2 met on dev (severe recall 471/471, no severe alert lost on any note); DoD-3 met on
+dev; DoD-4 not measured (held-out); DoD-5 met. Dev ICD top-1 79.2%; paediatrics 90.2 joins the areas at
+or above 0.90 on dev.
+
 ## Robustness known gaps (ADR 0006, found 2026-12-09)
 
 Root causes from the 2,000-note robustness corpus (`reports/robustness_report.md`,
@@ -279,11 +284,40 @@ the item and delete its registry entries in the PR that fixes it.
   accept a negated mention as evidence.
 - [ ] **RB-31 Deeper laterality axes.** RB-25 checks side at parent level only. Grandparent axes
   (e.g. C43.1x eyelid melanoma) and 7th-character injury codes are not covered.
-- [ ] **RB-32 "Acute otitis media" selects H65.00 (acute serous), not H66.90.** After RB-25 the side
-  is no longer guessed (H65.02 -> H65.00, 30 dev notes), but the code still adds "serous", which the
-  note does not document. The FY2027 index gives "Otitis, media, acute, subacute -> H66.90", so the
-  gold is right. A fix is an index-driven selection or a "serous" qualifier. A misspelt "otiits" fell
-  through to H66.9 (non-billable, flagged).
+- [x] **RB-32 "Acute otitis media" selects H65.00 (acute serous), not H66.90** (fixed on `fixes-7`).
+  Otitis media type qualifiers (serous, suppurative, nonsuppurative, allergic, mucoid, sanguinous) must
+  be documented on the diagnosis's line, asserted present, H65-H67 only (user decision 2026-12-12);
+  evidence terms follow the FY2027 index see-references (secretory / catarrhal -> serous; purulent /
+  exudative -> suppurative; mucinous / transudative -> mucoid). Bracketed nonessential modifiers in a
+  title are ignored. Dev: 31 diagnoses now H66.90 (gold), paediatrics top-1 79.7 -> 90.2.
+- [x] **RB-34 Replacement after a side / symptom drop comes only from retrieval** (fixed on `fixes-7`).
+  The billable unspecified sibling (documented side, else unspecified side; without the symptom via the
+  cited `symptom_free` map) is looked up in the FY2027 catalog and injected when retrieval missed it,
+  inheriting the dropped code's confidence (user decision 2026-12-12), flag
+  `ADVISORY_REPLACED_FROM_CATALOG`. A replacement is never non-billable; a non-billable code whose
+  children differ only by side resolves to the documented-side / unspecified-side child (H66.9 ->
+  H66.90). No sibling (26 lateral parents, e.g. H50.01): the next retrieved candidate.
+- [x] **RB-35 Misspelt "Hand, foot and mouth dsiease" split into "Hand" / "foot" / "mouth dsiease"**
+  (fixed on `fixes-7`). Fixed phrases in `compound.py` tolerate one edit in a word of 5+ letters
+  (rapidfuzz OSA); short words match exactly. Dev: 9 fragments in 3 notes replaced by 3 whole-phrase
+  diagnoses coded B08.4 (gold).
+- [ ] **RB-36 Type qualifiers outside otitis media.** "serous" (20 FY2027 billable titles: H10, H31, H33,
+  H35) and "allergic" (30: J30, L23, K52, D69 ...) are not checked outside H65-H67. Survey dev impact
+  before extending `code_prefixes`.
+- [ ] **RB-37 `COMBINATION_PHRASES` are exact.** a misspelt "nausea and vomitting" is not kept together, so
+  it splits like any list instead of reaching R11.2. Apply the fixed-phrase typo tolerance after checking dev.
+- [ ] **RB-38 "with / without spontaneous rupture of ear drum" (H66.0x) is not a qualifier.** "Acute
+  suppurative otitis media" selects non-billable H66.0 (flagged); the index gives H66.00- (without
+  rupture).
+- [ ] **RB-39 Body-site-only list fragments.** "Knee, hip and shoulder pain" splits into "Knee" / "hip" /
+  "shoulder pain"; the head noun should be distributed ("knee pain", "hip pain", "shoulder pain").
+- [ ] **RB-40 Partial symptom case.** When one of two title symptoms is documented (I87.03x "with ulcer
+  and inflammation", only inflammation documented), the next retrieved candidate stands instead of the
+  code with the documented symptom only.
+- [ ] **RB-41 Non-billable codes selected by retrieval.** 232 dev selections are non-billable categories
+  (O14 71, T67.5 64, N40 44, C83.0 19, E11 14 ...). They are flagged `non_billable_code` and never
+  auto-confirmed, but the side-only resolution (or a query-driven choice) could apply to the selected
+  code too. Includes "Acute otiits media" under an Assessment heading -> T70.0 (otitic barotrauma).
 - [ ] **RB-33 Integer-only lab values without units are still read as findings.** The RB-26 rule
   needs a decimal or a unit, so that "CKD4" stays a diagnosis.
 

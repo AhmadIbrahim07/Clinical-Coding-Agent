@@ -87,8 +87,90 @@
       "rationale": "RB-25 (fixes-6): FY2027 index Varix (lower limb), with, inflammation I83.1-; Varicose, phlebitis: see Varix, with, inflammation.",
       "title_terms": ["with inflammation"],
       "note_terms": ["inflammation", "inflamed", "inflammatory", "phlebitis"]
+    },
+    {
+      "id": "serous",
+      "selected_too": true,
+      "scope": "line",
+      "evidence_assertion": "present",
+      "code_prefixes": ["H65", "H66", "H67"],
+      "title_ignore_parenthesized": true,
+      "rationale": "RB-32 (fixes-7): 'Acute otitis media' selected H65.0- (acute serous). FY2027 index: Otitis, media, acute, subacute H66.90; ... acute, serous / secretory: see Otitis, media, nonsuppurative, acute, serous (H65.0-); ... chronic, catarrhal / serous: see ... nonsuppurative, chronic, serous (H65.2-). Otitis media codes only (user decision 2026-12-12).",
+      "title_terms": ["serous"],
+      "note_terms": ["serous", "secretory", "catarrhal"]
+    },
+    {
+      "id": "suppurative",
+      "selected_too": true,
+      "scope": "line",
+      "evidence_assertion": "present",
+      "code_prefixes": ["H65", "H66", "H67"],
+      "title_ignore_parenthesized": true,
+      "rationale": "RB-32 (fixes-7): FY2027 index: Otitis, media, suppurative H66.4-; acute H66.00-; ... acute, purulent / exudative / suppurative: see Otitis, media, suppurative, acute; Otitis, media, purulent / exudative: see Otitis, media, suppurative. Word-boundary matching: 'suppurative' never matches inside 'nonsuppurative'.",
+      "title_terms": ["suppurative"],
+      "note_terms": ["suppurative", "purulent", "exudative"]
+    },
+    {
+      "id": "nonsuppurative",
+      "selected_too": true,
+      "scope": "line",
+      "evidence_assertion": "present",
+      "code_prefixes": ["H65", "H66", "H67"],
+      "title_ignore_parenthesized": true,
+      "rationale": "RB-32 (fixes-7): FY2027 index: Otitis, media, nonsuppurative H65.9-; Otitis, media, with effusion (nonpurulent) / allergic / catarrhal / mucoid / secretory / seromucinous / serous / transudative: see Otitis, media, nonsuppurative; ... chronic, exudative: see ... nonsuppurative, chronic; ... acute, sanguinous: see ... nonsuppurative, acute.",
+      "title_terms": ["nonsuppurative"],
+      "note_terms": ["nonsuppurative", "non-suppurative", "with effusion", "serous", "secretory", "mucoid", "mucinous",
+                     "sanguinous", "seromucinous", "catarrhal", "transudative", "allergic"]
+    },
+    {
+      "id": "allergic",
+      "selected_too": true,
+      "scope": "line",
+      "evidence_assertion": "present",
+      "code_prefixes": ["H65", "H66", "H67"],
+      "title_ignore_parenthesized": true,
+      "rationale": "RB-32 (fixes-7): FY2027 index: Otitis, media, acute, allergic: see ... nonsuppurative, acute, allergic (H65.11-); ... chronic, allergic: see ... nonsuppurative, chronic, allergic (H65.41-).",
+      "title_terms": ["allergic"],
+      "note_terms": ["allergic"]
+    },
+    {
+      "id": "mucoid",
+      "selected_too": true,
+      "scope": "line",
+      "evidence_assertion": "present",
+      "code_prefixes": ["H65", "H66", "H67"],
+      "title_ignore_parenthesized": true,
+      "rationale": "RB-32 (fixes-7): FY2027 index: Otitis, media, nonsuppurative, chronic, mucoid H65.3-; ... chronic, mucinous / mucoid / secretory / transudative: see ... nonsuppurative, chronic, mucoid. In H65.11- '(mucoid) (sanguinous) (serous)' are bracketed nonessential modifiers and need no documentation.",
+      "title_terms": ["mucoid"],
+      "note_terms": ["mucoid", "mucinous", "secretory", "transudative"]
+    },
+    {
+      "id": "sanguinous",
+      "selected_too": true,
+      "scope": "line",
+      "evidence_assertion": "present",
+      "code_prefixes": ["H65", "H66", "H67"],
+      "title_ignore_parenthesized": true,
+      "rationale": "RB-32 (fixes-7): FY2027 index: Otitis, media, acute, sanguinous: see ... nonsuppurative, acute. Appears only as a bracketed nonessential modifier in FY2027 titles today; listed so a future unbracketed title is covered.",
+      "title_terms": ["sanguinous"],
+      "note_terms": ["sanguinous"]
     }
   ],
+  "symptom_free": {
+    "rationale": "fixes-7: when a symptom qualifier (pain / ulcer / inflammation) drops the selected code and none of the title's symptoms is documented, the code without the symptom is looked up in the FY2027 catalog: walk up the dropped code's parents to a key here, then take the target (billable) or its documented-side, else unspecified-side, billable child. FY2027 tabular: I83.9 'Asymptomatic varicose veins of lower extremities' (index: Varix (lower limb) I83.90); I87.00 / I87.30 '... without complications'; G54.7 'Phantom limb syndrome without pain'.",
+    "map": {
+      "I83.0": "I83.9",
+      "I83.1": "I83.9",
+      "I83.81": "I83.9",
+      "I87.01": "I87.00",
+      "I87.02": "I87.00",
+      "I87.03": "I87.00",
+      "I87.31": "I87.30",
+      "I87.32": "I87.30",
+      "I87.33": "I87.30",
+      "G54.6": "G54.7"
+    }
+  },
   "laterality": {
     "rationale": "RB-25 (fixes-6): a selected code adds a side only where side is a coding axis (its category has a code of another or unspecified side). The side must be documented in the diagnosis's evidence scope; otherwise the category's unspecified-side code stands when it is a candidate.",
     "sides": {
