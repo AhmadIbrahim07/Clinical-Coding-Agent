@@ -20,7 +20,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import date, timedelta
 from typing import Dict, List, Optional, Tuple
 
-from src.evaluation.robustness import phrases_dev, phrases_heldout, scenarios as SC
+from src.evaluation.robustness import phrases_dev, phrases_heldout, phrases_heldout_v2, scenarios as SC
 from src.evaluation.schema import GoldDiagnosis, GoldRecord
 from src.evaluation.synthetic import hard_med_line
 
@@ -44,7 +44,7 @@ _HEADINGS = {
 class NoteSpec:
     seed: int
     area: str = "cardiology"
-    profile: str = "dev"                   # "dev" | "heldout"
+    profile: str = "dev"                   # "dev" | "heldout" | "heldout_v2"
     n_present: int = 2
     n_not_active: int = 1
     scenario: bool = False                 # add a knowledge-derived alert scenario of this area
@@ -104,8 +104,11 @@ class Truth:
         return asdict(self)
 
 
+_TABLES = {"dev": phrases_dev, "heldout": phrases_heldout, "heldout_v2": phrases_heldout_v2}
+
+
 def _tables(profile: str):
-    return phrases_heldout if profile == "heldout" else phrases_dev
+    return _TABLES.get(profile, phrases_dev)
 
 
 def _rng(spec: NoteSpec) -> random.Random:

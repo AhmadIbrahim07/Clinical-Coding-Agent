@@ -1,10 +1,12 @@
 """
     python -m src.evaluation.robustness generate --seed 4101 --n 2000 --out data/build/robustness_dev.jsonl
     python -m src.evaluation.robustness seal-heldout --reason "clinician-written set replaces engineer set"
+    python -m src.evaluation.robustness seal-heldout --profile heldout_v2 --reason "..."
 
 generate writes GoldRecord JSONL (+ a .truth.jsonl beside it); the corpus is reproducible from the
 seed and the code, so it is not committed. seal-heldout rewrites data/eval/robustness_heldout.lock.json
-and needs an explicit reason: the held-out tables are never edited for tuning.
+(or robustness_heldout_v2.lock.json with --profile heldout_v2) and needs an explicit reason: the
+held-out tables are never edited for tuning.
 """
 import argparse
 import hashlib
@@ -13,15 +15,18 @@ import sys
 from datetime import date
 from pathlib import Path
 
-from src.evaluation.robustness import generator as G, phrases_heldout as H
+from src.evaluation.robustness import generator as G, phrases_heldout as H, phrases_heldout_v2 as H2
 
 ROOT = Path(__file__).resolve().parents[3]
 LOCK = ROOT / "data" / "eval" / "robustness_heldout.lock.json"
+HELDOUT = {"heldout": (H, "phrases_heldout.py", LOCK),
+           "heldout_v2": (H2, "phrases_heldout_v2.py", ROOT / "data" / "eval" / "robustness_heldout_v2.lock.json")}
 
 
-def heldout_digest() -> str:
-    src = (ROOT / "src" / "evaluation" / "robustness" / "phrases_heldout.py").read_bytes().replace(b"\r\n", b"\n")
-    return hashlib.sha256(src + f"|seed={H.HELDOUT_SEED}".encode()).hexdigest()
+def heldout_digest(profile: str = "heldout") -> str:
+    mod, name, _ = HELDOUT[profile]
+    src = (ROOT / "src" / "evaluation" / "robustness" / name).read_bytes().replace(b"\r\n", b"\n")
+    return hashlib.sha256(src + f"|seed={mod.HELDOUT_SEED}".encode()).hexdigest()
 
 
 def main(argv=None) -> int:
@@ -30,10 +35,11 @@ def main(argv=None) -> int:
     g = sub.add_parser("generate")
     g.add_argument("--seed", type=int, default=4101)
     g.add_argument("--n", type=int, default=2000)
-    g.add_argument("--profile", choices=("dev", "heldout"), default="dev")
+    g.add_argument("--profile", choices=("dev", "heldout", "heldout_v2"), default="dev")
     g.add_argument("--out", type=Path, required=True)
     s = sub.add_parser("seal-heldout")
     s.add_argument("--reason", required=True)
+    s.add_argument("--profile", choices=tuple(HELDOUT), default="heldout")
     c = sub.add_parser("check-note", help="run one note (flags off) and print everything a reviewer needs")
     c.add_argument("file", type=Path)
     c.add_argument("--date", default=None, help="date of service (YYYY-MM-DD); default: from the note")
@@ -41,7 +47,7 @@ def main(argv=None) -> int:
     if a.cmd == "check-note":
         return check_note(a.file, a.date)
     if a.cmd == "generate":
-        seed = H.HELDOUT_SEED if a.profile == "heldout" else a.seed
+        seed = HELDOUT[a.profile][0].HELDOUT_SEED if a.profile in HELDOUT else a.seed
         specs = G.corpus_specs(a.n, seed=seed, profile=a.profile)
         a.out.parent.mkdir(parents=True, exist_ok=True)
         with a.out.open("w", encoding="utf-8") as f, a.out.with_suffix(".truth.jsonl").open("w", encoding="utf-8") as ft:
@@ -51,11 +57,12 @@ def main(argv=None) -> int:
                 ft.write(json.dumps(truth.to_json(), ensure_ascii=False) + "\n")
         print(f"{len(specs)} notes -> {a.out} (corpus {G.corpus_hash(specs)[:12]})")
     else:
-        LOCK.write_text(json.dumps({"sha256": heldout_digest(), "seed": H.HELDOUT_SEED,
-                                    "file": "src/evaluation/robustness/phrases_heldout.py",
+        mod, name, lock = HELDOUT[a.profile]
+        lock.write_text(json.dumps({"sha256": heldout_digest(a.profile), "seed": mod.HELDOUT_SEED,
+                                    "file": f"src/evaluation/robustness/{name}",
                                     "sealed": date.today().isoformat(), "reason": a.reason}, indent=2) + "\n",
                         encoding="utf-8")
-        print(f"sealed {LOCK.relative_to(ROOT)}")
+        print(f"sealed {lock.relative_to(ROOT)}")
     return 0
 
 

@@ -1,0 +1,7 @@
+{
+  "sha256": "e892f8042b017d38171d39f28b5036ae2d3f9ee51b3ca21f9416ecad1f3e6449",
+  "seed": 7351,
+  "file": "src/evaluation/robustness/phrases_heldout_v2.py",
+  "sealed": "2026-12-12",
+  "reason": "held-out v2 (DoD-1 new held-out set): engineer-written 2026-12-12 after fixes-1..8 and RB-45, sealed before any run"
+}
