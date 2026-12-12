@@ -1145,9 +1145,9 @@ Checked note by note against the fixes-7 checkpoint (`scripts/compare_fixes8.py`
   measles" B06 -> B06.9.
   - ICD top-1 (full code) rose from 0.8446 to 0.8523, which now **meets** the 0.85 target.
   - **ECE rose from 0.0419 to 0.0503 and now misses the 0.05 target.** The 3 codes keep the category's
-    confidence (about 0.83), but they are now hits, in a bin where accuracy already exceeded confidence. The
-    calibrator was fitted on the old outputs. Accuracy improved and calibration has not followed; refitting
-    the calibrator is BACKLOG.
+    confidence (about 0.83), but they are now hits, in a bin where accuracy already exceeded confidence.
+    *Corrected 2026-12-12 (RB-45):* this line originally said the calibrator was fitted on the old outputs.
+    No calibrator had ever been fitted; every ECE so far is raw confidence. See "RB-45 result" below.
   - The gate (ICD top-1 and severe recall) passes. Severe recall and alert precision are unchanged.
 - *Stub backend.* Every metric is identical.
 - Both baselines were regenerated.
@@ -1168,3 +1168,73 @@ Definition of Done after this PR (dev only):
 - DoD-2 and DoD-3: met on dev.
 - DoD-4: not measured (held-out).
 - DoD-5: met.
+
+## RB-45 result: calibration attempt (2026-12-12, branch calibration-refit)
+
+**What was fitted before.** Nothing. `data/build/calibration.json`, the old default `CALIBRATION_PATH`,
+never existed, is not in git history, and no override was set. Every synthetic_v1 ECE reported so far
+(0.067, 0.0419, 0.0503) is the ECE of raw confidence (`calibration.combine()` of the features, no
+mapping), labelled `versions["calibration"] = "uncalibrated"`. Nothing was ever fitted on synthetic_v1,
+so there was no test-set leakage.
+
+**First fit (robustness dev corpus only).**
+- Data: the robustness dev corpus, `python -m src.evaluation.robustness generate --seed 4101 --n 2000`
+  (profile dev, corpus `c268887d1d56`, the same corpus as the checkpoint). Current code, flags off,
+  store backend (ICD-10-CM FY2027).
+- Rows: `python -m src.evaluation.harness calibration-rows data/build/robustness_dev.jsonl --all-records`,
+  4,826 (features, correct) rows. `--all-records` is new: it uses every record of a corpus that is
+  entirely dev, and refuses robustness held-out records and synthetic_v1 (compared by content).
+- Method: isotonic (pool-adjacent-violators), the existing default. The raw scores sit on a few
+  discrete levels (0.98 alone is 2,553 rows), which suits a monotone step map. Two implementation bugs were
+  fixed first (tests in `tests/test_phase_c_calibration.py`):
+  - Rows with the same raw score were not pooled before PAV, so tied rows were split across blocks by
+    label order (0.99 predicted 1.0 while 8.6% of 0.99 rows were wrong).
+  - Predictions interpolated between block midpoints, so scores inside a wide block drifted off its
+    pooled accuracy. Breakpoints are now each block's lowest and highest score: constant inside a
+    block, linear only between blocks.
+  - With both fixes the in-sample dev ECE is 0.000, as isotonic must give on its own training rows.
+
+**Results.**
+
+| | Dev rows (n=4,826) | synthetic_v1, flags off (n=357) | synthetic_v1, LLM on (n=380) |
+|---|---:|---:|---:|
+| ECE, raw | 0.110 | 0.0503 | 0.0214 |
+| ECE, calibrated (dev fit) | 0.000 (in-sample) | **0.1016 (fails <= 0.05)** | not applied (config mismatch) |
+
+The LLM-on run is the `emb+llm` configuration of `scripts/eval_llm.py` (gpt-oss-120b, rewrite +
+selector, embeddings on, tenant eval-synthetic). It used cached responses only: 619 cache hits, 0 API
+calls, with `LLM_MAX_CALLS_PER_RUN=0`. ICD top-1 (full, 3-char), severe recall and alert precision were
+identical with and without the calibrator (calibration changes no code; only the `low_code_confidence`
+routing flag reads confidence afterwards).
+
+**Why it fails: the accuracy gap in the 0.775-0.916 band.**
+
+| Raw score band | Dev n | Dev accuracy | synthetic_v1 n | synthetic_v1 accuracy | Calibrated value |
+|---|---:|---:|---:|---:|---:|
+| < 0.775 | 195 | 0.128 | 18 | 0.278 | 0.129 |
+| 0.775-0.916 | 1,073 | **0.502** | 80 | **0.900** | 0.502 |
+| 0.919-0.99 | 2,765 | 0.978 | 238 | 0.971 | 0.978 |
+| 1.0 | 793 | 1.000 | 21 | 1.000 | 1.000 |
+
+The dev corpus deliberately has many hard fuzzy matches in the 0.775-0.916 band; synthetic_v1 does not.
+The dev fit maps that band to 0.50 and under-states synthetic_v1 confidence there by 40 points. A
+logistic map would not help: the data differ, not the shape of the curve. (The synthetic_v1 band
+breakdown is a diagnostic only; it was never used for fitting.)
+
+**Decision (user, 2026-12-12).**
+- No calibrator is configured: `CALIBRATION_PATH` defaults to none and every run reports raw confidence.
+  The fitted file was not committed. Both baselines regenerate identically apart from timestamps and
+  latency.
+- Kept: the isotonic fixes, `--all-records`, and a scope guard. A calibrator file records `applies_to`
+  (backend, ICD edition, and the flags `LLM_QUERY_REWRITE`, `LLM_CODE_SELECTOR`, `ICD_EMBEDDINGS_ENABLED`,
+  `ICD_RERANKER_ENABLED`). Outside that scope it is not applied: output stays raw, and
+  `versions["calibration"]` says `"uncalibrated (config mismatch)"` (a flag differs) or `"uncalibrated"`
+  (backend or edition differs).
+- Not done: scoring the injected non-billable children (B01.9, B06.9) on their own instead of inheriting
+  the category confidence. Changing scores until synthetic_v1 ECE passes would be fitting to the test set.
+  It is logged in BACKLOG as a change to evaluate on new data.
+
+**Conclusion.** Calibration does not transfer between synthetic distributions. Both corpora are
+engineer-generated with different phrase difficulty, and the dev fit makes synthetic_v1 worse (0.0503 ->
+0.1016). A calibrator needs real labelled data from the deployment distribution (the expert gold set,
+`docs/ANNOTATION_GUIDELINE.md`). RB-45 stays open.

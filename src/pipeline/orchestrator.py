@@ -319,7 +319,8 @@ class ClinicalPipelineOrchestrator:
             # C5: combine confidence features and apply the fitted calibrator (if any)
             extra = {"ocr_mean_confidence": ocr_confidence} if ocr_confidence is not None else None
             for diag in diagnoses:
-                calibration.apply(diag.codes + diag.additional_codes, extra)
+                calibration.apply(diag.codes + diag.additional_codes, extra,
+                                  icd_edition=selection.label, backend=self.icd_service.backend)
 
             # 4. Deterministic Rule Validation & Clinician Queries
             diagnoses, clinician_queries = self.icd_rule_engine.validate_diagnoses(diagnoses, catalog=icd)
@@ -392,7 +393,7 @@ class ClinicalPipelineOrchestrator:
                 "icd": selection.label,
                 "rxnorm": self.ner.rx_catalog.version_label,
                 "rules": settings.RULES_VERSION,
-                "calibration": calibration.calibration_label(),
+                "calibration": calibration.calibration_label(selection.label, self.icd_service.backend),
                 "knowledge_base": knowledge_base_label(),
                 **self._fingerprint_versions(),
                 **{f"ddi_{k}": v for k, v in self.ddi_checker.versions.items()},

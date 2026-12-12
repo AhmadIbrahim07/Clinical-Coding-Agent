@@ -41,7 +41,7 @@ class Settings(BaseSettings):
     RAW_STORE_DIR: Optional[Path] = None      # write-once content-addressed raw documents (D1)
     AUDIT_LOG_DIR: Optional[Path] = None
     AUDIT_BACKEND: Literal["file", "database"] = "file"   # G7: database for multi-host (PostgreSQL)
-    CALIBRATION_PATH: Optional[Path] = None   # C5: fitted calibrator
+    CALIBRATION_PATH: Optional[Path] = None   # C5: fitted calibrator; None = raw confidence (RB-45)
     # H3: the audit chain head (hashes only, no PHI) is exported to a system the database
     # administrator does not control, so a wholesale rewrite of the chain is detectable.
     AUDIT_ANCHOR_FILE: Optional[Path] = None           # append-only JSONL, e.g. on a WORM share / other host
@@ -234,7 +234,9 @@ class Settings(BaseSettings):
         self.RAW_STORE_DIR = Path(self.RAW_STORE_DIR or self.RUNTIME_DIR / "raw_store")
         self.AUDIT_LOG_DIR = Path(self.AUDIT_LOG_DIR or b / "audit_logs")
         self.AUDIT_ANCHOR_FILE = Path(self.AUDIT_ANCHOR_FILE) if self.AUDIT_ANCHOR_FILE else None
-        self.CALIBRATION_PATH = Path(self.CALIBRATION_PATH or self.BUILD_DIR / "calibration.json")
+        # RB-45: no calibrator by default (a dev-fitted one did not transfer to synthetic_v1; ADR 0006).
+        # Set explicitly to use a fitted file; it is applied only within its applies_to scope.
+        self.CALIBRATION_PATH = Path(self.CALIBRATION_PATH) if self.CALIBRATION_PATH else None
         if not self.DATABASE_URL:
             self.DATABASE_URL = f"sqlite:///{(self.RUNTIME_DIR / 'app.db').as_posix()}"
         if self.ENVIRONMENT == "production":

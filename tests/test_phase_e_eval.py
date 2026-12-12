@@ -181,3 +181,30 @@ def test_calibration_rows_exclude_test_split():
     rows = harness.calibration_rows(recs, assign)
     assert rows and all(set(r) == {"features", "correct", "record_id"} for r in rows)
     assert not {r["record_id"] for r in rows} & {k for k, v in assign.items() if v == "test"}
+
+
+def test_calibration_rows_all_records_cli(tmp_path):
+    # RB-45: a corpus that is entirely dev (the robustness dev corpus) is used whole
+    from src.evaluation import harness
+    out = tmp_path / "rows.jsonl"
+    harness.main(["calibration-rows", str(FIXTURE), "--all-records", "--out", str(out)])
+    rows = [json.loads(l) for l in out.read_text(encoding="utf-8").splitlines() if l.strip()]
+    assign = splits.grouped_split(load_records(FIXTURE), seed=harness.SPLIT_SEED)
+    test_ids = {k for k, v in assign.items() if v == "test"}
+    assert rows and (not test_ids or {r["record_id"] for r in rows} & test_ids)
+
+
+def test_calibration_rows_all_records_refuses_heldout_and_synthetic_v1(tmp_path):
+    from src.evaluation import harness
+    recs = load_records(FIXTURE)
+    held = recs[0].model_copy(update={"record_id": "rb-heldout-cardiology-1"})
+    with pytest.raises(ValueError, match="held-out"):
+        harness.check_calibration_source([held] + list(recs[1:]), FIXTURE)
+    v1 = Path(__file__).resolve().parents[1] / "data" / "eval" / "synthetic_v1.jsonl"
+    with pytest.raises(ValueError, match="synthetic_v1"):
+        harness.check_calibration_source(recs, v1)
+    copy = tmp_path / "renamed.jsonl"
+    copy.write_bytes(v1.read_bytes())
+    with pytest.raises(ValueError, match="synthetic_v1"):
+        harness.check_calibration_source(recs, copy)
+    harness.check_calibration_source(recs, FIXTURE)   # the fixture is allowed
