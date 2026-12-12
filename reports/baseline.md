@@ -1,28 +1,28 @@
 # Evaluation baseline (store, FY2027)
 
-Dataset `data/eval/synthetic_v1.jsonl` (300 records, sha256 `e6fc08804bdf`), generated 2026-12-12T09:50:33Z.
+Dataset `data/eval/synthetic_v1.jsonl` (300 records, sha256 `e6fc08804bdf`), generated 2026-12-12T12:11:24Z.
 
 > **NOT a gold set: records are not expert-annotated gold; these numbers are not evidence of clinical performance.**
 
 | Metric | Value | Gated |
 |---|---|---|
 | icd_top1_3char | 0.8679 |  |
-| icd_top1_full | 0.8446 | yes |
+| icd_top1_full | 0.8523 | yes |
 | candidate_recall_at_10 | 0.8184 |  |
 | severe_alert_recall | 1.0 | yes |
 | alert_precision | 0.75 |  |
-| ece | 0.0419 |  |
-| latency_p95_seconds | 1.3725 |  |
+| ece | 0.0503 |  |
+| latency_p95_seconds | 1.6277 |  |
 | history_zcode_recall | 0.0 |  |
-| latency_p95_excluding_llm_wait_seconds | 1.3725 |  |
+| latency_p95_excluding_llm_wait_seconds | 1.6277 |  |
 
 ## Per-stage
 
 - NER F1 diagnoses: 0.9944, drugs: 1.0
 - Assertion accuracy: 1.000 (530/530); by class: absent 1.000 (56/56), family 1.000 (32/32), historical 1.000 (31/31), possible 1.000 (31/31), present 1.000 (380/380)
 - Candidate recall@10 (raw retriever): 0.818 (311/380)
-- Candidate recall after cut-off: 0.871 (331/380)
-- Final top-1 (full code): 0.845 (326/386)
+- Candidate recall after cut-off: 0.879 (334/380)
+- Final top-1 (full code): 0.852 (329/386)
 - Drug-inferred suggestions: recall 1.000 (24/24), unexpected 0, leaked into active codes 0
 - History Z codes (secondary, non-active): recall 0.000 (0/31), coded as active instead 0
 
@@ -30,11 +30,11 @@ ICD error attribution (386 present gold codes; first stage that lost the code):
 
 | Bucket | Count |
 |---|---|
-| correct | 326 |
+| correct | 329 |
 | ner_miss | 6 |
 | assertion_wrong | 0 |
-| retrieval_miss | 39 |
-| cutoff_drop | 10 |
+| retrieval_miss | 37 |
+| cutoff_drop | 9 |
 | ranking_miss | 5 |
 | abstained | 0 |
 | wrong_code_unattributed | 0 |
@@ -53,6 +53,6 @@ Tags: diagnosis-level tags slice the ICD and assertion columns; record-level tag
 | missing_frequency | 7 | - | - | - | 0 | - |
 | misspelling | 67 | 0.910 (61/67) | 1.000 (67/67) | 1.000 (67/67) | 20 | 0.600 (12/20) |
 | not_active | 123 | - | - | 1.000 (150/150) | 24 | 0.875 (21/24) |
-| paraphrase | 49 | 0.408 (20/49) | 0.531 (26/49) | 1.000 (49/49) | 3 | 0.667 (2/3) |
+| paraphrase | 49 | 0.469 (23/49) | 0.531 (26/49) | 1.000 (49/49) | 3 | 0.667 (2/3) |
 | rare | 61 | 0.951 (58/61) | 1.000 (61/61) | 1.000 (61/61) | 7 | 0.714 (5/7) |
 | severe_alert | 45 | - | - | - | 60 | 0.750 (45/60) |

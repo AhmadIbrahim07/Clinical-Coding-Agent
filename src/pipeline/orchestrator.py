@@ -309,6 +309,12 @@ class ClinicalPipelineOrchestrator:
             plausibility.apply(diagnoses, vitals_labs.get("age_years"), vitals_labs.get("gender"),
                               vitals_labs.get("gender_evidence"), text)
             plausibility.apply_qualifiers(diagnoses, text)   # alternatives with undocumented qualifiers
+            # RB-41: a selected non-billable code is never final (resolved to a billable descendant, or flagged
+            # with a "which one" query); age/sex edits then see the resolved code (the MCE lists hold billable
+            # codes only, so the category escaped them). apply() is idempotent for unchanged diagnoses.
+            plausibility.resolve_nonbillable_selected(diagnoses, text, catalog=icd)
+            plausibility.apply(diagnoses, vitals_labs.get("age_years"), vitals_labs.get("gender"),
+                              vitals_labs.get("gender_evidence"), text)
 
             # C5: combine confidence features and apply the fitted calibrator (if any)
             extra = {"ocr_mean_confidence": ocr_confidence} if ocr_confidence is not None else None

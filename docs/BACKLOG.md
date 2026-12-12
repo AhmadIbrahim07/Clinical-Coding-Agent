@@ -116,6 +116,10 @@ registry empty); DoD-2 met on dev (severe recall 471/471, no severe alert lost o
 dev; DoD-4 not measured (held-out); DoD-5 met. Dev ICD top-1 79.2%; paediatrics 90.2 joins the areas at
 or above 0.90 on dev.
 
+Status after fixes-8 (dev only; held-out not re-run): DoD unchanged (DoD-1, 2, 3 and 5 met on dev; DoD-4 not
+measured). Dev ICD top-1 80.8%; obstetrics 52.2 -> 74.8. No selected non-billable code is left without a flag
+and a query. synthetic_v1 ICD top-1 0.8523 now meets its 0.85 target, but ECE 0.0503 misses 0.05 (RB-45).
+
 ## Robustness known gaps (ADR 0006, found 2026-12-09)
 
 Root causes from the 2,000-note robustness corpus (`reports/robustness_report.md`,
@@ -314,10 +318,42 @@ the item and delete its registry entries in the PR that fixes it.
 - [ ] **RB-40 Partial symptom case.** When one of two title symptoms is documented (I87.03x "with ulcer
   and inflammation", only inflammation documented), the next retrieved candidate stands instead of the
   code with the documented symptom only.
-- [ ] **RB-41 Non-billable codes selected by retrieval.** 232 dev selections are non-billable categories
-  (O14 71, T67.5 64, N40 44, C83.0 19, E11 14 ...). They are flagged `non_billable_code` and never
-  auto-confirmed, but the side-only resolution (or a query-driven choice) could apply to the selected
-  code too. Includes "Acute otiits media" under an Assessment heading -> T70.0 (otitic barotrauma).
+- [x] **RB-41 Non-billable codes selected by retrieval** (fixed on `fixes-8`). Every selected non-billable code
+  is resolved level by level (user decisions 2026-12-12):
+  - rule 1: children that differ only by side -> the documented-side child, else the unspecified-side child;
+  - rule 2: only one child, or exactly one child of the "unspecified" form (title words beyond the parent's
+    say unspecified / NOS, or `<category>.9`), with no other child documented in the diagnosis's own scope
+    -> that child; a non-billable child is resolved again;
+  - rule 3: otherwise the code is kept, flagged `nonbillable_needs_specificity`, sent to review, and given a
+    "which one" query.
+
+  Resolutions are never auto-confirmed. Dev: 232 non-billable selections -> 135, all flagged; 97 resolved
+  (O14 -> O14.90 x71); ICD top-1 79.2% -> 80.8%; obstetrics 52.2 -> 74.8 (ADR 0006, fixes-8).
+- [ ] **RB-42 "Acute otiits media" under a heading selects T70.0 (otitic barotrauma).**
+  - *Cause.* The fuzzy channel matches the index term "Aero-otitis media" at exactly the 80 cutoff (0.684). The
+    real otitis media entries reach only 0.673-0.675 through the BM25 OR fallback, below the candidate floor.
+    "Otitis, media" points to an incomplete index code, so it is not in the fuzzy index.
+  - *Effect now.* Rule 3 flags it, and the query asks for the barotrauma encounter.
+  - *Options.* Fuzzy-match single tokens against the vocabulary before BM25 (otiits -> otitis), or include
+    incomplete index terms in the fuzzy index and let RB-41 resolve them.
+- [ ] **RB-43 Abbreviations that retrieve the wrong condition.** "CLL" selects C83.0 (small cell B-cell
+  lymphoma; RB-41 then gives C83.00), but the gold is C91.10. "GDM" selects E11 (type 2 diabetes), but the
+  gold is O24.419. Both are on dev (19 and 14). They need abbreviation expansion entries, citing the index.
+- [ ] **RB-44 Index defaults that are not "unspecified" forms (user decision needed).** RB-41 rule 3 now
+  queries:
+  - T67.5 (7th character; the gold is T67.5XXA);
+  - N40 (the index gives N40.0);
+  - G44.2 (the index gives G44.209 "not intractable");
+  - C90.0 (C90.00 "not having achieved remission").
+
+  The FY2027 index default could be cited per category, via an overlay like I83.90. Whether to do that, or to
+  keep the query, is a coding-policy decision. The 7th character "A" (initial encounter) cannot be inferred
+  from text without an encounter rule.
+- [ ] **RB-45 ECE above target after RB-41 (synthetic_v1 0.0419 -> 0.0503, target <= 0.05).** Three
+  resolutions (B01 -> B01.9 x2, B06 -> B06.9) became correct at the category's inherited confidence. Refit the
+  calibrator on the current outputs, or score injected children instead of inheriting.
+- [ ] **RB-46 Non-billable `additional_codes`.** RB-41 resolves the selected code only. Combination-resolver
+  additional codes are not checked.
 - [ ] **RB-33 Integer-only lab values without units are still read as findings.** The RB-26 rule
   needs a decimal or a unit, so that "CKD4" stays a diagnosis.
 

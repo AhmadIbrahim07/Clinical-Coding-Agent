@@ -1,7 +1,7 @@
 {
   "corpus": {
     "corpus_hash": "c268887d1d56055334ace9c5fd0f8985e8c2eec06d0abac1158b2e29ce9b6b57",
-    "code": "c8a58474206cee30",
+    "code": "122ca3f14a4fc082",
     "n": 2000,
     "seed": 4101,
     "profile": "dev"
@@ -13,12 +13,12 @@
     "notes_known_gap_only": 0,
     "notes_new_failure": 0,
     "icd_top1": {
-      "value": 0.7924,
-      "k": 3985,
+      "value": 0.8075,
+      "k": 4061,
       "n": 5029,
       "ci95": [
-        0.781,
-        0.8034
+        0.7964,
+        0.8182
       ]
     },
     "severe_alert_recall": {
@@ -56,10 +56,10 @@
       "scope": "INFO alerts (listed, severity not graded); not in alert_precision"
     },
     "latency_p95": {
-      "value": 1.8093,
+      "value": 1.6875,
       "n": 2000
     },
-    "latency_max": 7.9303,
+    "latency_max": 4.8798,
     "doc_review_or_hold": {
       "value": 0.966,
       "k": 1932,
@@ -286,8 +286,8 @@
           0.3777
         ]
       },
-      "latency_p95": 1.8164,
-      "latency_max": 4.3877
+      "latency_p95": 1.6835,
+      "latency_max": 4.514
     },
     "dermatology": {
       "notes": 133,
@@ -376,8 +376,8 @@
           0.3816
         ]
       },
-      "latency_p95": 1.6818,
-      "latency_max": 2.965
+      "latency_p95": 1.2725,
+      "latency_max": 2.1102
     },
     "emergency": {
       "notes": 133,
@@ -466,8 +466,8 @@
           0.6277
         ]
       },
-      "latency_p95": 1.7989,
-      "latency_max": 3.7653
+      "latency_p95": 1.7707,
+      "latency_max": 3.036
     },
     "endocrine": {
       "notes": 134,
@@ -556,8 +556,8 @@
           0.383
         ]
       },
-      "latency_p95": 1.511,
-      "latency_max": 3.9619
+      "latency_p95": 1.4127,
+      "latency_max": 1.5968
     },
     "geriatrics": {
       "notes": 133,
@@ -646,8 +646,8 @@
           0.385
         ]
       },
-      "latency_p95": 2.3201,
-      "latency_max": 4.4392
+      "latency_p95": 1.7797,
+      "latency_max": 3.778
     },
     "gi": {
       "notes": 134,
@@ -736,8 +736,8 @@
           0.5297
         ]
       },
-      "latency_p95": 2.7638,
-      "latency_max": 7.9303
+      "latency_p95": 2.3791,
+      "latency_max": 4.8798
     },
     "infection": {
       "notes": 133,
@@ -826,8 +826,8 @@
           0.3799
         ]
       },
-      "latency_p95": 1.4738,
-      "latency_max": 4.0324
+      "latency_p95": 1.3027,
+      "latency_max": 4.4323
     },
     "msk": {
       "notes": 133,
@@ -835,12 +835,12 @@
       "known_gap": 0,
       "new_failure": 0,
       "icd_top1": {
-        "value": 0.9518,
-        "k": 296,
+        "value": 0.955,
+        "k": 297,
         "n": 311,
         "ci95": [
-          0.922,
-          0.9706
+          0.9259,
+          0.973
         ]
       },
       "severe_alert_recall": {
@@ -916,8 +916,8 @@
           0.3722
         ]
       },
-      "latency_p95": 1.7015,
-      "latency_max": 3.6524
+      "latency_p95": 1.5873,
+      "latency_max": 2.7767
     },
     "neuro": {
       "notes": 133,
@@ -925,12 +925,12 @@
       "known_gap": 0,
       "new_failure": 0,
       "icd_top1": {
-        "value": 0.8742,
-        "k": 285,
+        "value": 0.8773,
+        "k": 286,
         "n": 326,
         "ci95": [
-          0.8338,
-          0.9059
+          0.8372,
+          0.9086
         ]
       },
       "severe_alert_recall": {
@@ -1006,8 +1006,8 @@
           0.4006
         ]
       },
-      "latency_p95": 1.7861,
-      "latency_max": 3.2204
+      "latency_p95": 1.5154,
+      "latency_max": 3.096
     },
     "obstetrics": {
       "notes": 133,
@@ -1015,12 +1015,12 @@
       "known_gap": 0,
       "new_failure": 0,
       "icd_top1": {
-        "value": 0.522,
-        "k": 166,
+        "value": 0.7484,
+        "k": 238,
         "n": 318,
         "ci95": [
-          0.4672,
-          0.5763
+          0.698,
+          0.793
         ]
       },
       "severe_alert_recall": {
@@ -1096,8 +1096,8 @@
           0.3493
         ]
       },
-      "latency_p95": 1.6832,
-      "latency_max": 3.3523
+      "latency_p95": 1.7274,
+      "latency_max": 2.1889
     },
     "oncology": {
       "notes": 133,
@@ -1105,12 +1105,12 @@
       "known_gap": 0,
       "new_failure": 0,
       "icd_top1": {
-        "value": 0.1569,
-        "k": 48,
+        "value": 0.1601,
+        "k": 49,
         "n": 306,
         "ci95": [
-          0.1204,
-          0.2018
+          0.1233,
+          0.2054
         ]
       },
       "severe_alert_recall": {
@@ -1186,8 +1186,8 @@
           0.5945
         ]
       },
-      "latency_p95": 2.3206,
-      "latency_max": 4.7118
+      "latency_p95": 2.1281,
+      "latency_max": 4.0306
     },
     "paediatrics": {
       "notes": 133,
@@ -1195,12 +1195,12 @@
       "known_gap": 0,
       "new_failure": 0,
       "icd_top1": {
-        "value": 0.9019,
-        "k": 285,
+        "value": 0.9051,
+        "k": 286,
         "n": 316,
         "ci95": [
-          0.8641,
-          0.93
+          0.8677,
+          0.9327
         ]
       },
       "severe_alert_recall": {
@@ -1276,8 +1276,8 @@
           0.3876
         ]
       },
-      "latency_p95": 1.7749,
-      "latency_max": 2.7617
+      "latency_p95": 1.6445,
+      "latency_max": 2.6308
     },
     "psych": {
       "notes": 133,
@@ -1366,8 +1366,8 @@
           0.3605
         ]
       },
-      "latency_p95": 1.7,
-      "latency_max": 3.189
+      "latency_p95": 1.5756,
+      "latency_max": 2.8422
     },
     "renal": {
       "notes": 134,
@@ -1456,8 +1456,8 @@
           0.3573
         ]
       },
-      "latency_p95": 1.7517,
-      "latency_max": 2.6098
+      "latency_p95": 1.5256,
+      "latency_max": 2.6582
     },
     "respiratory": {
       "notes": 134,
@@ -1546,8 +1546,8 @@
           0.3766
         ]
       },
-      "latency_p95": 1.9028,
-      "latency_max": 3.6409
+      "latency_p95": 1.5973,
+      "latency_max": 2.3528
     }
   },
   "known_gaps": [],
