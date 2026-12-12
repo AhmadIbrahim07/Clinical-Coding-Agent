@@ -5,7 +5,8 @@ Evaluation harness (E2).
     python -m src.evaluation.harness run  data/eval/gold.jsonl --split test --lock data/eval/test_lock.json
     python -m src.evaluation.harness lock data/eval/gold.jsonl --lock data/eval/test_lock.json
     python -m src.evaluation.harness calibration-rows data/eval/gold.jsonl --out data/build/calib_rows.jsonl
-    python -m src.coding.calibration fit data/build/calib_rows.jsonl     # fit on train+dev only
+    python -m src.evaluation.harness calibration-rows <dev corpus> --all-records --out rows.jsonl   # whole dev corpus
+    python -m src.coding.calibration fit data/build/calib_rows.jsonl --out <file>   # train+dev only; then set CALIBRATION_PATH
 
 Reports every section-3 / FSD-9 metric with 95% Wilson intervals, per stratum, the fairness gap
 and pass/fail against targets. Records whose provenance is not "expert_gold" make the report
@@ -201,6 +202,21 @@ def calibration_rows(records: Sequence[GoldRecord], assignment: Dict[str, str], 
     return rows
 
 
+HELDOUT_PREFIX = "rb-heldout-"
+EVAL_SET = settings.DATA_DIR / "eval" / "synthetic_v1.jsonl"
+
+
+def check_calibration_source(records: Sequence[GoldRecord], dataset: Path) -> None:
+    """RB-45: a whole corpus may be used for calibration only if it is a dev corpus. Refuses robustness
+    held-out records and synthetic_v1 (the evaluation set; compared by content, not by name)."""
+    held = [r.record_id for r in records if r.record_id.startswith(HELDOUT_PREFIX)]
+    if held:
+        raise ValueError(f"refusing to calibrate on held-out records ({len(held)}, e.g. {held[0]})")
+    from src.evaluation.baseline import dataset_sha256
+    if EVAL_SET.exists() and dataset_sha256(Path(dataset)) == dataset_sha256(EVAL_SET):
+        raise ValueError("refusing to calibrate on synthetic_v1: it is the evaluation set")
+
+
 def _md(rep: Dict) -> str:
     lines = [f"# Evaluation report ({rep['split']}, {rep['n_records']} records)", ""]
     if rep["warning"]:
@@ -272,6 +288,9 @@ def main(argv=None):
     c = sub.add_parser("calibration-rows")
     c.add_argument("dataset")
     c.add_argument("--out", required=True)
+    c.add_argument("--all-records", action="store_true",
+                   help="use every record (the dataset is entirely a dev corpus); refused for held-out records "
+                        "and synthetic_v1")
     a = ap.parse_args(argv)
     recs = load_records(Path(a.dataset))
     if a.cmd == "run":
@@ -282,9 +301,14 @@ def main(argv=None):
         body = splits.lock_test_set(recs, splits.grouped_split(recs, seed=SPLIT_SEED), Path(a.lock))
         print(f"locked {body['n_test']} test records ({body['lock_sha256'][:12]})")
     else:
-        rows = calibration_rows(recs, splits.grouped_split(recs, seed=SPLIT_SEED))
+        if a.all_records:
+            check_calibration_source(recs, Path(a.dataset))
+            assign = {r.record_id: "dev" for r in recs}
+        else:
+            assign = splits.grouped_split(recs, seed=SPLIT_SEED)
+        rows = calibration_rows(recs, assign)
         Path(a.out).write_text("\n".join(json.dumps(x) for x in rows) + "\n", encoding="utf-8")
-        print(f"wrote {len(rows)} rows (train+dev only)")
+        print(f"wrote {len(rows)} rows ({'all records, dev corpus' if a.all_records else 'train+dev only'})")
 
 
 if __name__ == "__main__":

@@ -19,9 +19,11 @@ baselines regenerated in the same change.
   false major alert (3 records in synthetic_v1; see `reports/alert_precision_analysis.md`).
 - [ ] **"AF" and "RA" are missing from the NER abbreviations.** On synthetic_v1, 6 present
   diagnoses are not extracted (AF -> I48.91, RA -> M06.9). Word-boundary matching only.
-- [ ] **Confidence needs a fitted calibrator.** ECE is 0.067 on the FY2027 store (target <= 0.05).
-  Fit on train+dev only: `python -m src.evaluation.harness calibration-rows ...`, then
-  `python -m src.coding.calibration fit ...`.
+- [ ] **Confidence needs a fitted calibrator.** ECE is 0.0503 raw on the FY2027 store (target <= 0.05).
+  A fit on synthetic dev data did not transfer to synthetic_v1 (RB-45). Fit on real labelled data
+  (train+dev only): `python -m src.evaluation.harness calibration-rows ...`, then
+  `python -m src.coding.calibration fit ... --backend store --icd-edition "ICD-10-CM FY2027" --out <file>`,
+  and set `CALIBRATION_PATH`.
 - [x] **Embedding channel: fusion promoted undocumented complication codes** (Crohn's K50.90 ->
   K50.914 "with abscess"). Fixed: the lexical ranking is never reordered, and embedding-only codes
   are appended after it (regression test in tests/test_coding_embeddings.py).
@@ -118,7 +120,9 @@ or above 0.90 on dev.
 
 Status after fixes-8 (dev only; held-out not re-run): DoD unchanged (DoD-1, 2, 3 and 5 met on dev; DoD-4 not
 measured). Dev ICD top-1 80.8%; obstetrics 52.2 -> 74.8. No selected non-billable code is left without a flag
-and a query. synthetic_v1 ICD top-1 0.8523 now meets its 0.85 target, but ECE 0.0503 misses 0.05 (RB-45).
+and a query. synthetic_v1 ICD top-1 0.8523 now meets its 0.85 target, but ECE 0.0503 (raw) misses 0.05 (RB-45).
+RB-45 (2026-12-12): a calibrator fitted on the dev corpus did not transfer (synthetic_v1 0.1016). It stays
+open until real labelled data exists; every run is raw.
 
 ## Robustness known gaps (ADR 0006, found 2026-12-09)
 
@@ -349,9 +353,20 @@ the item and delete its registry entries in the PR that fixes it.
   The FY2027 index default could be cited per category, via an overlay like I83.90. Whether to do that, or to
   keep the query, is a coding-policy decision. The 7th character "A" (initial encounter) cannot be inferred
   from text without an encounter rule.
-- [ ] **RB-45 ECE above target after RB-41 (synthetic_v1 0.0419 -> 0.0503, target <= 0.05).** Three
-  resolutions (B01 -> B01.9 x2, B06 -> B06.9) became correct at the category's inherited confidence. Refit the
-  calibrator on the current outputs, or score injected children instead of inheriting.
+- [ ] **RB-45 ECE above target after RB-41 (synthetic_v1 0.0419 -> 0.0503 raw, target <= 0.05).** Three
+  resolutions (B01 -> B01.9 x2, B06 -> B06.9) became correct at the category's inherited confidence.
+  - Attempt on 2026-12-12 (ADR 0006, "RB-45 result"): no calibrator had ever been fitted, so every ECE
+    so far is raw. A first isotonic fit on the robustness dev corpus (seed 4101, 4,826 rows; raw dev ECE
+    0.110) made synthetic_v1 worse: 0.0503 raw became 0.1016 calibrated. Raw scores of 0.775-0.916 are
+    50% right on dev and 90% on synthetic_v1. LLM-on synthetic_v1 ECE is 0.0214 raw.
+  - **Conclusion: calibration does not transfer between synthetic distributions; it needs real
+    labelled data** (the expert gold set). No calibrator is configured, so every run is raw. Kept: the
+    isotonic fixes, `calibration-rows --all-records`, and the `applies_to` scope guard.
+  - Possible future change, to be evaluated on NEW data, not tuned on synthetic_v1: score injected
+    non-billable children (RB-41 resolutions) on their own instead of inheriting the category
+    confidence. Changing scores until synthetic_v1 passes would be fitting to the test set.
+  - Idea: add the match type (exact index vs fuzzy, etc.) as a calibration feature. Fuzzy and exact
+    matches may share the 0.775-0.916 band, and splitting them could transfer better. Untested.
 - [ ] **RB-46 Non-billable `additional_codes`.** RB-41 resolves the selected code only. Combination-resolver
   additional codes are not checked.
 - [ ] **RB-33 Integer-only lab values without units are still read as findings.** The RB-26 rule
