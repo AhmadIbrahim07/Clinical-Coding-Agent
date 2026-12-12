@@ -2,7 +2,7 @@
   "_meta": {
     "description": "Local overlay applied on top of the official ICD-10-CM store: abbreviations/synonyms used in local documentation, curated SNOMED CT maps and curated specificity queries. Coding conventions are NOT taken from here.",
     "source": "Curated from the project's original 30-code stub catalog (2026-11). SNOMED CT maps are unverified against a SNOMED release.",
-    "version": "2026.11-1"
+    "version": "2026.12-1"
   },
   "entries": [
     {
@@ -298,6 +298,18 @@
         "cystitis"
       ],
       "snomed_ct": "68566005"
+    },
+    {
+      "code": "I83.90",
+      "synonyms": [
+        "varicose veins of lower limb",
+        "varicose veins of lower limbs",
+        "varicose veins of leg",
+        "varicose veins of legs",
+        "varicose veins of lower extremity",
+        "varicose veins of lower extremities"
+      ],
+      "source": "FY2027 ICD-10-CM index: Varicose, vein - see Varix; Varix (lower limb) -> I83.90. The store ingest does not resolve 'see' references yet (BACKLOG), so the cross-reference is carried here (RB-25, fixes-6)."
     }
   ]
 }

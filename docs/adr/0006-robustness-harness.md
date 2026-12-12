@@ -585,3 +585,238 @@ Definition of Done after this PR (dev only):
 - DoD-2 and DoD-3: met on dev.
 - DoD-4: not measured (held-out).
 - DoD-5: met.
+
+## fixes-6 result (dev corpus, 2026-12-12)
+Same corpus (`c268887d1d56`), final code (fingerprint `7dbe23f9a88dc41a`), flags off. The held-out
+sets were not run or opened.
+
+| | Before (fixes-5) | After |
+|---|---:|---:|
+| Clean notes | 2000 | 2000 |
+| Known gap only | 0 | 0 |
+| New failure | 0 | 0 |
+| ICD top-1 | 73.8% (3709/5029) | **78.6% (3952/5029)** |
+| Severe-alert recall | 100.0% (471/471) | 100.0% (471/471) |
+| Alert precision, actionable (the reported metric from fixes-6) | 33.4% (541/1620)\* | **57.7% (541/937)** |
+| Alert precision, all displayed (the definition before fixes-6) | 33.4% (541/1620) | 33.4% (541/1620) |
+| INFO alerts (listed, severity not graded) | - | 683 (0 match an expected alert) |
+| Documents to review or hold | 96.5% (1929) | 96.6% (1932) |
+| ...only because lines were flagged | 5.8% (116) | 5.0% (99) |
+| Lines flagged / ignored with a reason | 3.4% (2648) / 50.3% | 3.4% (2657) / 50.3% |
+| Latency P95 / max | 2.35 s / 9.98 s | 2.25 s / 10.95 s |
+
+\* Before fixes-6 every displayed alert was actionable, so the two precision definitions coincide.
+
+ICD top-1 per area:
+
+| Area | Before | After | Change |
+|---|---:|---:|---:|
+| cardiology | 70.0 | 88.4 | +18.3 |
+| geriatrics | 51.4 | 67.7 | +16.3 |
+| msk | 66.9 | 95.2 | +28.3 |
+| neuro | 76.4 | 87.4 | +11.0 |
+
+Every other area is unchanged: dermatology 100.0, emergency 81.2, endocrine 86.2, gi 66.2,
+infection 95.9, obstetrics 52.2, oncology 15.7, paediatrics 79.7, psych 92.2, renal 78.5,
+respiratory 88.9.
+
+Checked note by note against the fixes-5 checkpoint (`scripts/compare_fixes6.py`):
+- no severe alert was lost on any note, and no non-severe expected alert either;
+- no gold diagnosis or medication was lost on any note;
+- I1-I14 hold on all 2,000 dev notes, and the registry stays empty;
+- no assertion changed at any diagnosis span.
+
+synthetic_v1 (flags off, both backends): every metric is identical to the fixes-5 baseline.
+synthetic_v1 has no INFO alerts, so `alert_precision` = `alert_precision_all_displayed` = 0.750. The
+gate passes, and both baselines were regenerated only to add the new fields.
+
+**DDInter "Unknown" pairs: INFO tier (user decision, 2026-12-11).**
+- *Rule.* A DDInter pair with level "Unknown" is shown as INFO ("Interaction listed, severity not
+  graded (DDInter)") with `action_required=False`. It was moderate and action required before.
+- *Where another source grades the pair*, the graded severity wins: merge and the checker take the
+  max rank, and INFO has rank 0.
+- *Review and override.* Routing and the BRU-4 override check both go through
+  `merge.alerts_needing_override`, which returns severe alerts only. INFO therefore never routes a
+  note to review and never needs an override reason.
+- *Display.*
+  - FHIR DetectedIssue: severity `low`, detail prefixed with the label.
+  - CDS Hooks indicator: `info`.
+  - Frontend: a "NOT GRADED" badge with no override controls.
+- *Metric.*
+  - `alert_precision` now counts actionable (non-INFO) alerts only.
+  - The old definition is kept and reported next to it as `alert_precision_all_displayed`.
+  - `info_alerts` gives the count of INFO alerts and how many match gold.
+- *Nothing was suppressed.* All 683 alerts are still displayed. Exactly the 683 Unknown-level pairs
+  moved (`drug_drug_interaction`, moderate -> info); no other alert changed. Review routing did not
+  change because of it: moderate alerts never routed.
+
+**Coma evidence respects assertion (RB-23 follow-up).**
+- *Rule.* The `coma` qualifier now has `"evidence_assertion": "present"`. A note-term hit counts only
+  if the shared `AssertionDetector` says it is present. "No coma" or "watch for coma" no longer keeps
+  E15.
+- *New hypothetical pre-triggers in `AssertionDetector`:* "in case of", "watch (out) for",
+  "monitor(ing) for", "warned about/of", "if".
+- *Dev impact.* None: no dev note selects a coma code.
+
+**RB-25, laterality and symptom qualifiers on the selected code** (`plausibility.drop_overspecified_selected`).
+- *Laterality rule.*
+  - A selected lateral code is dropped when its side is not documented, but only where side is a
+    coding axis. That means the parent has a billable code of another side or of unspecified side.
+  - The replacement is a candidate in the same category whose side is documented, otherwise the
+    unspecified-side candidate.
+  - Only retrieved candidates are promoted, so the closed set holds. If no candidate is left, the
+    diagnosis gets no code and goes to review.
+  - The flag is `ADVISORY_QUALIFIER_NOT_DOCUMENTED: <code> (laterality)`.
+- *Where a side counts as documented (user rule).* Only in one of these places:
+  1. the diagnosis's own line;
+  2. a heading line that directly owns it (e.g. "Right knee:"); this adds
+     `ADVISORY_LATERALITY_FROM_HEADING`;
+  3. a side cell in the same table row; this adds `ADVISORY_LATERALITY_FROM_SIDE_CELL`.
+
+  A side elsewhere in the note does not count.
+- *Symptom qualifiers.* "with pain", "with ulcer" and "with inflammation" are `selected_too`
+  qualifiers. They are scoped to the diagnosis's line and need present-assertion evidence.
+- *Overlay.* `icd10cm_overlay.json` maps "varicose veins of lower limb(s) / leg(s) / lower extremity"
+  to I83.90. It cites the FY2027 index: "Varicose, vein -> see Varix"; "Varix (lower limb) -> I83.90".
+- *Extraction.* A side-heading line is accounted `used / laterality`. A side cell is never a
+  diagnosis.
+
+**RB-26 and RB-27, lab lines.**
+- `line_accounting.is_lab_like` is false for a line that is a prescription or a duration:
+  - it starts with a form word;
+  - it has a dose strength not followed by "/";
+  - it ends with a trailing duration;
+  - it has a frequency.
+- `ner._lab_line` skips a line in the diagnosis section (the complaints section when the note has no
+  diagnosis section) when both of these hold:
+  - every cell is lab-like, with a decimal or a unit;
+  - no cell has a condition mention or a condition abbreviation.
+
+  "CKD4" and "DM 2" stay diagnoses.
+- *Dev impact.*
+  - 11 junk diagnoses in 6 notes are gone, e.g. "INR 1.1", "Potassium 4.8 mEq/L",
+    "Platelets 314.9 x10^9/L", "GFR 109.3 mL" + "min/1.73m2".
+  - Their lines are now flagged `lab_value_not_interpreted`; that is the +9 flagged lines.
+  - No diagnosis was added anywhere.
+
+**Code changes on dev, per area and mechanism** (diagnoses whose selected code changed at the same
+span; 277 notes changed in total, including the 6 lab-line notes):
+
+| Area | Overlay I83.90 | Laterality | Symptom | Coma |
+|---|---:|---:|---:|---:|
+| cardiology | 60 | 0 | 0 | 0 |
+| geriatrics | 0 | 61 | 0 | 0 |
+| msk | 0 | 97 | 0 | 0 |
+| neuro | 0 | 41 | 0 | 0 |
+| paediatrics | 0 | 35 | 0 | 0 |
+| **Total** | **60** | **234** | **0** | **0** |
+
+What changed:
+- **Overlay, 60 changes, all now correct.** "Varicose veins of lower limbs": I83.812 -> I83.90. 57 are
+  the plain spelling; 3 are a misspelling or carry NBSP / zero-width characters.
+- **Laterality, 183 changes now correct:**
+  - presbycusis H91.12 -> H91.10 (59);
+  - adhesive capsulitis M75.02 -> M75.00 (47);
+  - plantar fasciitis M67.A02 -> M67.A09 (41);
+  - carpal tunnel G56.02 -> G56.00 (36).
+- **Laterality, 33 changes still wrong:**
+  - acute otitis media H65.02 -> H65.00 (30). H65.00 is acute *serous* otitis media; the FY2027 index
+    gives "Otitis, media, acute, subacute -> H66.90", which is the gold code. The side is no longer
+    guessed, but "serous" is still added (BACKLOG RB-32);
+  - misspelt "Acute otiits media" H65.01 -> H66.9 (1). H66.9 is a non-billable category code; it was
+    the next retrieved candidate. It carries `non_billable_code`, so it is never auto-confirmed.
+  - "foot" M79.672 -> no code (2). This is a junk fragment of a misspelt "Hand, foot and mouth
+    disaese" (gold B08.4). Every remaining candidate was lateral, so the diagnosis abstains and goes
+    to review.
+- **Laterality, 18 changes with no gold code at that span**, all to the unspecified-side code, apart
+  from one "foot" -> no code.
+
+Rule activity (the checkpoint does not store rule flags, so the 277 changed notes were re-run to count
+them):
+- 246 `(laterality)` drops, counted per dropped code.
+- 0 symptom drops: the overlay now selects I83.90 for the varicose-vein notes, so "with pain" is not
+  needed there.
+- 0 coma drops.
+
+**Heading and side-cell cases (user request).**
+- On dev these two cases keep **0** diagnoses. Every final lateral code on dev (58) has its side on
+  the diagnosis's own line.
+- The dev generator writes no side headings and no side cells, so both paths are covered only by
+  `tests/test_fixes_6.py`:
+  - a side heading owns the lines below it;
+  - a side cell in the same row counts ("Side: Left", "Right", "Laterality: bilateral");
+  - a side on another line counts for nothing, and neither does one in another diagnosis's clause or
+    cell, or one in the complaints;
+  - end to end: "Right ear:" + "Presbycusis" -> H91.11 and "| 1 | Presbycusis | Right |" -> H91.11;
+  - the heading line is accounted `used / laterality` and is not a diagnosis.
+
+**Review load.**
+- 3 notes are newly routed, and no note left review.
+- For all 3, the reason is `specificity_gap_query_recommended`: the unspecified-side code (G56.00, or
+  M75.00 + M67.A09) now asks for a prescriber query about the side. This is the intended "abstain and
+  query" outcome, not noise.
+- The flag-only count fell from 116 to 99. 17 notes that were in review only for flagged lines now
+  also carry the side query. They were in review before and still are.
+- 68 notes lost a `low_code_confidence` reason, because the plausible code is now selected; 5 gained
+  one.
+
+For each mechanism, the number of dev notes where it applies and the number in review only because
+of it:
+
+| Mechanism | Applies (notes) | In review only because of it |
+|---|---:|---:|
+| INFO tier | 683 alerts | 0 |
+| Overlay I83.90 | 60 | 0 |
+| Laterality drop | 212 | 3 (side query) |
+| Heading / side cell | 0 | 0 |
+| Symptom qualifiers | 0 | 0 |
+| Coma assertion | 0 | 0 |
+| Lab-line rules | 6 | 0 |
+
+**FY2027 survey.**
+- *Before the change.* 293 dev diagnoses in 271 notes selected a lateral code with no side
+  documented. The main ones:
+  - presbycusis H91.12 (59);
+  - varicose veins I83.812 (59);
+  - adhesive capsulitis M75.02 (44+);
+  - plantar fasciitis M67.A02 (43);
+  - carpal tunnel G56.02 (37+);
+  - otitis media H65.02 (30).
+
+- *Lateral codes.* FY2027 has 13,427 right, 13,555 left and 1,106 bilateral lateral-tagged billable
+  codes.
+- *Where the rule applies.* Side is a coding axis at parent level, and so the rule applies, for
+  2,630 right, 2,630 left and 892 bilateral codes.
+- *Symptom titles.* "with pain" 5, "with ulcer" 37, "with inflammation" 11.
+
+**Deviations from the plan.**
+- *"(at) risk(s) of/for" is a window-only hypothetical trigger.* It is used only by
+  `detect_assertion`'s pre-window, not as a line-level pre-trigger. Reason: the FY2027 index codes
+  "At risk for falling" as Z91.81, so a diagnosis line "At risk for falls" must stay present.
+- *`_LAB_VALUE` narrowing.* A lab cell needs a decimal or a unit. Without that, "CKD4" was read as a
+  lab value and lost (a regression caught by the tests).
+- *Trailing advice.* `ner._without_trailing_advice` strips "- review in 2 weeks" from unheaded
+  diagnosis lines. Without it, the tighter `is_lab_like` regressed `test_fixes_4`.
+
+**Latency.**
+- P95 fell from 2.35 s to 2.25 s; the max is 10.95 s. I12 holds.
+- The run was resumed from a checkpoint. The first 650 notes ran in an earlier session (25.4 min)
+  and the other 1,350 in this one (37.1 min), so P95 mixes two machine states. It is not a clean A/B
+  measurement.
+
+Limitations:
+- Laterality is checked at parent level only. Grandparent axes (e.g. C43.1x) and 7th-character injury
+  codes are not covered.
+- A replacement is promoted only from the retrieved candidates. If the unspecified-side code was not
+  retrieved, the next candidate stands, which can be non-billable (flagged) or a different category.
+- "if" as a hypothetical trigger is broad. It is limited to the assertion pre-window, and on dev it
+  changed no assertion.
+- An integer-only lab value without a unit has neither a decimal nor a unit, so the lab-line rule
+  does not catch it and it can still be read as a finding.
+- Assertion-aware evidence is applied to coma and the symptom qualifiers only, not to every qualifier.
+
+Definition of Done after this PR (dev only):
+- DoD-1: met on dev; not run on held-out or the new held-out set.
+- DoD-2 and DoD-3: met on dev.
+- DoD-4: not measured (held-out).
+- DoD-5: met.

@@ -28,7 +28,7 @@ import json
 import re
 import threading
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from src.config import settings
 from src.nlp.text_utils import has_any_term
@@ -227,10 +227,45 @@ def _asserted_title(title: str) -> str:
     return _TITLE_NEGATED_CLAUSE.sub(" ", (title or "").lower())
 
 
-def unsupported_qualifier(title: str, document_text: str, selected: bool = False) -> Optional[str]:
-    """The first qualifier the code title adds that the note never mentions, or None.
-    selected=True considers only qualifiers marked selected_too (coma, RB-23)."""
+_detector = None
+
+
+def _asserted_present(text: str, start: int, end: int) -> bool:
+    """Existing assertion detection (src/nlp/assertion.py): negated, historical, family, possible and
+    hypothetical mentions do not document a qualifier (fixes-6)."""
+    global _detector
+    if _detector is None:
+        from src.nlp.assertion import AssertionDetector
+        _detector = AssertionDetector()
+    from src.schemas.canonical import AssertionType
+    return _detector.detect_assertion(text, start, end) == AssertionType.PRESENT
+
+
+def _hits(text: str, q: Dict[str, Any], ranges) -> bool:
+    """A note term / pattern of qualifier q occurs in one of the (start, end) ranges of text, asserted present
+    when the qualifier asks for it (evidence_assertion: present)."""
+    want_present = q.get("evidence_assertion") == "present"
+    for s, e in ranges:
+        for t in q["note_terms"]:
+            from src.nlp.text_utils import _term_regex
+            for m in _term_regex(t).finditer(text, s, e):
+                if not want_present or _asserted_present(text, m.start(), m.end()):
+                    return True
+        for p in q["_patterns"]:
+            for m in p.finditer(text, s, e):
+                if not want_present or _asserted_present(text, m.start(), m.end()):
+                    return True
+    return False
+
+
+def unsupported_qualifier(title: str, document_text: str, selected: bool = False,
+                          line_scope: Optional[List[Tuple[int, int]]] = None) -> Optional[str]:
+    """The first qualifier the code title adds that the note never documents, or None.
+    selected=True considers only qualifiers marked selected_too (coma, RB-23; pain / ulcer / inflammation,
+    RB-25). A qualifier with "scope": "line" is looked for only in line_scope, the diagnosis's own evidence
+    ranges (see evidence_scope); without one (no evidence span) the whole note is used."""
     t = _asserted_title(title)
+    text = document_text or ""
     for q in _load_qualifiers():
         if selected and not q.get("selected_too"):
             continue
@@ -239,27 +274,211 @@ def unsupported_qualifier(title: str, document_text: str, selected: bool = False
             tq = re.sub(rf"(?<![a-z0-9]){re.escape(x)}(?![a-z0-9])", " ", tq)
         if not has_any_term(tq, q["title_terms"]):
             continue
-        if has_any_term(document_text or "", q["note_terms"]) or any(p.search(document_text or "") for p in q["_patterns"]):
+        ranges = line_scope if (q.get("scope") == "line" and line_scope is not None) else [(0, len(text))]
+        if _hits(text, q, ranges):
             continue
         return q["id"]
     return None
 
 
-def drop_overspecified_selected(diagnoses: List[CodedDiagnosis], document_text: str) -> None:
-    """RB-23: while the SELECTED code's title adds a selected_too qualifier (coma) the note never documents,
-    drop it so the next candidate is selected. Runs before apply() (which drops weak alternatives), so the
-    documented condition's own code (E16.2 under E15) is still there to stand."""
-    for d in diagnoses:
-        dropped = []
+# ---------------------------------------------------------------- RB-25 evidence scope and laterality
+_LATERALITY: Optional[Dict[str, List[str]]] = None
+
+
+def _side_terms() -> Dict[str, List[str]]:
+    global _LATERALITY
+    if _LATERALITY is None:
+        p = Path(settings.DATA_DIR) / "coding" / "alternative_qualifiers.json"
+        _LATERALITY = (json.loads(p.read_text(encoding="utf-8")).get("laterality") or {}).get("sides", {}) \
+            if p.exists() else {}
+    return _LATERALITY
+
+
+def _side_cell_regex() -> re.Pattern:
+    words = sorted({re.escape(w) for ws in _side_terms().values() for w in ws}, key=len, reverse=True)
+    return re.compile(rf"(?i)^\s*(?:(?:side|laterality|site)\s*[:=\-]?\s*)?(?:{'|'.join(words) or 'x^'})"
+                      rf"(?:\s+sides?)?\s*\.?\s*$")
+
+
+def is_side_cell(text: str) -> bool:
+    """A table cell / list part that holds only a side ("Left", "Side: Right", "Laterality: bilateral")."""
+    return bool(_side_cell_regex().match(text or ""))
+
+
+def starts_with_side(text: str) -> bool:
+    words = sorted({w for ws in _side_terms().values() for w in ws}, key=len, reverse=True)
+    return bool(words) and re.match(rf"(?i)^\s*(?:{'|'.join(re.escape(w) for w in words)})(?![A-Za-z0-9])", text or "") is not None
+
+
+def _owning_heading(text: str, line_start: int) -> Optional[Tuple[int, int]]:
+    """The sub-heading line ("Right knee:") whose block holds the line starting at line_start: walk up
+    through non-blank lines; the first one ending with ':' owns the block unless it is a section heading
+    ("Diagnosis:", "Complaints:"). A blank line or a section heading ends the search."""
+    from src.nlp.preprocessor import SECTION_PATTERNS
+    pos = line_start
+    while pos > 0:
+        prev_end = pos - 1
+        prev_start = text.rfind("\n", 0, prev_end) + 1
+        line = text[prev_start:prev_end].strip()
+        if not line:
+            return None
+        if any(p.search(line) for _, p in SECTION_PATTERNS):
+            return None
+        if line.endswith(":"):
+            return prev_start, prev_end
+        pos = prev_start
+    return None
+
+
+def evidence_scope(text: str, span: Tuple[int, int], other_spans=()) -> List[Tuple[int, int, str]]:
+    """Where a side or symptom of the diagnosis at span may be documented (user decision 2026-12-11):
+    - "line": the diagnosis's own line without other diagnoses' text on it; in a table row, its own cell;
+    - "heading": a sub-heading line that directly owns the diagnosis line ("Right knee:" then the diagnosis);
+    - "side_cell": a side / laterality cell of the same table row ("| Side: Left |", "| Right |").
+    Nothing else in the note counts."""
+    ls = text.rfind("\n", 0, span[0]) + 1
+    le = text.find("\n", span[1])
+    le = len(text) if le < 0 else le
+    line = text[ls:le]
+    others = sorted((a, b) for a, b in other_spans if a < le and ls < b and (a, b) != tuple(span))
+    out: List[Tuple[int, int, str]] = []
+
+    def minus_others(a: int, b: int):
+        cur = a
+        for oa, ob in others:
+            if ob <= cur or oa >= b:
+                continue
+            if oa > cur:
+                out.append((cur, oa, "line"))
+            cur = max(cur, ob)
+        if cur < b:
+            out.append((cur, b, "line"))
+
+    if line.lstrip().startswith("|") and line.count("|") >= 2:
+        side_cell = _side_cell_regex()
+        bars = [ls + i for i, ch in enumerate(line) if ch == "|"] + [le]
+        for a, b in zip(bars, bars[1:]):
+            cs, ce = a + 1, b
+            if cs <= span[0] < ce or (cs < span[1] <= ce):
+                minus_others(cs, ce)
+            elif side_cell.match(text[cs:ce]):
+                out.append((cs, ce, "side_cell"))
+    else:
+        minus_others(ls, le)
+    h = _owning_heading(text, ls)
+    if h:
+        out.append((h[0], h[1], "heading"))
+    order = {"line": 0, "heading": 1, "side_cell": 2}
+    return sorted(out, key=lambda r: order[r[2]])
+
+
+def side_documented(text: str, span: Tuple[int, int], other_spans, side: str) -> Optional[str]:
+    """The evidence source ("line", "heading", "side_cell") documenting `side` for the diagnosis, or None."""
+    terms = _side_terms().get(side, [])
+    for s, e, source in evidence_scope(text, span, other_spans):
+        if has_any_term(text[s:e], terms):
+            return source
+    return None
+
+
+def _code_rows(catalog, code: str):
+    conn = getattr(catalog, "_conn", None)
+    if conn is None:
+        return None
+    r = conn().execute("SELECT laterality, parent, billable FROM codes WHERE code = ?", (code.upper(),)).fetchone()
+    return r
+
+
+_sides_by_parent: Dict[str, Dict[str, set]] = {}
+
+
+def _parent_sides(catalog) -> Dict[str, set]:
+    """parent -> lateralities of its billable codes, one read per edition (codes.parent has no index: a
+    per-code query is a full scan, ~100 ms)."""
+    key = str(getattr(catalog, "db_path", id(catalog)))
+    m = _sides_by_parent.get(key)
+    if m is None:
+        m = {}
+        for parent, lat in catalog._conn().execute("SELECT parent, laterality FROM codes WHERE billable = 1"):
+            if parent:
+                m.setdefault(parent, set()).add(lat)
+        with _lock:
+            _sides_by_parent[key] = m
+    return m
+
+
+def lateral_axis_side(code: str, catalog) -> Optional[str]:
+    """The side ("left", "right", "bilateral") a code adds, only where side is a coding axis: the parent has a
+    billable code of another side or of unspecified side. "Right heart failure" (I50.81x, every sibling
+    'right') and left bundle-branch block (I44.7) name anatomy, not a side, so they return None."""
+    if catalog is None or getattr(catalog, "_conn", None) is None:
+        return None
+    r = _code_rows(catalog, code)
+    if r is None or r[0] not in ("left", "right", "bilateral") or not r[1]:
+        return None
+    others = _parent_sides(catalog).get(r[1], set())
+    return r[0] if others & ({"left", "right", "bilateral", "unspecified"} - {r[0]}) else None
+
+
+def _same_category(code: str, other: str, catalog) -> bool:
+    a, b = _code_rows(catalog, code), _code_rows(catalog, other)
+    return bool(a and b and a[1] and a[1] == b[1] and b[2])
+
+
+def _unspecified_sibling(code: str, other: str, catalog) -> bool:
+    """`other` is the billable, unspecified-side code of `code`'s category (H91.12 -> H91.10, M75.02 -> M75.00)."""
+    a, b = _code_rows(catalog, code), _code_rows(catalog, other)
+    return bool(a and b and a[1] and a[1] == b[1] and b[2] and b[0] in ("unspecified", None))
+
+
+def drop_overspecified_selected(diagnoses: List[CodedDiagnosis], document_text: str, catalog=None) -> None:
+    """While the SELECTED code adds something the diagnosis does not document, drop it so the next candidate
+    is selected:
+    - a selected_too qualifier (coma, RB-23, asserted anywhere in the note; pain / ulcer / inflammation,
+      RB-25, asserted in the diagnosis's evidence scope);
+    - a side (RB-25), where side is a coding axis, not documented in the diagnosis's evidence scope. The
+      category's unspecified-side code, when it is a candidate, takes its place (H91.12 -> H91.10).
+    A code promoted this way was an alternative a moment ago, so every qualifier applies to it.
+    Runs before apply() (which drops weak alternatives), so the documented condition's own code is still
+    there to stand. Nothing left: no code, NEEDS_REVIEW (never a guess)."""
+    if catalog is None:
+        from src.terminology.loader import get_icd_catalog
+        catalog = getattr(get_icd_catalog(), "current", None)
+    text = document_text or ""
+    spans = [(d.evidence[0].start, d.evidence[0].end) if d.evidence else None for d in diagnoses]
+    for i, d in enumerate(diagnoses):
+        span = spans[i]
+        others = [s for j, s in enumerate(spans) if s and j != i]
+        scope = [(s, e) for s, e, _ in evidence_scope(text, span, others)] if span else None
+        dropped, promoted = [], False
         while d.codes:
-            q = unsupported_qualifier(d.codes[0].title, document_text, selected=True)
-            if not q:
+            c = d.codes[0]
+            why = unsupported_qualifier(c.title, text, selected=not promoted, line_scope=scope)
+            side = lateral_axis_side(c.code, catalog) if not why else None
+            if side and span:
+                source = side_documented(text, span, others, side)
+                if source is None:
+                    why = "laterality"
+                elif source != "line":
+                    flag = f"ADVISORY_LATERALITY_FROM_{source.upper()}: {c.code}"
+                    if flag not in d.rule_flags:
+                        d.rule_flags.append(flag)
+            if not why:
                 break
-            dropped.append(f"{d.codes[0].code} ({q})")
-            d.codes = d.codes[1:]
+            dropped.append(f"{c.code} ({why})")
+            rest = d.codes[1:]
+            if why == "laterality":
+                # the same category's code for the documented side, else its unspecified-side code
+                sib = next((x for x in rest if _same_category(c.code, x.code, catalog)
+                            and (s2 := lateral_axis_side(x.code, catalog))
+                            and side_documented(text, span, others, s2)), None) \
+                    or next((x for x in rest if _unspecified_sibling(c.code, x.code, catalog)), None)
+                if sib is not None:
+                    rest = [sib] + [x for x in rest if x is not sib]
+            d.codes, promoted = rest, True
         if dropped:
-            for i, c in enumerate(d.codes, 1):
-                c.rank = i
+            for k, c in enumerate(d.codes, 1):
+                c.rank = k
             if not d.codes:
                 d.status = CodingStatus.NEEDS_REVIEW
             flag = "ADVISORY_QUALIFIER_NOT_DOCUMENTED: " + "; ".join(dropped)
@@ -273,12 +492,16 @@ def apply_qualifiers(diagnoses: List[CodedDiagnosis], document_text: str) -> Non
     touched only by a selected_too qualifier (coma, RB-23): it is an over-specification of the documented
     condition, so it is dropped and the next candidate stands (none left: no code, never a guess).
     Dropped codes are not refilled."""
-    for d in diagnoses:
+    text = document_text or ""
+    spans = [(d.evidence[0].start, d.evidence[0].end) if d.evidence else None for d in diagnoses]
+    for n, d in enumerate(diagnoses):
         if not d.codes:
             continue
+        span = spans[n]
+        scope = [(s, e) for s, e, _ in evidence_scope(text, span, [x for j, x in enumerate(spans) if x and j != n])]             if span else None
         kept, dropped = [], []
         for i, c in enumerate(d.codes):
-            q = unsupported_qualifier(c.title, document_text, selected=(i == 0))
+            q = unsupported_qualifier(c.title, text, selected=(i == 0), line_scope=scope)
             (dropped.append(f"{c.code} ({q})") if q else kept.append(c))
         if dropped:
             for i, c in enumerate(kept, 1):

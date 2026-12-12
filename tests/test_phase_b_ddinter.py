@@ -86,7 +86,8 @@ def test_unknown_level_is_flagged_not_hidden(stores):
     # Salbutamol (-> albuterol) + Tramadol appears only with level "Unknown"
     f = dd.find([med("Albuterol", "435"), med("Tramadol", "10689")])
     assert len(f) == 1
-    assert f[0].severity == AlertSeverity.MODERATE and f[0].action_required
+    # fixes-6 (user decision 2026-12-11): informational, never action-required (was moderate + action, Phase B)
+    assert f[0].severity == AlertSeverity.INFO and not f[0].action_required
     assert any("not graded" in n for n in f[0].notes)
 
 

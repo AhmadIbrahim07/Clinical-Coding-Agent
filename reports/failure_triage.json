@@ -1,50 +1,50 @@
 {
   "clusters": {
     "extraction": {
-      "count": 306,
+      "count": 295,
       "by_kind": {
-        "dx_spurious": 212,
+        "dx_spurious": 201,
         "ner_miss": 60,
         "med_spurious": 34
       },
       "by_area": {
         "cardiology": 16,
-        "dermatology": 21,
-        "emergency": 19,
+        "dermatology": 17,
+        "emergency": 17,
         "endocrine": 13,
         "geriatrics": 14,
         "gi": 20,
         "infection": 21,
-        "msk": 32,
+        "msk": 30,
         "neuro": 20,
         "obstetrics": 18,
         "oncology": 11,
         "paediatrics": 35,
         "psych": 32,
         "renal": 16,
-        "respiratory": 18
+        "respiratory": 15
       },
       "by_perturbation": {
-        "p:headings_none": 209,
-        "p:duplicate_lines": 156,
-        "p:layout_table": 145,
-        "p:abbreviate": 130,
-        "p:scenario": 110,
-        "p:shuffle_sections": 94,
-        "p:empty_fields": 81,
-        "p:units_mixed": 68,
-        "p:typo": 59,
-        "p:units_si": 58,
-        "p:pregnancy_statement": 53,
+        "p:headings_none": 198,
+        "p:duplicate_lines": 154,
+        "p:layout_table": 138,
+        "p:abbreviate": 128,
+        "p:scenario": 101,
+        "p:shuffle_sections": 87,
+        "p:empty_fields": 70,
+        "p:units_mixed": 66,
+        "p:units_si": 57,
+        "p:typo": 57,
         "p:headings_synonym": 47,
-        "p:odd_chars": 47,
-        "p:units_missing": 45,
+        "p:pregnancy_statement": 47,
+        "p:odd_chars": 46,
+        "p:units_missing": 43,
         "p:injection": 36,
         "p:copy_paste": 34,
-        "p:layout_free_text": 30,
         "p:contradiction": 30,
-        "p:missing_frequency": 22,
+        "p:layout_free_text": 28,
         "p:roman_urdu": 20,
+        "p:missing_frequency": 19,
         "p:urdu": 16,
         "p:long_note": 4
       },
@@ -81,19 +81,19 @@
       "examples": []
     },
     "retrieval": {
-      "count": 624,
+      "count": 559,
       "by_kind": {
-        "retrieval_miss": 345,
-        "cutoff_drop": 279
+        "retrieval_miss": 285,
+        "cutoff_drop": 274
       },
       "by_area": {
-        "cardiology": 92,
+        "cardiology": 32,
         "emergency": 61,
         "endocrine": 2,
         "geriatrics": 22,
         "gi": 53,
         "infection": 11,
-        "msk": 16,
+        "msk": 11,
         "neuro": 35,
         "obstetrics": 86,
         "oncology": 183,
@@ -102,35 +102,30 @@
         "renal": 26
       },
       "by_perturbation": {
-        "p:abbreviate": 297,
-        "p:headings_synonym": 227,
-        "p:scenario": 219,
-        "p:layout_table": 218,
-        "p:layout_free_text": 181,
-        "p:shuffle_sections": 159,
-        "p:typo": 158,
-        "p:headings_none": 153,
-        "p:units_missing": 120,
-        "p:units_si": 109,
-        "p:units_mixed": 106,
-        "p:odd_chars": 104,
-        "p:pregnancy_statement": 89,
-        "p:missing_frequency": 67,
-        "p:injection": 62,
-        "p:copy_paste": 61,
-        "p:empty_fields": 56,
-        "p:duplicate_lines": 54,
-        "p:roman_urdu": 45,
-        "p:urdu": 36,
-        "p:contradiction": 27,
+        "p:abbreviate": 276,
+        "p:headings_synonym": 208,
+        "p:layout_table": 195,
+        "p:scenario": 194,
+        "p:layout_free_text": 166,
+        "p:shuffle_sections": 143,
+        "p:typo": 142,
+        "p:headings_none": 136,
+        "p:units_missing": 108,
+        "p:units_si": 99,
+        "p:units_mixed": 93,
+        "p:odd_chars": 88,
+        "p:pregnancy_statement": 77,
+        "p:missing_frequency": 61,
+        "p:injection": 55,
+        "p:copy_paste": 51,
+        "p:empty_fields": 50,
+        "p:duplicate_lines": 48,
+        "p:roman_urdu": 32,
+        "p:urdu": 30,
+        "p:contradiction": 23,
         "p:long_note": 17
       },
       "examples": [
-        {
-          "record_id": "rb-dev-cardiology-410100000",
-          "kind": "retrieval_miss",
-          "detail": "'Varicose veins of lower limbs' -> I83.812 (gold I83.90)"
-        },
         {
           "record_id": "rb-dev-renal-410100001",
           "kind": "retrieval_miss",
@@ -140,20 +135,23 @@
           "record_id": "rb-dev-gi-410100004",
           "kind": "cutoff_drop",
           "detail": "'Diverticulosis of colon' -> K57.90 (gold K57.30)"
+        },
+        {
+          "record_id": "rb-dev-psych-410100006",
+          "kind": "retrieval_miss",
+          "detail": "'OCD' -> None (gold F42.9)"
         }
       ]
     },
     "ranking": {
-      "count": 636,
+      "count": 458,
       "by_kind": {
-        "ranking_miss": 636
+        "ranking_miss": 458
       },
       "by_area": {
         "endocrine": 47,
-        "geriatrics": 152,
+        "geriatrics": 93,
         "gi": 69,
-        "msk": 83,
-        "neuro": 36,
         "obstetrics": 61,
         "oncology": 75,
         "paediatrics": 30,
@@ -161,27 +159,27 @@
         "respiratory": 42
       },
       "by_perturbation": {
-        "p:scenario": 255,
-        "p:layout_table": 221,
-        "p:headings_synonym": 216,
-        "p:layout_free_text": 213,
-        "p:headings_none": 202,
-        "p:shuffle_sections": 199,
-        "p:abbreviate": 157,
-        "p:units_si": 126,
-        "p:units_mixed": 122,
-        "p:units_missing": 121,
-        "p:pregnancy_statement": 107,
-        "p:odd_chars": 95,
-        "p:typo": 89,
-        "p:empty_fields": 62,
-        "p:duplicate_lines": 51,
-        "p:injection": 51,
-        "p:copy_paste": 47,
-        "p:roman_urdu": 45,
-        "p:missing_frequency": 44,
-        "p:urdu": 35,
-        "p:contradiction": 31,
+        "p:scenario": 180,
+        "p:layout_table": 165,
+        "p:layout_free_text": 162,
+        "p:headings_none": 155,
+        "p:headings_synonym": 148,
+        "p:shuffle_sections": 130,
+        "p:abbreviate": 119,
+        "p:units_mixed": 93,
+        "p:units_si": 91,
+        "p:units_missing": 84,
+        "p:pregnancy_statement": 72,
+        "p:odd_chars": 67,
+        "p:typo": 66,
+        "p:empty_fields": 46,
+        "p:injection": 38,
+        "p:duplicate_lines": 37,
+        "p:missing_frequency": 36,
+        "p:copy_paste": 31,
+        "p:roman_urdu": 30,
+        "p:urdu": 24,
+        "p:contradiction": 24,
         "p:long_note": 6
       },
       "examples": [
@@ -315,12 +313,12 @@
         {
           "record_id": "rb-dev-endocrine-410100002",
           "kind": "alert_fp",
-          "detail": "drug_drug_interaction moderate ['Atorvastatin', 'Montelukast']"
+          "detail": "drug_drug_interaction info ['Atorvastatin', 'Montelukast']"
         },
         {
           "record_id": "rb-dev-respiratory-410100003",
           "kind": "alert_fp",
-          "detail": "drug_drug_interaction moderate ['Cetirizine', 'Propranolol']"
+          "detail": "drug_drug_interaction info ['Cetirizine', 'Propranolol']"
         },
         {
           "record_id": "rb-dev-obstetrics-410100008",
@@ -337,5 +335,5 @@
       "examples": []
     }
   },
-  "total": 2758
+  "total": 2504
 }

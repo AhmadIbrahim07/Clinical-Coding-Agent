@@ -32,6 +32,7 @@ from src.security import break_glass, malware
 from src.feedback.store import FeedbackItem, get_feedback_store
 from src.nlp.deid import PHIDeidentifier, SAFE_HARBOR_COVERAGE, VALIDATION_STATUS
 from src.ocr.processor import sniff_file_type
+from src.safety.merge import alerts_needing_override
 from src.safety.allergy_checker import AllergyChecker
 from src.safety.ddi_checker import DDIChecker
 from src.schemas.canonical import PipelineResult, ReviewAction
@@ -500,7 +501,7 @@ def submit_human_review(doc_id: str, review: ReviewAction, p: Principal = Depend
             "message": "Drug knowledge for this document has not been pharmacist-reviewed; only a pharmacist "
                        "(reviewer_role=pharmacist) may accept it."})
     if review.action == "accept":
-        severe = [a for a in doc.safety_alerts if a.severity.value in ("contraindicated", "major")]
+        severe = alerts_needing_override(doc.safety_alerts)      # BRU-4; INFO / moderate / minor never
         missing = [a for a in severe if a.id not in review.override_reasons]
         if missing:
             raise HTTPException(status_code=422, detail={

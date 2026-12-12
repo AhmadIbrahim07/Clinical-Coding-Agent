@@ -106,6 +106,11 @@ Status after fixes-4 (dev only; held-out not re-run): DoD-1 met on dev (2,000/2,
 empty); DoD-2 met on dev (severe recall 100%, no severe alert lost on any note); DoD-3 met on dev;
 DoD-4 not measured (held-out); DoD-5 met.
 
+Status after fixes-5 and fixes-6 (dev only; held-out not re-run): unchanged from fixes-4. DoD-1 met on
+dev (2,000/2,000 clean, registry empty); DoD-2 met on dev (severe recall 471/471, no severe alert lost
+on any note); DoD-3 met on dev; DoD-4 not measured (held-out); DoD-5 met. Dev ICD top-1 after fixes-6:
+78.6% (msk 95.2, infection 95.9, psych 92.2 and dermatology 100.0 are at or above 0.90 on dev).
+
 ## Robustness known gaps (ADR 0006, found 2026-12-09)
 
 Root causes from the 2,000-note robustness corpus (`reports/robustness_report.md`,
@@ -238,8 +243,9 @@ the item and delete its registry entries in the PR that fixes it.
   happens before the alternative cut-off, so the next candidate ranks first, with the flag
   `ADVISORY_QUALIFIER_NOT_DOCUMENTED`. "Non-diabetic hypoglycemia" -> E16.2; "Hypoglycemic coma" ->
   E15; diabetic hypoglycemia with coma -> E1x.641. 39 FY2027 titles are covered (list in ADR 0006,
-  fixes-5). Limitation: coma evidence is matched anywhere in the note, so a negated "no coma" still
-  counts as documented.
+  fixes-5). Follow-up on `fixes-6`: coma evidence now counts only when the assertion detector says it
+  is present, so "no coma", "denies loss of consciousness" or "watch for coma" no longer keep E15.
+  Still open: a Glasgow Coma Scale score is not used as evidence of coma.
 - [x] **RB-24 Review-of-systems statements read as diagnoses** (fixed on `fixes-5`). A line led by
   review of systems / ROS / systemic review / systemic enquiry (`data/nlp/ros_statements.json`) is
   accounted `review_of_systems`. Clauses that are only negative ("otherwise unremarkable", "ROS
@@ -247,24 +253,50 @@ the item and delete its registry entries in the PR that fixes it.
   before "otherwise") stay findings with exact spans; "negative for X" gives X as absent. Dev: 8,455
   filler lines in 612 notes moved from ignored to used; no diagnosis gained. Not handled yet: a
   multi-line ROS block under a "Review of Systems:" heading line.
-- [ ] **RB-25 "Varicose veins of lower limbs" selects I83.812 (left, with pain), not I83.90.** Found
-  in the fixes-5 scan of selected codes whose title adds a word the note does not document (59 dev
-  notes). It adds pain and laterality, so the coma rule does not cover it. A fix needs a "with pain"
-  qualifier and a laterality check on the selected code, with controls for documented pain and side.
-- [ ] **RB-26 Lab values under a complaints heading become diagnoses.** "GFR 109.3 mL/min/1.73m2"
-  under Complaints is extracted as junk diagnoses. This predates fixes-5 and was seen while testing
-  RB-24; it is not counted in any invariant today.
-- [ ] **RB-27 `is_lab_like` matches some prescription lines** ("Tab X 40 mg HS x 30 days"). This is
-  latent and harmless today, because medication lines are accounted first, but the check should
-  require a lab analyte or a concentration unit before it is used anywhere else.
+- [x] **RB-25 Selected code adds a side or a symptom the note does not document** (fixed on
+  `fixes-6`). A selected lateral code is dropped when side is a coding axis at parent level and the
+  side is not on the diagnosis's own line, an owning side heading ("Right knee:") or a side cell in the
+  same table row (user rule). The documented-side candidate, else the unspecified-side candidate,
+  takes its place; nothing left means no code and review. "with pain / ulcer / inflammation" are
+  line-scoped `selected_too` qualifiers. Overlay: "varicose veins of lower limb(s) / leg(s) / lower
+  extremity" -> I83.90 (FY2027 index, Varix). Dev: ICD top-1 73.8% -> 78.6%; cardiology +18.3,
+  geriatrics +16.3, msk +28.3, neuro +11.0; 3 notes newly routed for a side query (ADR 0006, fixes-6).
+- [x] **RB-26 Lab values under a complaints heading become diagnoses** (fixed on `fixes-6`). A
+  diagnosis-section line (the complaints section when there is none) whose every cell is a lab value
+  with a decimal or a unit, and which names no condition or condition abbreviation, is a lab line.
+  "CKD4" and "DM 2" stay diagnoses. Dev: 11 junk diagnoses in 6 notes gone, none added.
+- [x] **RB-27 `is_lab_like` matches some prescription lines** (fixed on `fixes-6`). A line that starts
+  with a form word, has a dose strength not followed by "/", ends with a duration or has a frequency is
+  not lab-like. Unheaded diagnosis lines lose trailing advice ("- review in 2 weeks") first.
+- [ ] **RB-28 Index `<see>` references are not ingested in general.** The FY2027 index loader drops
+  12,147 `<see>` cross-references; fixes-6 added one by hand (Varicose vein -> Varix, I83.90). General
+  ingestion would cover the rest, each still citing the index.
+- [ ] **RB-29 Complaints prose and allergy lines read as diagnoses.** "Patient seen in clinic today,
+  accompanied by family" is extracted from Complaints, and "Allergies Penicillin" can code Z88.0 as a
+  diagnosis.
+- [ ] **RB-30 Assertion-aware evidence for every qualifier.** Only coma and the symptom qualifiers
+  require present-assertion evidence (fixes-6). The other `alternative_qualifiers.json` entries still
+  accept a negated mention as evidence.
+- [ ] **RB-31 Deeper laterality axes.** RB-25 checks side at parent level only. Grandparent axes
+  (e.g. C43.1x eyelid melanoma) and 7th-character injury codes are not covered.
+- [ ] **RB-32 "Acute otitis media" selects H65.00 (acute serous), not H66.90.** After RB-25 the side
+  is no longer guessed (H65.02 -> H65.00, 30 dev notes), but the code still adds "serous", which the
+  note does not document. The FY2027 index gives "Otitis, media, acute, subacute -> H66.90", so the
+  gold is right. A fix is an index-driven selection or a "serous" qualifier. A misspelt "otiits" fell
+  through to H66.9 (non-billable, flagged).
+- [ ] **RB-33 Integer-only lab values without units are still read as findings.** The RB-26 rule
+  needs a decimal or a unit, so that "CKD4" stays a diagnosis.
 
 ## Pharmacist decisions pending
 
-- **DDInter pairs with level "Unknown" (not graded).** Today they are shown as moderate, action
-  required, flagged "not graded" (Phase B decision, `docs/PHASE_B_SUMMARY.md`). On dev they are 683 of
-  the 1,079 false-positive alerts (63%), and none is a true positive. Options: keep as is; show them
-  as minor / informational; or show them only when a curated or graded source agrees. This is the
-  largest single lever on alert precision. It is not changed in fixes-5, because suppressing a
-  sourced alert to raise precision is not allowed without this decision (ADR 0006, fixes-5).
 - Paracetamol + Cetirizine: DDInter lists a moderate interaction. It is kept out of the benign set
   until verified (`data/eval/README.md`).
+
+## Alert decisions made
+
+- [x] **DDInter pairs with level "Unknown" (not graded): INFO tier** (user decision 2026-12-11,
+  implemented on `fixes-6`). They are still displayed, as "Interaction listed, severity not graded
+  (DDInter)", with no action required, no review routing and no override. A graded source for the same
+  pair wins. FHIR severity `low`, CDS Hooks `info`. `alert_precision` counts actionable alerts only;
+  the old figure stays as `alert_precision_all_displayed`. Dev: 683 alerts moved, precision 33.4% ->
+  57.7% actionable (33.4% all displayed). A pharmacist review of the tier is still welcome.

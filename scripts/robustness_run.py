@@ -218,7 +218,9 @@ def report(items, header, entries, I, KG, TR, metrics):
         "headline": {"notes": len(items), "notes_clean": area["ALL"]["pass"],
                      "notes_known_gap_only": area["ALL"]["known_gap"], "notes_new_failure": area["ALL"]["new_failure"],
                      "icd_top1": allm["icd_top1_full"], "severe_alert_recall": allm["severe_alert_recall"],
-                     "alert_precision": allm["alert_precision"], "latency_p95": allm["latency_p95_text_seconds"],
+                     "alert_precision": allm["alert_precision"],
+                     "alert_precision_all_displayed": allm["alert_precision_all_displayed"],
+                     "info_alerts": allm["info_alerts"], "latency_p95": allm["latency_p95_text_seconds"],
                      "latency_max": max(all_lat),
                      "doc_review_or_hold": metrics._prop(sum(v[2] for v in abst.values()), len(items)),
                      "review_only_flagged_lines": metrics._prop(flag_only["ALL"], len(items)),
@@ -255,7 +257,12 @@ def to_md(rep, I) -> str:
          f"| {h['notes']} | {h['notes_clean']} | **{h['notes_known_gap_only']}** | **{h['notes_new_failure']}** | "
          f"{100 * h['notes_clean'] / max(1, h['notes']):.1f}% |", "",
          f"ICD top-1 {_pct(h['icd_top1'])}; severe alert recall {_pct(h['severe_alert_recall'])}; alert precision "
-         f"{_pct(h['alert_precision'])}; latency P95 {h['latency_p95']['value']:.2f}s, max {h['latency_max']:.2f}s.", "",
+         f"{_pct(h['alert_precision'])} (actionable alerts); latency P95 {h['latency_p95']['value']:.2f}s, "
+         f"max {h['latency_max']:.2f}s.", "",
+         f"Informational alerts (listed, severity not graded; not in alert precision): "
+         f"{(h.get('info_alerts') or {}).get('count', 0)}, of which matching an expected alert: "
+         f"{(h.get('info_alerts') or {}).get('matching_gold', 0)}. All displayed alerts: "
+         f"{_pct(h.get('alert_precision_all_displayed'))}.", "",
          "**Review load** (a fix that only sends more notes to review is not an improvement):", "",
          f"- documents routed to review or hold: {_pct(h.get('doc_review_or_hold'))}",
          f"- of which ONLY because lines were flagged as not interpreted: {_pct(h.get('review_only_flagged_lines'))}",

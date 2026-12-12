@@ -154,7 +154,8 @@ class CDSHooksEngine:
                 AlertSeverity.CONTRAINDICATED: "critical",
                 AlertSeverity.MAJOR: "warning",
                 AlertSeverity.MODERATE: "info",
-                AlertSeverity.MINOR: "info"
+                AlertSeverity.MINOR: "info",
+                AlertSeverity.INFO: "info",      # severity not graded (fixes-6)
             }
             ind = indicator_map.get(alert.severity, "warning")
 

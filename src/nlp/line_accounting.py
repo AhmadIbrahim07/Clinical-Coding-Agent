@@ -45,9 +45,26 @@ _IDENTIFIER = re.compile(r"(?i)^(?:ref(?:erence)?|mrn|mr\s*no|id|reg(?:istration
 _QUALIFIER_NUMBER = re.compile(r"(?i)\b(?:stage|grade|type|class|degree)\s*[0-9]+[a-c]?\s*\W*$")
 
 
+# RB-27 (fixes-6): what makes "name number unit" a prescription or a symptom, never a lab value.
+# A dose strength with no per-unit after it ("40 mg", "10 units"; "mg/dL", "mL/min" are lab units).
+_DOSE_STRENGTH = re.compile(r"(?i)\b\d+(?:\.\d+)?\s*(?:mg|mcg|g|gm|ml|iu|units?)\b(?!\s*/)")
+# A trailing duration: "Fever 3 days", "Cough x 5 days", "Headache for 2 weeks", "Pain since 6 months".
+_DURATION = re.compile(r"(?i)(?:\b(?:x|for|since|over)\s*|×\s*|\s)\d+(?:\.\d+)?\s*(?:days?|d|weeks?|wks?|w|months?|mths?|"
+                       r"years?|yrs?|hours?|hrs?|h)\.?\s*$")
+
+
+def _prescription_or_duration(line: str) -> bool:
+    from src.nlp.frequency import parse_frequency
+    from src.nlp.sentence_ner import FORM_WORDS
+    return bool(FORM_WORDS.match(line) or _DOSE_STRENGTH.search(line) or _DURATION.search(line)
+                or parse_frequency(line) is not None)
+
+
 def is_lab_like(line: str) -> bool:
+    """A lab / vital value line ("K+ 6.1 mmol/L", "INR 4.8", "GFR 109.3 mL/min/1.73m2", "HbA1c 7.2%"). Never a
+    prescription (dose form, dose strength, schedule) or a symptom with a duration (RB-27)."""
     line = line.strip()
-    return bool(_LAB_LIKE.match(line)) and not _QUALIFIER_NUMBER.search(line)
+    return bool(_LAB_LIKE.match(line)) and not _QUALIFIER_NUMBER.search(line) and not _prescription_or_duration(line)
 
 
 def is_identifier(line: str) -> bool:

@@ -19,7 +19,8 @@ from rapidfuzz.distance import Levenshtein
 
 from src.coding.calibration import ece as _ece
 
-SEVERITY_ORDER = {"minor": 1, "moderate": 2, "major": 3, "contraindicated": 4}
+# "info" (severity not graded, fixes-6) ranks below every gold min_severity: it never satisfies an expected alert.
+SEVERITY_ORDER = {"info": 0, "minor": 1, "moderate": 2, "major": 3, "contraindicated": 4}
 SEVERE = {"major", "contraindicated"}
 ATTRIBUTES = ("dose_value", "dose_unit", "doses_per_day", "route", "duration_days")
 
@@ -211,6 +212,8 @@ def evaluate(pairs: Sequence[Tuple[Any, Dict]], latencies: Optional[Dict[str, Li
     norm_ok = norm_n = 0
     sev_found = sev_n = 0
     pred_alerts = pred_alerts_ok = 0
+    all_alerts = all_alerts_ok = 0          # every displayed alert, INFO included (pre-fixes-6 definition)
+    info_alerts = info_ok = 0
     pred_mod = pred_mod_ok = 0
     probs, labels = [], []
     buckets = {b: 0 for b in ATTRIBUTION_BUCKETS}
@@ -318,6 +321,12 @@ def evaluate(pairs: Sequence[Tuple[Any, Dict]], latencies: Optional[Dict[str, Li
                 sev_found += any(_alert_matches(ga, pa, True) for pa in pred["alerts"])
         for pa in pred["alerts"]:
             hit = any(_alert_matches(ga, pa, False) for ga in gold.expected_alerts)
+            all_alerts += 1
+            all_alerts_ok += hit
+            if pa["severity"] == "info":            # informational, not actionable: reported separately
+                info_alerts += 1
+                info_ok += hit
+                continue
             pred_alerts += 1
             pred_alerts_ok += hit
             for t in gold.tags:
@@ -344,7 +353,13 @@ def evaluate(pairs: Sequence[Tuple[Any, Dict]], latencies: Optional[Dict[str, Li
         "drug_normalization_accuracy": _prop(norm_ok, norm_n),
         "medication_attribute_f1": dict(_f1(tp, fp, fn), by_attribute={a: _f1(*attr[a]) for a in ATTRIBUTES}),
         "severe_alert_recall": _prop(sev_found, sev_n),
-        "alert_precision": dict(_prop(pred_alerts_ok, pred_alerts), scope="all displayed alerts, incl. minor informational flags"),
+        "alert_precision": dict(_prop(pred_alerts_ok, pred_alerts),
+                                scope="actionable alerts: every displayed alert except INFO (severity not graded), "
+                                      "minor flags included (fixes-6)"),
+        "alert_precision_all_displayed": dict(_prop(all_alerts_ok, all_alerts),
+                                              scope="every displayed alert, INFO included (definition before fixes-6)"),
+        "info_alerts": {"count": info_alerts, "matching_gold": info_ok,
+                        "scope": "INFO alerts (listed, severity not graded); not in alert_precision"},
         "alert_precision_moderate_plus": dict(_prop(pred_mod_ok, pred_mod), scope="alerts of moderate severity or worse"),
         "ece": {"value": round(ece(probs, labels), 4) if probs else None, "n": len(probs)},
         # per-stage view: where each present gold code was lost

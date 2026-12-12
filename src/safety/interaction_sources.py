@@ -23,10 +23,13 @@ from typing import Dict, List, Optional, Protocol, Tuple
 from src.schemas.canonical import AlertSeverity, NormalizedMedication
 from src.nlp.text_utils import drug_matches
 
-SEVERITY_RANK = {AlertSeverity.MINOR: 1, AlertSeverity.MODERATE: 2, AlertSeverity.MAJOR: 3,
+SEVERITY_RANK = {AlertSeverity.INFO: 0, AlertSeverity.MINOR: 1, AlertSeverity.MODERATE: 2, AlertSeverity.MAJOR: 3,
                  AlertSeverity.CONTRAINDICATED: 4}
+# DDInter "Unknown" = listed without a severity: informational (fixes-6, user decision 2026-12-11; was moderate
+# with action required, Phase B). INFO ranks lowest, so any graded finding for the same pair wins.
 DDINTER_LEVEL = {"Major": AlertSeverity.MAJOR, "Moderate": AlertSeverity.MODERATE,
-                 "Minor": AlertSeverity.MINOR, "Unknown": AlertSeverity.MODERATE}
+                 "Minor": AlertSeverity.MINOR, "Unknown": AlertSeverity.INFO}
+NOT_GRADED_LABEL = "Interaction listed, severity not graded"
 
 
 @dataclass
@@ -115,17 +118,21 @@ class DDInterSource:
                         if not (self._route_ok(r["qualifier_a"], med_lo) and self._route_ok(r["qualifier_b"], med_hi)):
                             continue
                         level = r["level"]
-                        notes = ["severity not graded by DDInter (level 'Unknown')"] if level == "Unknown" else []
+                        graded = level != "Unknown"
+                        notes = [] if graded else ["severity not graded by DDInter (level 'Unknown')"]
                         out.append(InteractionFinding(
                             a, b, DDINTER_LEVEL[level],
-                            f"{level} interaction (DDInter)",
+                            f"{level} interaction (DDInter)" if graded else f"{NOT_GRADED_LABEL} (DDInter)",
                             (f"DDInter lists a {level.lower()} interaction between {r['name_a']} and {r['name_b']}. "
-                             "The DDInter download files contain no mechanism or management text; consult a full "
-                             "drug-interaction monograph before acting."),
+                             if graded else
+                             f"DDInter lists an interaction between {r['name_a']} and {r['name_b']} without a "
+                             "severity (informational; no action required by this listing alone). ")
+                            + ("The DDInter download files contain no mechanism or management text; consult a full "
+                               "drug-interaction monograph before acting."),
                             "Interaction listed in DDInter (deterministic database lookup).",
                             (f"{self.version} ({r['ddinter_id_a']} / {r['ddinter_id_b']}), "
                              f"ddinter.scbdd.com, licence {self.license}"),
-                            self.name, self.version, level in ("Major", "Unknown"), notes,
+                            self.name, self.version, level == "Major", notes,
                             rule_id=f"ddinter:{r['ddinter_id_a']}/{r['ddinter_id_b']}"))
         return out
 
