@@ -1,61 +1,100 @@
 {
   "_meta": {
-    "description": "Specific qualifiers in ICD-10-CM code titles. An ALTERNATIVE code (rank 2+) whose title carries one of these qualifiers is dropped when the note never mentions it (title_terms are matched in the code title, note_terms / note_patterns in the whole note, word-boundary matching only). The selected code is never affected, except by an entry marked selected_too (coma, RB-23), whose title qualifier is an over-specification of the documented condition; the next candidate then stands. A title clause \"without X\" / \"not X\" never adds X. Used by src/coding/plausibility.py apply_qualifiers().",
+    "description": "Specific qualifiers in ICD-10-CM code titles. An ALTERNATIVE code (rank 2+) whose title carries one of these qualifiers is dropped when the note never mentions it (title_terms are matched in the code title, note_terms / note_patterns in the whole note, word-boundary matching only). The selected code is never affected, except by an entry marked selected_too (coma, RB-23), whose title qualifier is an over-specification of the documented condition; the next candidate then stands. A title clause \"without X\" / \"not X\" never adds X. Used by src/coding/plausibility.py apply_qualifiers(). fixes-6: an entry with \"evidence_assertion\": \"present\" counts a note term only when the existing assertion detection reads it as present (\"no coma\", \"h/o coma\", \"risk of coma\" do not document coma); an entry with \"scope\": \"line\" is looked for only in the diagnosis's evidence scope (its own line without other diagnoses' text, a sub-heading that directly owns the line, a side cell of the same table row). The laterality block lists the side terms used for the selected code's side (RB-25, only where side is a coding axis in the code's category).",
     "rationale": "ICD-10-CM Official Guidelines I.A.9 and I.B.1: a code is assigned from what the provider documents; a qualifier such as a stoma, a procedure, the perinatal period or pregnancy changes the code and must be documented. An alternative that adds an undocumented qualifier is not a plausible alternative for the documented condition.",
-    "version": "2026.12-1"
+    "version": "2026.12-2"
   },
   "qualifiers": [
-    {"id": "stoma",
-     "title_terms": ["stoma", "ostomy", "colostomy", "ileostomy", "urostomy", "tracheostomy", "gastrostomy", "cystostomy",
-                     "nephrostomy", "enterostomy", "jejunostomy", "esophagostomy"],
-     "note_terms": ["stoma", "ostomy", "colostomy", "ileostomy", "urostomy", "tracheostomy", "gastrostomy", "cystostomy",
-                    "nephrostomy", "enterostomy", "jejunostomy", "esophagostomy", "peg tube"]},
-    {"id": "perinatal",
-     "title_terms": ["newborn", "neonatal", "perinatal", "fetus", "fetal"],
-     "note_terms": ["newborn", "neonate", "neonatal", "perinatal", "infant", "baby", "fetus", "fetal", "day old",
-                    "days old", "born at", "preterm", "premature"],
-     "note_patterns": ["\\bage\\s*[:=]?\\s*\\d+\\s*(?:days?|weeks?|hours?)\\b"]},
-    {"id": "postprocedural",
-     "title_terms": ["postprocedural", "post-procedural", "postoperative", "post-operative", "postsurgical",
-                     "following a procedure", "following procedure", "following surgery", "intraoperative",
-                     "complicating a procedure"],
-     "note_terms": ["postprocedural", "post-procedural", "postoperative", "post-operative", "post op", "post-op",
-                    "postop", "postsurgical", "after surgery", "following surgery", "after procedure",
-                    "following procedure", "surgery", "operation", "operative", "intraoperative"],
-     "note_patterns": ["\\b\\w+ectomy\\b", "\\b\\w+otomy\\b", "\\b\\w+plasty\\b"]},
-    {"id": "congenital",
-     "title_terms": ["congenital"],
-     "note_terms": ["congenital", "since birth", "from birth", "inborn", "inherited"]},
-    {"id": "pregnancy",
-     "title_terms": ["pregnancy", "pregnant", "childbirth", "puerperium", "puerperal", "delivery", "postpartum",
-                     "gestational", "abortion", "ectopic", "antepartum", "intrapartum", "maternal"],
-     "note_terms": ["pregnancy", "pregnant", "gravid", "gravida", "gestation", "gestational", "postpartum",
-                    "post-partum", "puerperal", "puerperium", "delivered", "delivery", "childbirth", "miscarriage",
-                    "abortion", "ectopic", "antenatal", "prenatal", "antepartum", "intrapartum", "trimester", "lmp",
-                    "edd"]},
-    {"id": "drug_induced",
-     "title_terms": ["drug induced", "drug-induced", "chemical induced", "drug or chemical induced", "due to drug",
-                     "adverse effect", "poisoning"],
-     "note_terms": ["drug induced", "drug-induced", "induced by", "due to drug", "medication induced",
-                    "medication-induced", "steroid induced", "steroid-induced", "adverse effect", "side effect",
-                    "chemical induced", "poisoning", "overdose", "toxicity"]},
-    {"id": "traumatic",
-     "title_terms": ["traumatic", "posttraumatic", "post-traumatic"],
-     "note_terms": ["trauma", "traumatic", "posttraumatic", "post-traumatic", "injury", "injured", "fall",
-                    "accident", "fracture", "assault", "ptsd"]},
-    {"id": "radiation",
-     "title_terms": ["radiation", "irradiation", "radiation-induced"],
-     "note_terms": ["radiation", "radiotherapy", "irradiation", "radiated", "irradiated"]},
-    {"id": "device",
-     "title_terms": ["prosthetic", "prosthesis", "implant", "implanted", "graft", "transplant", "transplanted",
-                     "device", "catheter", "shunt"],
-     "note_terms": ["prosthetic", "prosthesis", "implant", "implanted", "graft", "transplant", "transplanted",
-                    "device", "catheter", "catheterized", "shunt", "stent", "pacemaker", "dialysis access"]},
-    {"id": "coma",
-     "selected_too": true,
-     "rationale": "RB-23 (fixes-5): a title that adds coma (E15 'Nondiabetic hypoglycemic coma', E1x.641 '... with hypoglycemia with coma', K72.x1 hepatic failure with coma, E03.5 myxedema coma) codes a manifestation the note must document. Applies to the selected code too: E15 for 'non-diabetic hypoglycemia' is an over-specification; the FY2027 index gives E16.2 for hypoglycemia NOS. A title saying 'without coma' never adds coma; 'coma scale' / 'Glasgow coma scale' (R40.21-R40.24) names a scale, not coma.",
-     "title_terms": ["coma"],
-     "title_exclude_terms": ["coma scale"],
-     "note_terms": ["coma", "comatose", "unresponsive", "unconscious", "unconsciousness"]}
-  ]
+    {
+      "id": "stoma",
+      "title_terms": ["stoma", "ostomy", "colostomy", "ileostomy", "urostomy", "tracheostomy", "gastrostomy", "cystostomy", "nephrostomy", "enterostomy", "jejunostomy", "esophagostomy"],
+      "note_terms": ["stoma", "ostomy", "colostomy", "ileostomy", "urostomy", "tracheostomy", "gastrostomy", "cystostomy", "nephrostomy", "enterostomy", "jejunostomy", "esophagostomy", "peg tube"]
+    },
+    {
+      "id": "perinatal",
+      "title_terms": ["newborn", "neonatal", "perinatal", "fetus", "fetal"],
+      "note_terms": ["newborn", "neonate", "neonatal", "perinatal", "infant", "baby", "fetus", "fetal", "day old", "days old", "born at", "preterm", "premature"],
+      "note_patterns": ["\\bage\\s*[:=]?\\s*\\d+\\s*(?:days?|weeks?|hours?)\\b"]
+    },
+    {
+      "id": "postprocedural",
+      "title_terms": ["postprocedural", "post-procedural", "postoperative", "post-operative", "postsurgical", "following a procedure", "following procedure", "following surgery", "intraoperative", "complicating a procedure"],
+      "note_terms": ["postprocedural", "post-procedural", "postoperative", "post-operative", "post op", "post-op", "postop", "postsurgical", "after surgery", "following surgery", "after procedure", "following procedure", "surgery", "operation", "operative", "intraoperative"],
+      "note_patterns": ["\\b\\w+ectomy\\b", "\\b\\w+otomy\\b", "\\b\\w+plasty\\b"]
+    },
+    {
+      "id": "congenital",
+      "title_terms": ["congenital"],
+      "note_terms": ["congenital", "since birth", "from birth", "inborn", "inherited"]
+    },
+    {
+      "id": "pregnancy",
+      "title_terms": ["pregnancy", "pregnant", "childbirth", "puerperium", "puerperal", "delivery", "postpartum", "gestational", "abortion", "ectopic", "antepartum", "intrapartum", "maternal"],
+      "note_terms": ["pregnancy", "pregnant", "gravid", "gravida", "gestation", "gestational", "postpartum", "post-partum", "puerperal", "puerperium", "delivered", "delivery", "childbirth", "miscarriage", "abortion", "ectopic", "antenatal", "prenatal", "antepartum", "intrapartum", "trimester", "lmp", "edd"]
+    },
+    {
+      "id": "drug_induced",
+      "title_terms": ["drug induced", "drug-induced", "chemical induced", "drug or chemical induced", "due to drug", "adverse effect", "poisoning"],
+      "note_terms": ["drug induced", "drug-induced", "induced by", "due to drug", "medication induced", "medication-induced", "steroid induced", "steroid-induced", "adverse effect", "side effect", "chemical induced", "poisoning", "overdose", "toxicity"]
+    },
+    {
+      "id": "traumatic",
+      "title_terms": ["traumatic", "posttraumatic", "post-traumatic"],
+      "note_terms": ["trauma", "traumatic", "posttraumatic", "post-traumatic", "injury", "injured", "fall", "accident", "fracture", "assault", "ptsd"]
+    },
+    {
+      "id": "radiation",
+      "title_terms": ["radiation", "irradiation", "radiation-induced"],
+      "note_terms": ["radiation", "radiotherapy", "irradiation", "radiated", "irradiated"]
+    },
+    {
+      "id": "device",
+      "title_terms": ["prosthetic", "prosthesis", "implant", "implanted", "graft", "transplant", "transplanted", "device", "catheter", "shunt"],
+      "note_terms": ["prosthetic", "prosthesis", "implant", "implanted", "graft", "transplant", "transplanted", "device", "catheter", "catheterized", "shunt", "stent", "pacemaker", "dialysis access"]
+    },
+    {
+      "id": "coma",
+      "selected_too": true,
+      "rationale": "RB-23 (fixes-5): a title that adds coma (E15 'Nondiabetic hypoglycemic coma', E1x.641 '... with hypoglycemia with coma', K72.x1 hepatic failure with coma, E03.5 myxedema coma) codes a manifestation the note must document. Applies to the selected code too: E15 for 'non-diabetic hypoglycemia' is an over-specification; the FY2027 index gives E16.2 for hypoglycemia NOS. A title saying 'without coma' never adds coma; 'coma scale' / 'Glasgow coma scale' (R40.21-R40.24) names a scale, not coma.",
+      "title_terms": ["coma"],
+      "title_exclude_terms": ["coma scale"],
+      "note_terms": ["coma", "comatose", "unresponsive", "unconscious", "unconsciousness"],
+      "evidence_assertion": "present"
+    },
+    {
+      "id": "pain",
+      "selected_too": true,
+      "scope": "line",
+      "evidence_assertion": "present",
+      "rationale": "RB-25 (fixes-6): 'Varicose veins of left lower extremity with pain' (I83.812) for 'Varicose veins of lower limbs'. FY2027 index: Varix (lower limb) I83.90; with pain I83.81-. The pain must be documented for the diagnosis.",
+      "title_terms": ["with pain"],
+      "note_terms": ["pain", "painful"]
+    },
+    {
+      "id": "ulcer",
+      "selected_too": true,
+      "scope": "line",
+      "evidence_assertion": "present",
+      "rationale": "RB-25 (fixes-6): FY2027 index Varix (lower limb), with, ulcer I83.0-; the ulcer must be documented.",
+      "title_terms": ["with ulcer"],
+      "note_terms": ["ulcer", "ulcers", "ulcerated", "ulceration"]
+    },
+    {
+      "id": "inflammation",
+      "selected_too": true,
+      "scope": "line",
+      "evidence_assertion": "present",
+      "rationale": "RB-25 (fixes-6): FY2027 index Varix (lower limb), with, inflammation I83.1-; Varicose, phlebitis: see Varix, with, inflammation.",
+      "title_terms": ["with inflammation"],
+      "note_terms": ["inflammation", "inflamed", "inflammatory", "phlebitis"]
+    }
+  ],
+  "laterality": {
+    "rationale": "RB-25 (fixes-6): a selected code adds a side only where side is a coding axis (its category has a code of another or unspecified side). The side must be documented in the diagnosis's evidence scope; otherwise the category's unspecified-side code stands when it is a candidate.",
+    "sides": {
+      "left": ["left", "lt"],
+      "right": ["right", "rt"],
+      "bilateral": ["bilateral", "bilaterally", "bilat", "b/l", "both"]
+    }
+  }
 }

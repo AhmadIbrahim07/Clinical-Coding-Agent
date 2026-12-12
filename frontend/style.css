@@ -329,6 +329,7 @@ details.fold > summary::-webkit-details-marker { display: none; }
 .sev-major { background: var(--major-bg); color: #fff; }
 .sev-moderate { background: var(--moderate-bg); color: var(--moderate-text); }
 .sev-minor { background: var(--minor-bg); color: var(--minor-text); }
+.sev-info { background: transparent; color: var(--minor-text); border: 1px dashed var(--border); font-weight: 600; }
 .alert-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 8px; background: var(--card); }
 .alert-card.alert-contraindicated { background: var(--contra-card); border-color: var(--contra-border); }
 .alert-card.alert-major { background: var(--major-card); border-color: var(--major-border); }

@@ -48,11 +48,23 @@ _PRE_TRIGGERS: List[Tuple[AssertionType, re.Pattern]] = [
         r"(?<!-)(?<!year\s)(?<!years\s)(?<!yr\s)(?<!yrs\s)(?<!month\s)(?<!months\s)(?<!week\s)(?<!weeks\s)"
         r"(?<!day\s)(?<!days\s)old(?!\s+(?:myocardial\s+infarction|mi|age)\b))(?![A-Za-z])",
         re.IGNORECASE)),
+    # fixes-6: a condition named only as something to watch for or act on IF it happens is not documented.
+    (AssertionType.HYPOTHETICAL, re.compile(
+        r"(?<![A-Za-z])(in\s+case\s+of|watch(?:\s+out)?\s+for|monitor(?:ing)?\s+for|warned\s+(?:about|of)|"
+        r"if)(?![A-Za-z])",
+        re.IGNORECASE)),
     (AssertionType.POSSIBLE, re.compile(
         r"(?:(?<![A-Za-z])(rule\s+out|r/o|possible|possibly|probable|probably|suspected|suspect|"
         r"suspicion\s+of|questionable|query|likely|evaluation\s+for|evaluate\s+for|eval\s+for|"
         r"evaluating\s+for|differential(?:\s+diagnosis)?|ddx|presumed|impending)(?![A-Za-z])|\?)",
         re.IGNORECASE)),
+]
+
+# Context-window only (fixes-6): "risk of coma" in a sentence does not document coma. Not a leading trigger of
+# a diagnosis phrase: "At risk for falls" documents a risk status the FY2027 index codes itself
+# (At risk, for, falling -> Z91.81), so the phrase stays present.
+_WINDOW_ONLY_TRIGGERS: List[Tuple[AssertionType, re.Pattern]] = [
+    (AssertionType.HYPOTHETICAL, re.compile(r"(?<![A-Za-z])(?:at\s+)?risks?\s+(?:of|for)(?![A-Za-z])", re.IGNORECASE)),
 ]
 
 # Triggers that follow the entity within its clause.
@@ -167,7 +179,7 @@ class AssertionDetector:
         words_pre = pre_clause.split()
         scoped_pre = " ".join(words_pre[-self.window_size:])
 
-        for assertion, pat in _PRE_TRIGGERS:
+        for assertion, pat in _PRE_TRIGGERS + _WINDOW_ONLY_TRIGGERS:
             if pat.search(scoped_pre):
                 return assertion
 

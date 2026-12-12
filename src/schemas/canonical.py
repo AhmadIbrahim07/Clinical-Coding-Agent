@@ -44,6 +44,10 @@ class AlertSeverity(str, Enum):
     MAJOR = "major"
     MODERATE = "moderate"
     MINOR = "minor"
+    # fixes-6 (user decision 2026-12-11): listed by a source that gives no severity (DDInter level "Unknown").
+    # Shown in the UI and FHIR as "Interaction listed, severity not graded"; never action-required, never an
+    # override, never a routing reason on its own. A graded finding for the same pair always wins.
+    INFO = "info"
 
 
 class AlertType(str, Enum):

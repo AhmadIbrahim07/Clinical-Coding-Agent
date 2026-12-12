@@ -24,7 +24,7 @@ from src.coding.rule_engine import ICDRuleEngine
 from src.safety.indication_checker import IndicationChecker
 from src.safety.ddi_checker import DDIChecker
 from src.safety.interaction_sources import SEVERITY_RANK
-from src.safety.merge import merge_duplicate_alerts
+from src.safety.merge import alerts_needing_override, merge_duplicate_alerts
 from src.safety.allergy_checker import AllergyChecker
 from src.safety.dose_checker import DoseAndContraindicationChecker
 from src.safety.guideline_rag import GuidelineRAGEngine
@@ -166,9 +166,8 @@ def route(result: PipelineResult, ocr_uncertain_tokens: Optional[List[Any]] = No
     if ocr_uncertain_tokens:
         hold.append(f"ocr_uncertain_tokens:{len(ocr_uncertain_tokens)}")
 
-    for a in result.safety_alerts:
-        if a.severity in (AlertSeverity.CONTRAINDICATED, AlertSeverity.MAJOR):
-            review.append(f"severe_alert:{a.alert_type.value}")
+    for a in alerts_needing_override(result.safety_alerts):     # INFO / moderate / minor never route on their own
+        review.append(f"severe_alert:{a.alert_type.value}")
 
     for d in result.diagnoses:
         if d.codes and d.assertion.value != "absent":
@@ -289,7 +288,7 @@ class ClinicalPipelineOrchestrator:
 
             # Age/sex plausibility (documented age / sex only) and minimum score for alternatives,
             # before selection so no implausible code can be chosen (src/coding/plausibility.py).
-            plausibility.drop_overspecified_selected(diagnoses, text)   # RB-23: selected code adds undocumented coma
+            plausibility.drop_overspecified_selected(diagnoses, text, catalog=icd)   # RB-23 coma, RB-25 side / symptom
             plausibility.apply(diagnoses, vitals_labs.get("age_years"), vitals_labs.get("gender"),
                               vitals_labs.get("gender_evidence"), text)
             plausibility.apply_qualifiers(diagnoses, text)   # alternatives with undocumented qualifiers
@@ -306,7 +305,7 @@ class ClinicalPipelineOrchestrator:
 
             # 3. ICD Combination Code Resolution & Re-ranking
             diagnoses = self.combination_resolver.resolve_combinations(diagnoses, catalog=icd)
-            plausibility.drop_overspecified_selected(diagnoses, text)
+            plausibility.drop_overspecified_selected(diagnoses, text, catalog=icd)
             plausibility.apply(diagnoses, vitals_labs.get("age_years"), vitals_labs.get("gender"),
                               vitals_labs.get("gender_evidence"), text)
             plausibility.apply_qualifiers(diagnoses, text)   # alternatives with undocumented qualifiers
@@ -432,6 +431,7 @@ class ClinicalPipelineOrchestrator:
                 "alert_count": len(all_safety_alerts),
                 "alert_ids": [a.id for a in all_safety_alerts],
                 "severe_alert_count": sum(1 for a in all_safety_alerts if a.severity in [AlertSeverity.CONTRAINDICATED, AlertSeverity.MAJOR]),
+                "info_alert_count": sum(1 for a in all_safety_alerts if a.severity == AlertSeverity.INFO),
                 "versions": result.versions
             }
         )

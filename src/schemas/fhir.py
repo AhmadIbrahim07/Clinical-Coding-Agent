@@ -17,6 +17,7 @@ from src.config import settings
 
 
 from src.nlp.units import UCUM_CODE
+from src.safety.interaction_sources import NOT_GRADED_LABEL
 
 # SNOMED CT route concepts (Route of administration value set)
 ROUTE_SNOMED = {
@@ -359,7 +360,8 @@ def build_fhir_bundle(result: PipelineResult, patient_id: str = "patient-1", enc
             "contraindicated": "high",
             "major": "high",
             "moderate": "moderate",
-            "minor": "low"
+            "minor": "low",
+            "info": "low",          # R4 DetectedIssue.severity has no informational level (fixes-6)
         }
         issue_res = {
             "fullUrl": f"urn:uuid:{issue_id}",
@@ -375,7 +377,8 @@ def build_fhir_bundle(result: PipelineResult, patient_id: str = "patient-1", enc
                     }]
                 },
                 "severity": severity_map.get(alert.severity.value, "moderate"),
-                "detail": f"{alert.message}. Clinical Rationale: {alert.clinical_rationale} (Source: {alert.source_reference})",
+                "detail": (f"{NOT_GRADED_LABEL} (informational, no action required). " if alert.severity.value == "info" else "")
+                          + f"{alert.message}. Clinical Rationale: {alert.clinical_rationale} (Source: {alert.source_reference})",
                 "identifiedDateTime": timestamp
             }
         }

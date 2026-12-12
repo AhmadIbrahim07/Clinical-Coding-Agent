@@ -13,7 +13,7 @@ from typing import List, Dict, Any, Tuple
 from src.schemas.canonical import (
     TextEntity, EntityType, AssertionType, EvidenceSpan, CodedDiagnosis, NormalizedMedication
 )
-from src.nlp.preprocessor import TextPreprocessor
+from src.nlp.preprocessor import TextPreprocessor, expand_condition_abbreviations
 from src.nlp.assertion import AssertionDetector
 from src.nlp.med_parser import MedicationParser
 from src.nlp.compound import split_compound
@@ -35,6 +35,8 @@ _MATCHER_CACHE: Dict[Any, PhraseMatcher] = {}
 
 # Trailing symbols after a list item ("Renal colic -", "CKD stage 4 :)", emoji) are not part of it.
 _TRAILING_JUNK = re.compile(r"[^\w)\]]+$")
+# RB-26: a lab VALUE has a decimal point or a unit ("INR 1.1", "Na+ 140 mmol/L"); "CKD4" has neither.
+_LAB_VALUE = re.compile(r"\d\.\d|\d\s*(?:%|[A-Za-zµ]+\s*/|x\s*10|m?mol|mEq|[mµnp]?g/|U/L|IU/L|mL/min)", re.IGNORECASE)
 # Header lines about the patient, never diagnoses: "86Y", "F", "Gender: M", "Not pregnant", "G2P1".
 _PATIENT_LINE = re.compile(
     r"(?i)^\s*(?:\d{1,3}\s*(?:y|yo|y/o|yrs?|years?)\b|(?:fe)?male\b|[mf]\b|(?:not\s+|non[-\s]?)?pregnant\b|"
@@ -195,9 +197,12 @@ class ClinicalNER:
         results: List[CodedDiagnosis] = []
         prev_assertion: AssertionType = AssertionType.PRESENT
         prev_trigger = None
+        from src.coding.plausibility import is_side_cell
         for part in split_compound(line):
             if len(part.text) < 2:
                 continue
+            if is_side_cell(part.text):
+                continue                      # "| Side: Left |", "| Right |": the row's side, not a diagnosis (RB-25)
             pa = self.assertion_detector.analyze_phrase(part.text)
             assertion, trigger, flags = pa.assertion, pa.trigger, []
             if trigger is None and prev_assertion != AssertionType.PRESENT:
@@ -291,6 +296,34 @@ class ClinicalNER:
             return False
         return not (DATE_LINE.match(line) or PAGE_MARKER.match(line) or is_identifier(line) or is_lab_like(line)
                     or is_allergy_status_line(line) or self._drug_like_line(line) or _PATIENT_LINE.match(line))
+
+    def _without_trailing_advice(self, line: str) -> str:
+        """The part before a dash that introduces advice ("Hypertension - review in 2 weeks" -> "Hypertension"),
+        using the RB-22 advice leads; the line unchanged otherwise (fixes-6)."""
+        for m in re.finditer(r"\s+[-–—]\s+", line):
+            if m.start() > 0 and self._advice_line(line[m.end():]):
+                return line[:m.start()]
+        return line
+
+    def _lab_line(self, line: str) -> bool:
+        """RB-26: every cell of the line is a lab value ("INR 1.1", "| GFR 109.3 mL/min/1.73m2 |") and it names no
+        condition ("Fever 101 F" stays a finding). Uses the existing lab-line detection (is_lab_like)."""
+        cells = [c.strip() for c in _strip_format(line).strip().strip("|").split("|") if c.strip()]
+        if not cells or not all(is_lab_like(c) and _LAB_VALUE.search(c) for c in cells):
+            return False
+        # a condition, or a condition abbreviation with a stage ("CKD4", "DM 2"), is never a lab line
+        if any(expand_condition_abbreviations(c) != c for c in cells):
+            return False
+        return not any(m.kind == "condition" for m in self.matcher.find(line, 0))
+
+    def _side_heading(self, line: str) -> bool:
+        """A sub-heading that names a side and a body site ("Right knee:", "Left ear:", "Both eyes:") and no
+        condition: it owns the diagnosis lines below it (RB-25)."""
+        from src.coding.plausibility import starts_with_side
+        c = _strip_format(line).strip()
+        if not c.endswith(":") or len(re.findall(r"[A-Za-z]+", c)) > 4 or not starts_with_side(c[:-1]):
+            return False
+        return not any(m.kind in ("condition", "drug") for m in self.matcher.find(c[:-1], 0))
 
     def _advice_line(self, line: str) -> bool:
         """An advice / instruction line ("Advised adequate hydration and rest.", "Follow up in two weeks",
@@ -520,11 +553,17 @@ class ClinicalNER:
                 advice_spans.append((start, end))
         advice_set = set(advice_spans) | ros_set
 
-        for sec, start, end, content in lines:
+        side_heading_spans = []
+        for n, (sec, start, end, content) in enumerate(lines):
             if sec != dx_section or (start, end) in advice_set:
                 continue
             line_clean = strip_list_marker(content)
             if not line_clean or len(line_clean) < 3:
+                continue
+            if self._side_heading(line_clean) and any(l[0] == sec and l[3].strip() for l in lines[n + 1:n + 2]):
+                # "Right knee:" owning the diagnosis line(s) below: the side of what follows (RB-25,
+                # plausibility.evidence_scope), not a diagnosis of its own.
+                side_heading_spans.append((start, end))
                 continue
             if re.search(r"\b(rx|tab|cap|syp|inj|mg|mcg)\b", line_clean, re.IGNORECASE):
                 # Never drop a medication line silently (regression 2026-11-26): a prescription that
@@ -540,6 +579,8 @@ class ClinicalNER:
                 continue
             if DATE_LINE.match(line_clean) or PAGE_MARKER.match(line_clean):
                 continue                      # copy-paste artefacts ("Dated 15 Nov 2026", "Page 1 of 2")
+            if self._lab_line(line_clean):
+                continue                      # RB-26: a lab value under Complaints is a lab line (line accounting)
             base = start + content.find(line_clean)
             lead = DX_LEAD_IN.match(line_clean)  # "Clinical impression - X" (RB-1)
             if lead:
@@ -576,9 +617,10 @@ class ClinicalNER:
                     or any(a < end and start < b for a, b in allergy_spans):
                 continue
             line_clean = strip_list_marker(content)
+            base = start + content.find(line_clean)
+            line_clean = self._without_trailing_advice(line_clean)   # "Hypertension - review in 2 weeks"
             if not self._unheaded_dx_line(line_clean):
                 continue
-            base = start + content.find(line_clean)
             lead = DX_LEAD_IN.match(line_clean)
             if lead:
                 base, line_clean = base + lead.end(), line_clean[lead.end():]
@@ -768,6 +810,7 @@ class ClinicalNER:
         used += [(s, e, "allergy") for s, e in allergy_spans] + accounted
         used += [(d.evidence[0].start, d.evidence[0].end, "unheaded_diagnosis_candidate") for d in cand]
         used += [(s, e, "review_of_systems") for s, e in ros_spans]
+        used += [(s, e, "laterality") for s, e in side_heading_spans]
         used += [(s, e, "advice") for s, e in advice_spans]
         line_accounting = account_lines(original_text, section_lines, used, injected_spans,
                                         advice_sections=("ADVICE", "FOLLOW_UP", "MEDICATIONS", "PLAN"),

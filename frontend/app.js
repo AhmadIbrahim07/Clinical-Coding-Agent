@@ -577,10 +577,12 @@ function renderMedications(result) {
 }
 
 // Safety alerts: most severe first; severe ones carry their BRU-4 override inside the card.
-const SEV_RANK = { contraindicated: 0, major: 1, moderate: 2, minor: 3 };
+// "info" (fixes-6): listed by a source without a severity (DDInter "Unknown"); shown last, never an override.
+const SEV_RANK = { contraindicated: 0, major: 1, moderate: 2, minor: 3, info: 4 };
 
 function severityLabel(a) {
   if (a.alert_type === "high_alert_medication") return ["HIGH-ALERT", "sev-minor"];
+  if (a.severity === "info") return ["NOT GRADED", "sev-info"];
   return [a.severity.toUpperCase(), `sev-${SEV_RANK[a.severity] === undefined ? "minor" : a.severity}`];
 }
 

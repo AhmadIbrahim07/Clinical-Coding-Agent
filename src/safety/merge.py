@@ -23,6 +23,12 @@ from src.schemas.canonical import AlertSeverity, NormalizedMedication, SafetyAle
 SEVERE = (AlertSeverity.MAJOR, AlertSeverity.CONTRAINDICATED)
 
 
+def alerts_needing_override(alerts: Sequence[SafetyAlert]) -> List[SafetyAlert]:
+    """BRU-4: the alerts that need a per-alert override reason before a document is accepted, and that
+    route a document to review: the severe ones. Moderate, minor and INFO alerts never do on their own."""
+    return [a for a in alerts if a.severity in SEVERE]
+
+
 def rule_key(a: SafetyAlert) -> str:
     return a.rule_id or f"{a.alert_type.value}:{' '.join(a.title.lower().split())}"
 
