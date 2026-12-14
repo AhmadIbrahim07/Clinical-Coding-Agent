@@ -127,7 +127,20 @@ The report shows where each ICD error starts: NER, assertion, retrieval (recall@
 | Top-1 misspelling / rare | 0.910 / 0.951 | 0.910 / 0.951 | 1.000 / 0.951 |
 
 LLM latency reference (Groq free tier, 2026-12-08): P95 9.4 s per document excluding rate-limit waits, 13.3 s wall-clock. Details and caveats: `docs/adr/0004-llm-rewrite-selector.md`.
-**Robustness harness (ADR 0006).** `python scripts/robustness_run.py` generates 2,000 perturbed synthetic notes (seed 4101; resumable, ~1 h on a CPU laptop), checks 13 safety invariants and writes `reports/robustness_report.md` and `reports/failure_triage.md`. Known gaps live in `data/eval/robustness_known_gaps.json`, each linked to a BACKLOG item; any other violation fails `tests/test_robustness_properties.py` (hypothesis, 200 examples in CI; `HYPOTHESIS_PROFILE=full` for 2,000+).
+**Robustness harness (ADR 0006).** `python scripts/robustness_run.py` generates 2,000 perturbed synthetic notes (seed 4101; resumable, ~1 h on a CPU laptop), checks 14 safety invariants and writes `reports/robustness_report.md` and `reports/failure_triage.md`. Known gaps live in `data/eval/robustness_known_gaps.json`, each linked to a BACKLOG item; any other violation fails `tests/test_robustness_properties.py` (hypothesis, 200 examples in CI; `HYPOTHESIS_PROFILE=full` for 2,000+).
+
+**Results across corpora** (all synthetic and engineer-labelled; not evidence of clinical performance). Dev is the tuning corpus (fixes-8). Held-out v2 is a sealed set written after all fixes and run once with frozen code (2026-12-14). Its LLM column is **interim**: Groq's free tier stopped the run at 80 of 1,500 notes, and it resumes on later days (ADR 0006, "Held-out v2 result"). LLM on = ADR 0004's configuration.
+
+| Metric | Dev, flags off | Dev, LLM on | synthetic_v1, flags off | synthetic_v1, LLM on | Held-out v2, flags off | Held-out v2, LLM on (INTERIM 80/1500) |
+|---|---:|---:|---:|---:|---:|---:|
+| Notes | 2,000 | not run | 300 | 300 | 1,500 | 80 |
+| ICD top-1 (full code) | 0.808 | - | 0.852 | 0.948 * | 0.710 | 0.747 |
+| ICD top-1 (3-char) | 0.899 | - | 0.868 | 0.972 * | 0.818 | 0.879 |
+| Severe-alert recall | 1.000 | - | 1.000 | 1.000 * | 1.000 | 1.000 |
+| ECE (raw) | 0.110 | - | 0.050 | 0.021 | 0.147 | 0.163 |
+| Notes with an invariant failure | 0 | - | n/a | n/a | 1,500 (265 without RB-47) | 80 (16 without RB-47) |
+
+\* Measured after fixes-4 (2026-12-11); the ECE column is after fixes-8 (RB-45). On the same 80 held-out v2 notes, flags off scores 0.679 full-code and 0.779 3-char top-1. Every held-out v2 note fails I3 because of one exporter bug (RB-47: a document id with an underscore gives an invalid FHIR id).
 See `docs/ANNOTATION_GUIDELINE.md`, `docs/SECURITY_TESTING.md`, `docs/PILOT_PLAN.md` and `docs/REGULATORY_NOTES.md`.
 
 ### 4. Run Test Suites
