@@ -66,14 +66,17 @@ class NoteRun:
     extra: Dict = field(default_factory=dict)
 
 
-def run_note(orch, record, tenant_id: Optional[str] = None) -> NoteRun:
-    """Runs one note through the pipeline and FHIR export. Never raises."""
+def run_note(orch, record, tenant_id: Optional[str] = None, reraise: tuple = ()) -> NoteRun:
+    """Runs one note through the pipeline and FHIR export. Never raises, except the exception types in
+    `reraise` (an LLM run passes LLMBudgetExhausted: the run stops and the note is not scored)."""
     from src.schemas.fhir import build_fhir_bundle
     run = NoteRun()
     t0 = time.perf_counter()
     try:
         run.result = orch.process_document(record.text, document_id=f"rb-{record.record_id}",
                                            date_of_service=record.date_of_service, tenant_id=tenant_id)
+    except reraise:
+        raise
     except Exception as e:                                   # noqa: BLE001 - recorded as I1
         run.error, run.stage = _short(e), "pipeline"
         run.latency = time.perf_counter() - t0
