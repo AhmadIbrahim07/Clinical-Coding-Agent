@@ -1363,9 +1363,14 @@ a day, so all 1,500 notes would need about 18 more daily sessions. Instead:
   - The strict checkpoint refuses any other fingerprint.
 - *Reuse.* 14 of the 300 were among the 80 interim notes, run on the same code and configuration. They are
   reused, not re-run, so 286 remain.
-- *Command* (once a day until done):
-  `.venv/Scripts/python.exe scripts/robustness_run.py --profile heldout_v2 --n 1500 --llm --resume --sample data/eval/heldout_v2_llm_sample.json`.
-  Interim reports: add `--partial-report`. They are written to `reports/heldout_v2_llm_sample300[_interim].md`.
+- *Command* (once a day until done): `powershell -ExecutionPolicy Bypass -File scripts\heldout_v2_llm_sample.ps1`.
+  - First use: it creates the worktree `..\HealthCare-heldout-v2-frozen` at the commit that added the sample
+    file, and links its `data\build` to this repository's `data\build` (stores, LLM cache, checkpoints).
+  - Each day: it passes `GROQ_API_KEY` from `.env` through the environment only, then runs
+    `robustness_run.py --profile heldout_v2 --n 1500 --llm --resume --sample data/eval/heldout_v2_llm_sample.json`.
+  - It then writes the interim report `reports/heldout_v2_llm_sample300_interim.md` in the worktree, and logs
+    to `data/build/heldout_v2_llm_sample.log`.
+  - Exit code 3 means the daily budget stopped the session; 0 means all 300 are done.
 - *When all 300 are done:* re-run
   `scripts/heldout_v2_summary.py --dev-checkpoint data/build/fixes8_dev_backup/robustness_checkpoint.jsonl --llm-sample data/eval/heldout_v2_llm_sample.json`.
   - It replaces the INTERIM column with the 300-note result, stating the sample size.
