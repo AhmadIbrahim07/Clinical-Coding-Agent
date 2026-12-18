@@ -147,6 +147,7 @@ def test_budget_stop_discards_in_flight_note_and_resume_runs_only_the_rest(tmp_p
     monkeypatch.setattr(I, "check", lambda rec, truth, nr: [])
     monkeypatch.setattr(harness, "_orchestrator", lambda: object())
     monkeypatch.setattr(RR, "ROOT", tmp_path)
+    monkeypatch.setattr(RR, "code_fingerprint", lambda: RR.FROZEN["heldout_v2"])   # the frozen code
     monkeypatch.setattr(RR, "_llm_preflight", lambda tenant, notes: None)
     (tmp_path / "reports").mkdir()
 
@@ -178,6 +179,7 @@ def test_resume_refuses_when_pipeline_fingerprint_changed(tmp_path, monkeypatch)
     ck.parent.mkdir(parents=True)
     ck.write_text(json.dumps({"code": "not-this-code"}) + "\n", encoding="utf-8")
     monkeypatch.setattr(RR, "ROOT", tmp_path)
+    monkeypatch.setattr(RR, "code_fingerprint", lambda: RR.FROZEN["heldout_v2"])
     with pytest.raises(SystemExit):
         RR.run(RR.parse_args(["--profile", "heldout_v2", "--n", "5", "--llm", "--resume"]))
     assert ck.exists()

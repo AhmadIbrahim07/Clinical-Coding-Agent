@@ -1330,10 +1330,163 @@ cannot meet DoD-4 before all 1,500 notes are done.
   tokens, which fits a daily token cap of about 200k (an inference, not confirmed with Groq). At that rate the
   remaining 1,420 notes need about 18 more daily sessions.
 
-**Remaining step (LLM run).** On later days run
-`.venv/Scripts/python.exe scripts/robustness_run.py --profile heldout_v2 --n 1500 --llm --resume` until all
-1,500 notes are done (finished notes are never re-run; the cache keeps finished calls free). Check the
-fingerprint (`e0ec5f8033264848`) and corpus hash (`5106f230f88c`) first: the strict checkpoint refuses any
-mismatch. For interim reports use `--partial-report`. Then re-run
-`scripts/heldout_v2_summary.py --dev-checkpoint data/build/fixes8_dev_backup/robustness_checkpoint.jsonl`
-and replace the LLM column here and in the README.
+**Remaining step (LLM run).** Superseded on 2026-12-18: the LLM run continues on a pre-registered sample of
+300 notes, not all 1,500 (next section). The INTERIM column above will be replaced by the 300-note result.
+
+## Held-out v2: frozen result and the 300-note LLM sample (2026-12-18)
+
+**Frozen (user, 2026-12-18).** Held-out v2 is spent.
+- Its flags-off result on all 1,500 notes is **the official independent number** for this set: ICD top-1
+  71.0% (full code), pipeline fingerprint `e0ec5f8033264848`, run once on 2026-12-14 (section above).
+- Any later run on v2 notes with changed code is labelled **"post-fix, not independent"**. Fixes made after
+  2026-12-14 were informed by v2 failures, so a later v2 number measures those fixes on the notes that
+  motivated them; it is not an estimate for new notes.
+- `scripts/robustness_run.py` enforces this. `FROZEN` records the fingerprint of each held-out set's official
+  run: old held-out `c0d05a6a5cb3177b` (2026-12-09), held-out v2 `e0ec5f8033264848`.
+  - A run with any other fingerprint writes `_postfix` checkpoint and report files.
+  - Its report title says "post-fix, not independent".
+  - The frozen run's checkpoint and reports are never read for it or overwritten.
+
+**LLM on: a pre-registered 300-note sample on the frozen code.** Groq's free tier allows about 80 LLM notes
+a day, so all 1,500 notes would need about 18 more daily sessions. Instead:
+- *Sample.* A simple random sample of 300 of the 1,500 notes:
+  - seed **20261218**: `random.Random(20261218).sample(record ids in corpus order, 300)`, Python 3.13.6;
+  - stored in corpus order in `data/eval/heldout_v2_llm_sample.json`;
+  - made by `scripts/heldout_v2_sample.py`, and `--check` re-derives it;
+  - chosen on 2026-12-18 from the note specs alone (no note text, no result), and recorded here before any
+    of it was run; it is never redrawn;
+  - per area: cardiology 25, dermatology 20, emergency 21, endocrine 16, geriatrics 17, gi 16, infection 18, msk 15, neuro 28, obstetrics 17, oncology 22, paediatrics 20, psych 27, renal 19, respiratory 19.
+- *Code.* The frozen fingerprint `e0ec5f8033264848`, so the LLM result stays independent and pairs with flags
+  off on the same notes.
+  - It runs from a git worktree of the commit that added this section (no pipeline file differs from
+    `e0ac243`); main moves on.
+  - The strict checkpoint refuses any other fingerprint.
+- *Reuse.* 14 of the 300 were among the 80 interim notes, run on the same code and configuration. They are
+  reused, not re-run, so 286 remain.
+- *Command* (once a day until done):
+  `.venv/Scripts/python.exe scripts/robustness_run.py --profile heldout_v2 --n 1500 --llm --resume --sample data/eval/heldout_v2_llm_sample.json`.
+  Interim reports: add `--partial-report`. They are written to `reports/heldout_v2_llm_sample300[_interim].md`.
+- *When all 300 are done:* re-run
+  `scripts/heldout_v2_summary.py --dev-checkpoint data/build/fixes8_dev_backup/robustness_checkpoint.jsonl --llm-sample data/eval/heldout_v2_llm_sample.json`.
+  - It replaces the INTERIM column with the 300-note result, stating the sample size.
+  - It scores flags off on the same 300 notes as the paired column.
+  - Then update the table above and the README.
+- *Timing (RB-52).* Every LLM note run from now on records where its time goes:
+  - HTTP time per purpose (rewrite, selector, explanation, extraction);
+  - pacing and retry waits;
+  - cache file I/O;
+  - local pipeline time.
+
+  The wrapper lives in the run script, so the fingerprint is unchanged.
+
+**What 300 notes can and cannot show.**
+- *Precision.* The interim notes had 2.4 present gold codes each (190 in 80), so 300 notes give about 710
+  codes. At a 75% hit rate the 95% interval on ICD top-1 is about ±3.2 points (binomial; codes cluster within
+  notes, so it is somewhat wider).
+- *Per area.* 15-28 notes per area is too few to rank areas.
+- *DoD-4.* Per-area top-1 on held-out needs every note, so the sample cannot meet it. It only estimates it.
+
+Sample record ids (300, corpus order):
+
+```
+rb-heldout_v2-respiratory-735100003  rb-heldout_v2-neuro-735100005  rb-heldout_v2-emergency-735100014
+rb-heldout_v2-gi-735100019  rb-heldout_v2-paediatrics-735100022  rb-heldout_v2-emergency-735100029
+rb-heldout_v2-respiratory-735100033  rb-heldout_v2-gi-735100034  rb-heldout_v2-neuro-735100035
+rb-heldout_v2-paediatrics-735100037  rb-heldout_v2-endocrine-735100047  rb-heldout_v2-infection-735100055
+rb-heldout_v2-dermatology-735100057  rb-heldout_v2-oncology-735100069  rb-heldout_v2-neuro-735100080
+rb-heldout_v2-psych-735100081  rb-heldout_v2-paediatrics-735100082  rb-heldout_v2-neuro-735100095
+rb-heldout_v2-neuro-735100110  rb-heldout_v2-obstetrics-735100113  rb-heldout_v2-geriatrics-735100118
+rb-heldout_v2-cardiology-735100120  rb-heldout_v2-infection-735100130  rb-heldout_v2-renal-735100136
+rb-heldout_v2-neuro-735100140  rb-heldout_v2-paediatrics-735100142  rb-heldout_v2-infection-735100145
+rb-heldout_v2-msk-735100146  rb-heldout_v2-geriatrics-735100148  rb-heldout_v2-psych-735100156
+rb-heldout_v2-geriatrics-735100163  rb-heldout_v2-neuro-735100170  rb-heldout_v2-cardiology-735100180
+rb-heldout_v2-respiratory-735100183  rb-heldout_v2-neuro-735100185  rb-heldout_v2-dermatology-735100192
+rb-heldout_v2-paediatrics-735100202  rb-heldout_v2-emergency-735100209  rb-heldout_v2-endocrine-735100212
+rb-heldout_v2-dermatology-735100222  rb-heldout_v2-respiratory-735100228  rb-heldout_v2-neuro-735100230
+rb-heldout_v2-renal-735100241  rb-heldout_v2-respiratory-735100243  rb-heldout_v2-infection-735100250
+rb-heldout_v2-emergency-735100254  rb-heldout_v2-endocrine-735100257  rb-heldout_v2-neuro-735100260
+rb-heldout_v2-obstetrics-735100263  rb-heldout_v2-psych-735100276  rb-heldout_v2-geriatrics-735100283
+rb-heldout_v2-emergency-735100284  rb-heldout_v2-cardiology-735100285  rb-heldout_v2-psych-735100291
+rb-heldout_v2-paediatrics-735100292  rb-heldout_v2-oncology-735100294  rb-heldout_v2-msk-735100296
+rb-heldout_v2-obstetrics-735100308  rb-heldout_v2-dermatology-735100312  rb-heldout_v2-paediatrics-735100322
+rb-heldout_v2-cardiology-735100330  rb-heldout_v2-respiratory-735100333  rb-heldout_v2-infection-735100340
+rb-heldout_v2-respiratory-735100348  rb-heldout_v2-gi-735100349  rb-heldout_v2-neuro-735100350
+rb-heldout_v2-psych-735100351  rb-heldout_v2-obstetrics-735100353  rb-heldout_v2-emergency-735100359
+rb-heldout_v2-cardiology-735100375  rb-heldout_v2-endocrine-735100377  rb-heldout_v2-obstetrics-735100383
+rb-heldout_v2-cardiology-735100390  rb-heldout_v2-neuro-735100395  rb-heldout_v2-emergency-735100404
+rb-heldout_v2-gi-735100409  rb-heldout_v2-psych-735100411  rb-heldout_v2-cardiology-735100420
+rb-heldout_v2-endocrine-735100422  rb-heldout_v2-paediatrics-735100427  rb-heldout_v2-oncology-735100444
+rb-heldout_v2-emergency-735100464  rb-heldout_v2-cardiology-735100465  rb-heldout_v2-neuro-735100470
+rb-heldout_v2-infection-735100490  rb-heldout_v2-paediatrics-735100502  rb-heldout_v2-msk-735100506
+rb-heldout_v2-gi-735100514  rb-heldout_v2-msk-735100521  rb-heldout_v2-dermatology-735100522
+rb-heldout_v2-geriatrics-735100523  rb-heldout_v2-cardiology-735100525  rb-heldout_v2-paediatrics-735100532
+rb-heldout_v2-msk-735100536  rb-heldout_v2-dermatology-735100537  rb-heldout_v2-emergency-735100539
+rb-heldout_v2-obstetrics-735100548  rb-heldout_v2-geriatrics-735100553  rb-heldout_v2-obstetrics-735100563
+rb-heldout_v2-cardiology-735100570  rb-heldout_v2-renal-735100571  rb-heldout_v2-gi-735100574
+rb-heldout_v2-neuro-735100575  rb-heldout_v2-msk-735100581  rb-heldout_v2-emergency-735100584
+rb-heldout_v2-gi-735100589  rb-heldout_v2-oncology-735100594  rb-heldout_v2-infection-735100595
+rb-heldout_v2-dermatology-735100597  rb-heldout_v2-gi-735100604  rb-heldout_v2-neuro-735100605
+rb-heldout_v2-oncology-735100609  rb-heldout_v2-msk-735100611  rb-heldout_v2-emergency-735100614
+rb-heldout_v2-neuro-735100620  rb-heldout_v2-paediatrics-735100622  rb-heldout_v2-obstetrics-735100623
+rb-heldout_v2-renal-735100631  rb-heldout_v2-dermatology-735100642  rb-heldout_v2-emergency-735100644
+rb-heldout_v2-renal-735100646  rb-heldout_v2-neuro-735100650  rb-heldout_v2-obstetrics-735100653
+rb-heldout_v2-oncology-735100654  rb-heldout_v2-endocrine-735100662  rb-heldout_v2-oncology-735100669
+rb-heldout_v2-cardiology-735100675  rb-heldout_v2-renal-735100676  rb-heldout_v2-gi-735100679
+rb-heldout_v2-psych-735100681  rb-heldout_v2-neuro-735100695  rb-heldout_v2-psych-735100696
+rb-heldout_v2-paediatrics-735100697  rb-heldout_v2-geriatrics-735100703  rb-heldout_v2-endocrine-735100707
+rb-heldout_v2-respiratory-735100708  rb-heldout_v2-neuro-735100710  rb-heldout_v2-renal-735100721
+rb-heldout_v2-psych-735100726  rb-heldout_v2-neuro-735100740  rb-heldout_v2-oncology-735100744
+rb-heldout_v2-oncology-735100759  rb-heldout_v2-cardiology-735100765  rb-heldout_v2-renal-735100766
+rb-heldout_v2-gi-735100769  rb-heldout_v2-infection-735100775  rb-heldout_v2-msk-735100776
+rb-heldout_v2-cardiology-735100780  rb-heldout_v2-oncology-735100789  rb-heldout_v2-cardiology-735100795
+rb-heldout_v2-endocrine-735100797  rb-heldout_v2-oncology-735100804  rb-heldout_v2-infection-735100805
+rb-heldout_v2-dermatology-735100807  rb-heldout_v2-renal-735100811  rb-heldout_v2-endocrine-735100812
+rb-heldout_v2-respiratory-735100813  rb-heldout_v2-psych-735100816  rb-heldout_v2-paediatrics-735100817
+rb-heldout_v2-dermatology-735100822  rb-heldout_v2-renal-735100826  rb-heldout_v2-respiratory-735100828
+rb-heldout_v2-gi-735100829  rb-heldout_v2-neuro-735100830  rb-heldout_v2-oncology-735100834
+rb-heldout_v2-dermatology-735100837  rb-heldout_v2-cardiology-735100840  rb-heldout_v2-neuro-735100845
+rb-heldout_v2-psych-735100846  rb-heldout_v2-psych-735100861  rb-heldout_v2-paediatrics-735100877
+rb-heldout_v2-renal-735100886  rb-heldout_v2-endocrine-735100887  rb-heldout_v2-paediatrics-735100892
+rb-heldout_v2-renal-735100901  rb-heldout_v2-respiratory-735100903  rb-heldout_v2-neuro-735100905
+rb-heldout_v2-psych-735100906  rb-heldout_v2-obstetrics-735100908  rb-heldout_v2-emergency-735100914
+rb-heldout_v2-respiratory-735100918  rb-heldout_v2-msk-735100926  rb-heldout_v2-dermatology-735100927
+rb-heldout_v2-emergency-735100929  rb-heldout_v2-geriatrics-735100943  rb-heldout_v2-cardiology-735100945
+rb-heldout_v2-renal-735100946  rb-heldout_v2-gi-735100949  rb-heldout_v2-neuro-735100950
+rb-heldout_v2-psych-735100951  rb-heldout_v2-dermatology-735100957  rb-heldout_v2-geriatrics-735100958
+rb-heldout_v2-emergency-735100959  rb-heldout_v2-cardiology-735100960  rb-heldout_v2-psych-735100966
+rb-heldout_v2-oncology-735100969  rb-heldout_v2-respiratory-735100978  rb-heldout_v2-infection-735100985
+rb-heldout_v2-endocrine-735100992  rb-heldout_v2-neuro-735100995  rb-heldout_v2-paediatrics-735100997
+rb-heldout_v2-oncology-735100999  rb-heldout_v2-emergency-735101004  rb-heldout_v2-obstetrics-735101013
+rb-heldout_v2-geriatrics-735101018  rb-heldout_v2-gi-735101024  rb-heldout_v2-psych-735101026
+rb-heldout_v2-cardiology-735101035  rb-heldout_v2-neuro-735101040  rb-heldout_v2-obstetrics-735101043
+rb-heldout_v2-dermatology-735101047  rb-heldout_v2-oncology-735101059  rb-heldout_v2-infection-735101060
+rb-heldout_v2-endocrine-735101082  rb-heldout_v2-respiratory-735101083  rb-heldout_v2-psych-735101086
+rb-heldout_v2-oncology-735101089  rb-heldout_v2-emergency-735101094  rb-heldout_v2-gi-735101099
+rb-heldout_v2-psych-735101116  rb-heldout_v2-emergency-735101124  rb-heldout_v2-oncology-735101134
+rb-heldout_v2-infection-735101135  rb-heldout_v2-msk-735101136  rb-heldout_v2-dermatology-735101137
+rb-heldout_v2-geriatrics-735101153  rb-heldout_v2-psych-735101161  rb-heldout_v2-paediatrics-735101162
+rb-heldout_v2-infection-735101165  rb-heldout_v2-cardiology-735101170  rb-heldout_v2-renal-735101171
+rb-heldout_v2-infection-735101180  rb-heldout_v2-dermatology-735101182  rb-heldout_v2-cardiology-735101185
+rb-heldout_v2-gi-735101189  rb-heldout_v2-psych-735101191  rb-heldout_v2-obstetrics-735101193
+rb-heldout_v2-respiratory-735101203  rb-heldout_v2-psych-735101206  rb-heldout_v2-oncology-735101209
+rb-heldout_v2-infection-735101210  rb-heldout_v2-geriatrics-735101213  rb-heldout_v2-renal-735101216
+rb-heldout_v2-infection-735101225  rb-heldout_v2-msk-735101226  rb-heldout_v2-dermatology-735101227
+rb-heldout_v2-cardiology-735101230  rb-heldout_v2-renal-735101231  rb-heldout_v2-psych-735101236
+rb-heldout_v2-obstetrics-735101238  rb-heldout_v2-emergency-735101244  rb-heldout_v2-cardiology-735101245
+rb-heldout_v2-endocrine-735101247  rb-heldout_v2-paediatrics-735101252  rb-heldout_v2-infection-735101255
+rb-heldout_v2-cardiology-735101260  rb-heldout_v2-neuro-735101265  rb-heldout_v2-dermatology-735101272
+rb-heldout_v2-geriatrics-735101273  rb-heldout_v2-renal-735101276  rb-heldout_v2-paediatrics-735101282
+rb-heldout_v2-msk-735101286  rb-heldout_v2-geriatrics-735101288  rb-heldout_v2-emergency-735101289
+rb-heldout_v2-msk-735101301  rb-heldout_v2-neuro-735101310  rb-heldout_v2-psych-735101326
+rb-heldout_v2-psych-735101341  rb-heldout_v2-geriatrics-735101348  rb-heldout_v2-cardiology-735101350
+rb-heldout_v2-psych-735101356  rb-heldout_v2-dermatology-735101377  rb-heldout_v2-cardiology-735101380
+rb-heldout_v2-gi-735101384  rb-heldout_v2-psych-735101386  rb-heldout_v2-oncology-735101389
+rb-heldout_v2-endocrine-735101397  rb-heldout_v2-geriatrics-735101408  rb-heldout_v2-renal-735101411
+rb-heldout_v2-respiratory-735101413  rb-heldout_v2-obstetrics-735101418  rb-heldout_v2-oncology-735101419
+rb-heldout_v2-msk-735101421  rb-heldout_v2-renal-735101426  rb-heldout_v2-endocrine-735101427
+rb-heldout_v2-respiratory-735101428  rb-heldout_v2-obstetrics-735101433  rb-heldout_v2-oncology-735101434
+rb-heldout_v2-infection-735101450  rb-heldout_v2-geriatrics-735101453  rb-heldout_v2-endocrine-735101457
+rb-heldout_v2-respiratory-735101458  rb-heldout_v2-psych-735101461  rb-heldout_v2-respiratory-735101473
+rb-heldout_v2-paediatrics-735101477  rb-heldout_v2-msk-735101481  rb-heldout_v2-dermatology-735101482
+rb-heldout_v2-emergency-735101484  rb-heldout_v2-obstetrics-735101493  rb-heldout_v2-oncology-735101494
+```

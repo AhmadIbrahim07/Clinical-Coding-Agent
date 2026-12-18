@@ -8,6 +8,22 @@ Robustness scenario matrix (docs/adr/0006-robustness-harness.md). FY2027 store; 
     python scripts/robustness_run.py --profile heldout_v2 --n 1500          # held-out v2, flags off, once
     python scripts/robustness_run.py --profile heldout_v2 --n 1500 --llm    # ADR 0004 LLM config, once
     python scripts/robustness_run.py --profile heldout_v2 --n 1500 --llm --resume   # next day: continue
+    python scripts/robustness_run.py --profile heldout_v2 --n 1500 --llm --resume \
+        --sample data/eval/heldout_v2_llm_sample.json       # the pre-registered 300-note LLM sample only
+
+Frozen held-out results (FROZEN below): the old held-out set and held-out v2 have each been run once on a
+recorded pipeline fingerprint, and that result is the official independent number. A run of the same
+notes with any other fingerprint is a later run on code that was changed after the set was seen: its
+checkpoint and reports get "_postfix" in the name and the report says "post-fix, not independent", so it
+can never overwrite or be mistaken for the frozen result.
+
+--sample FILE runs and reports only the record ids in FILE (scripts/heldout_v2_sample.py). The checkpoint
+header is unchanged, so finished notes of the full run are reused and the sample resumes the same file.
+Reports get "_sample<size>" in the name.
+
+Every --llm run also records, per note, where the time goes (RB-52): wall time, HTTP time, pacing waits
+and retry waits per purpose (rewrite, selector, explanation, extraction), cache file I/O, and the local
+pipeline time. The timing wraps the Groq provider from this script only; no pipeline file changes.
 
 Progress is checkpointed every 50 notes to data/build/robustness_checkpoint[<suffix>].jsonl
 (git-ignored). For dev / old held-out an interrupted run resumes from it, and a checkpoint written
@@ -46,6 +62,10 @@ PROFILES = {"dev": "", "heldout": "_heldout", "heldout_v2": "_heldout_v2"}
 LLM_TENANT = "eval-synthetic"
 LLM_MODEL = "openai/gpt-oss-120b"            # ADR 0004 chosen model
 LLM_GUARD_NOTES = 10                         # no LLM call or cache hit after this many notes: stop
+# The pipeline fingerprint of each held-out set's official (independent) run; ADR 0006. Any other fingerprint
+# on these notes is labelled "post-fix, not independent" and written to separate "_postfix" files.
+FROZEN = {"heldout": "c0d05a6a5cb3177b",     # old held-out, run once 2026-12-09
+          "heldout_v2": "e0ec5f8033264848"}  # held-out v2, flags off run once 2026-12-14 (LLM: same code)
 
 
 def llm_cache_path() -> Path:
@@ -133,18 +153,143 @@ def _llm_preflight(tenant: str, records) -> None:
         raise SystemExit(f"--llm: Groq is blocked for tenant {tenant!r}: {reason}")
 
 
-def _out_names(profile: str, llm: bool, interim: bool):
-    tail = "_interim" if interim else ""
+def _out_names(profile: str, llm: bool, interim: bool, postfix: bool = False, sample_size=None):
+    tail = (f"_sample{sample_size}" if sample_size else "") + ("_interim" if interim else "")
+    pf = "_postfix" if postfix else ""
     if profile == "heldout_v2":
         mode = "llm" if llm else "flags_off"
-        return f"heldout_v2_{mode}{tail}", f"heldout_v2_triage_{mode}{tail}"
-    s = PROFILES[profile] + ("_llm" if llm else "") + tail
+        return f"heldout_v2{pf}_{mode}{tail}", f"heldout_v2{pf}_triage_{mode}{tail}"
+    s = PROFILES[profile] + pf + ("_llm" if llm else "") + tail
     return f"robustness_report{s}", f"failure_triage{s}"
 
 
 def _usage_delta(a: dict, b: dict) -> dict:
     return {k: round(b.get(k, 0) - a.get(k, 0), 3) for k in
             ("calls", "cache_hits", "prompt_tokens", "completion_tokens", "retries", "errors", "wait_seconds")}
+
+
+class LLMProfiler:
+    """Where an LLM note's time goes (RB-52), measured from this script: GroqProvider.complete / _post / _pace /
+    _wait are wrapped to time them and then call the original unchanged, so behaviour, cache keys and the
+    pipeline fingerprint stay the same. The pipeline makes its LLM calls one at a time (no threads), so the
+    per-note totals are exact.
+
+    Per purpose (the module that called complete(): rewrite, selector, explanation, extraction, other):
+      calls        complete() calls; requests = samples asked for (the selector asks n per call)
+      cache_hits   samples answered from the response cache
+      http_s       time inside the HTTP request (Groq latency + transfer), retried attempts included
+      pacing_s     LLM_MIN_SECONDS_BETWEEN_CALLS / token-bucket waits before a request
+      retry_wait_s backoff and retry-after waits after a 429 / 5xx
+      cache_io_s   the rest of complete(): cache lookup and the cache file rewrite after each new answer
+    local_s = note latency minus every complete() wall time: the deterministic pipeline (retrieval, rules,
+    embeddings, the extra retrieval for rewritten queries)."""
+    PURPOSE = {"llm_rewrite": "rewrite", "selector": "selector", "explain": "explanation", "ner": "extraction"}
+    KEYS = ("calls", "requests", "cache_hits", "http_s", "pacing_s", "retry_wait_s", "cache_io_s", "wall_s")
+
+    def __init__(self):
+        self.note = defaultdict(lambda: dict.fromkeys(self.KEYS, 0))
+        self._purpose = "other"
+        self._in_pace = False
+
+    def install(self) -> "LLMProfiler":
+        from src.llm import provider as P
+        cls = P.GroqProvider
+        orig = getattr(cls, "_rb52_original", None)
+        if orig is None:
+            orig = cls._rb52_original = {k: getattr(cls, k) for k in ("complete", "_post", "_pace", "_wait")}
+        prof = self
+
+        def complete(self_, system, prompt, temperature=0.0, n=1, json_schema=None):
+            caller = Path(sys._getframe(1).f_code.co_filename).stem
+            purpose = prof.PURPOSE.get(caller, "other")
+            prev, prof._purpose = prof._purpose, purpose
+            h0, t0 = P.usage_snapshot()["cache_hits"], time.perf_counter()
+            try:
+                return orig["complete"](self_, system, prompt, temperature, n, json_schema)
+            finally:
+                d = prof.note[purpose]
+                d["calls"] += 1
+                d["requests"] += n
+                d["cache_hits"] += P.usage_snapshot()["cache_hits"] - h0
+                d["wall_s"] += time.perf_counter() - t0
+                prof._purpose = prev
+
+        def _post(self_, body):
+            w0, t0 = P.usage_snapshot()["wait_seconds"], time.perf_counter()
+            try:
+                return orig["_post"](self_, body)
+            finally:
+                waited = P.usage_snapshot()["wait_seconds"] - w0
+                prof.note[prof._purpose]["http_s"] += max(0.0, time.perf_counter() - t0 - waited)
+
+        def _pace(self_):
+            prof._in_pace = True
+            try:
+                return orig["_pace"](self_)
+            finally:
+                prof._in_pace = False
+
+        def _wait(self_, seconds):
+            if seconds > 0:
+                prof.note[prof._purpose]["pacing_s" if prof._in_pace else "retry_wait_s"] += seconds
+            return orig["_wait"](self_, seconds)
+
+        cls.complete, cls._post, cls._pace, cls._wait = complete, _post, _pace, _wait
+        return self
+
+    def start(self) -> None:
+        self.note.clear()
+
+    def take(self, latency: float) -> dict:
+        out = {}
+        for purpose, d in self.note.items():
+            d = dict(d)
+            d["cache_io_s"] = max(0.0, d["wall_s"] - d["http_s"] - d["pacing_s"] - d["retry_wait_s"])
+            out[purpose] = {k: round(v, 4) if isinstance(v, float) else v for k, v in d.items()}
+        out["local_s"] = round(max(0.0, latency - sum(d["wall_s"] for d in self.note.values())), 4)
+        return out
+
+    @staticmethod
+    def uninstall() -> None:
+        from src.llm import provider as P
+        orig = getattr(P.GroqProvider, "_rb52_original", None)
+        if orig:
+            for k, f in orig.items():
+                setattr(P.GroqProvider, k, f)
+            del P.GroqProvider._rb52_original
+
+
+def llm_profile_summary(rows) -> dict:
+    """RB-52 summary over notes with an llm_profile: totals per component, and the mean split of the notes at or
+    above the P95 of latency excluding waits (what makes the slow notes slow)."""
+    from src.evaluation import metrics
+    rows = [r for r in rows if r.get("llm_profile")]
+    if not rows:
+        return {}
+    comps = lambda p: {  # noqa: E731
+        **{f"{k}_http_s": v["http_s"] for k, v in p.items() if k != "local_s"},
+        "pacing_s": sum(v["pacing_s"] for k, v in p.items() if k != "local_s"),
+        "retry_wait_s": sum(v["retry_wait_s"] for k, v in p.items() if k != "local_s"),
+        "cache_io_s": sum(v["cache_io_s"] for k, v in p.items() if k != "local_s"),
+        "local_s": p["local_s"]}
+    ex = [r.get("latency_ex_wait", r["latency"]) for r in rows]
+    p95 = metrics.percentile(ex, 0.95)
+    slow = [r for r, x in zip(rows, ex) if x >= p95]
+
+    def mean(rs):
+        acc = Counter()
+        for r in rs:
+            acc.update(comps(r["llm_profile"]))
+        return {k: round(v / len(rs), 3) for k, v in sorted(acc.items())}
+
+    per_purpose = defaultdict(Counter)
+    for r in rows:
+        for k, v in r["llm_profile"].items():
+            if k != "local_s":
+                per_purpose[k].update({kk: vv for kk, vv in v.items()})
+    return {"notes": len(rows), "latency_ex_wait_p95": round(p95, 3), "slow_notes": len(slow),
+            "mean_all_notes": mean(rows), "mean_slow_notes": mean(slow),
+            "totals_per_purpose": {k: {kk: round(vv, 3) for kk, vv in v.items()} for k, v in per_purpose.items()}}
 
 
 def run(args) -> int:
@@ -154,16 +299,24 @@ def run(args) -> int:
 
     profile = args.profile
     seed = HELDOUT[profile][0].HELDOUT_SEED if profile in HELDOUT else args.seed
-    sfx = PROFILES[profile] + ("_llm" if args.llm else "")
+    fingerprint = code_fingerprint()
+    postfix = profile in FROZEN and fingerprint != FROZEN[profile]
+    sfx = PROFILES[profile] + ("_postfix" if postfix else "") + ("_llm" if args.llm else "")
     strict = args.llm or profile == "heldout_v2"
     tenant = LLM_TENANT if args.llm else None
     specs = G.corpus_specs(args.n, seed=seed, profile=profile)
     t0 = time.time()
     notes = [(s, *G.generate(s)) for s in specs]
     chash = G.corpus_hash(specs)
-    header = {"corpus_hash": chash, "code": code_fingerprint(), "n": args.n, "seed": seed, "profile": profile}
+    header = {"corpus_hash": chash, "code": fingerprint, "n": args.n, "seed": seed, "profile": profile}
     if args.llm:
         header["llm"] = _llm_config()
+    sample = _load_sample(args.sample, profile, chash) if args.sample else None
+    if sample is not None:
+        notes = [n for n in notes if n[1].record_id in sample["ids"]]
+    if postfix:
+        print(f"POST-FIX, NOT INDEPENDENT: fingerprint {fingerprint} is not the frozen {profile} run's "
+              f"{FROZEN[profile]}; writing separate _postfix checkpoint and reports", flush=True)
     ck = ROOT / "data" / "build" / f"robustness_checkpoint{sfx}.jsonl"
     ck.parent.mkdir(parents=True, exist_ok=True)
     rows, sessions = _load_checkpoint(ck, header, strict=strict, with_sessions=True)
@@ -171,8 +324,9 @@ def run(args) -> int:
         raise SystemExit(f"{ck.name} already holds {len(rows)} finished notes: pass --resume to continue "
                          f"(finished notes are never re-run) or --report-only / --partial-report")
     todo = [n for n in notes if n[1].record_id not in rows]
-    print(f"corpus {chash[:12]} ({len(notes)} notes, generated in {time.time() - t0:.0f}s), fingerprint "
-          f"{header['code']}; {len(rows)} done, {len(todo)} to run", flush=True)
+    print(f"corpus {chash[:12]} ({len(notes)} notes{' in the sample' if sample else ''}, generated in "
+          f"{time.time() - t0:.0f}s), fingerprint {header['code']}; {len(notes) - len(todo)} done, {len(todo)} to run",
+          flush=True)
 
     stop = None
     if todo and not args.report_only and not args.partial_report:
@@ -184,6 +338,7 @@ def run(args) -> int:
         if not ck.exists():
             ck.write_text(json.dumps(header) + "\n", encoding="utf-8")
         reraise = (LLMBudgetExhausted,) if args.llm else ()
+        prof = LLMProfiler().install() if args.llm else None
         started, u_start = datetime.now(timezone.utc).isoformat(timespec="seconds"), usage_snapshot()
         buf, t1, k, session_ids = [], time.time(), 0, []
 
@@ -200,6 +355,8 @@ def run(args) -> int:
                 tok = gate.set_tenant(tenant) if args.llm else None
                 try:
                     u0 = usage_snapshot()
+                    if prof is not None:
+                        prof.start()
                     try:
                         nr = I.run_note(orch, rec, tenant_id=tenant, reraise=reraise)
                     except LLMBudgetExhausted as exc:            # in-flight note: discarded, never scored
@@ -235,6 +392,7 @@ def run(args) -> int:
                         d = _usage_delta(u0, usage_snapshot())
                         row["llm"] = d
                         row["latency_ex_wait"] = round(max(0.0, nr.latency - d["wait_seconds"]), 4)
+                        row["llm_profile"] = prof.take(nr.latency)
                 finally:
                     if tok is not None:
                         gate.reset_tenant(tok)
@@ -254,10 +412,12 @@ def run(args) -> int:
                 if len(buf) >= CHECKPOINT_EVERY or k == len(todo):
                     flush()
                     el = time.time() - t1
-                    print(f"[{len(rows)}/{len(notes)}] {el / 60:.1f} min, ~{el / k * (len(todo) - k) / 60:.0f} min left",
-                          flush=True)
+                    print(f"[{len(notes) - len(todo) + k}/{len(notes)}] {el / 60:.1f} min, "
+                          f"~{el / k * (len(todo) - k) / 60:.0f} min left", flush=True)
         finally:
             flush()
+            if prof is not None:
+                prof.uninstall()
             if strict:
                 sess = {"started": started, "ended": datetime.now(timezone.utc).isoformat(timespec="seconds"),
                         "notes_completed": k, "usage": _usage_delta(u_start, usage_snapshot()), "stopped": stop}
@@ -268,21 +428,42 @@ def run(args) -> int:
             print(f"STOPPED: {stop}", flush=True)
 
     out = ROOT / "reports"
-    if len(rows) < len(notes):
-        print(f"INCOMPLETE: {len(rows)}/{len(notes)} notes", flush=True)
-        if args.partial_report and rows:
-            done = [(s, r, t, rows[r.record_id]) for s, r, t in notes if r.record_id in rows]
-            _write(done, header, sessions, profile, args.llm, True, out, chash, I, KG, TR, metrics)
+    label = {"postfix": postfix, "frozen": FROZEN.get(profile),
+             "sample": None if sample is None else {k: sample[k] for k in ("path", "sample_seed", "size")}}
+    done = [(s, r, t, rows[r.record_id]) for s, r, t in notes if r.record_id in rows]
+    if len(done) < len(notes):
+        print(f"INCOMPLETE: {len(done)}/{len(notes)} notes", flush=True)
+        if args.partial_report and done:
+            _write(done, header, sessions, profile, args.llm, True, out, chash, I, KG, TR, metrics, label, len(notes))
         return 3 if stop and stop.startswith("LLMBudgetExhausted") else 2
 
-    _write([(s, r, t, rows[r.record_id]) for s, r, t in notes], header, sessions, profile, args.llm, False,
-           out, chash, I, KG, TR, metrics)
+    _write(done, header, sessions, profile, args.llm, False, out, chash, I, KG, TR, metrics, label, len(notes))
     return 0
 
 
-def _write(items, header, sessions, profile, llm, interim, out, chash, I, KG, TR, metrics):
-    rep, tri = report(items, header, KG.load(), I, KG, TR, metrics, sessions=sessions, interim=interim)
-    rname, tname = _out_names(profile, llm, interim)
+def _load_sample(path, profile: str, chash: str) -> dict:
+    """A pre-registered sample (scripts/heldout_v2_sample.py): refuses a sample drawn from another corpus."""
+    p = Path(path)
+    s = json.loads(p.read_text(encoding="utf-8"))
+    if s.get("profile") != profile or s.get("corpus_hash") != chash:
+        raise SystemExit(f"--sample {p}: drawn from {s.get('profile')} corpus {str(s.get('corpus_hash'))[:12]}, "
+                         f"not this {profile} corpus {chash[:12]}")
+    if len(set(s["ids"])) != len(s["ids"]) or len(s["ids"]) != s["size"]:
+        raise SystemExit(f"--sample {p}: ids are not {s['size']} unique record ids")
+    try:
+        shown = p.resolve().relative_to(ROOT.resolve()).as_posix()
+    except ValueError:
+        shown = p.as_posix()
+    return {**s, "ids": set(s["ids"]), "path": shown}
+
+
+def _write(items, header, sessions, profile, llm, interim, out, chash, I, KG, TR, metrics, label=None, planned=None):
+    label = label or {}
+    rep, tri = report(items, header, KG.load(), I, KG, TR, metrics, sessions=sessions, interim=interim,
+                      planned=planned)
+    rep["label"] = label
+    rname, tname = _out_names(profile, llm, interim, postfix=label.get("postfix", False),
+                              sample_size=(label.get("sample") or {}).get("size"))
     (out / f"{rname}.json").write_text(json.dumps(rep, indent=2), encoding="utf-8")
     (out / f"{rname}.md").write_text(to_md(rep, I), encoding="utf-8")
     (out / f"{tname}.json").write_text(json.dumps(tri, indent=2), encoding="utf-8")
@@ -293,7 +474,7 @@ def _write(items, header, sessions, profile, llm, interim, out, chash, I, KG, TR
           f"new failure {h['notes_new_failure']}")
 
 
-def report(items, header, entries, I, KG, TR, metrics, sessions=None, interim=False):
+def report(items, header, entries, I, KG, TR, metrics, sessions=None, interim=False, planned=None):
     inv = {i: Counter() for i in I.INVARIANTS}                # pass / known_gap / new_failure
     area = defaultdict(Counter)
     gap_hits = Counter()
@@ -398,9 +579,10 @@ def report(items, header, entries, I, KG, TR, metrics, sessions=None, interim=Fa
                      "review_only_flagged_lines": metrics._prop(flag_only["ALL"], len(items)),
                      "flagged_line_rate": metrics._prop(lines["ALL"]["flagged"], lines["ALL"]["total"]),
                      "ignored_line_rate": metrics._prop(lines["ALL"]["ignored"], lines["ALL"]["total"])},
-        "completion": {"notes_completed": len(items), "notes_planned": header["n"], "interim": interim},
+        "completion": {"notes_completed": len(items), "notes_planned": planned or header["n"], "interim": interim},
         "icd_error_attribution": allm["icd_error_attribution"],
         "llm": _llm_summary(header, sessions, items),
+        "llm_profile": llm_profile_summary([row for *_, row in items]) if "llm" in header else None,
         "masked_by_flagged_lines": dict(masked),
         "invariants": {i: {"description": d, "pass": inv[i]["pass"], "known_gap": inv[i]["known_gap"],
                            "new_failure": inv[i]["new_failure"], "new_failure_examples": new_examples[i]}
@@ -436,7 +618,18 @@ def to_md(rep, I) -> str:
     mode = (f"LLM on (ADR 0004: {llm['config']['model']} on Groq, query rewrite + code selector, embeddings on; "
             f"synthetic tenant {llm['config']['tenant']}), FY2027 store." if llm else
             "Flags off (no embeddings, reranker or LLM), FY2027 store.")
-    L = ["# Robustness report" + (" (INTERIM)" if comp.get("interim") else ""), ""]
+    lab = rep.get("label") or {}
+    smp = lab.get("sample")
+    L = ["# Robustness report" + (" (post-fix, not independent)" if lab.get("postfix") else "")
+         + (f" (sample of {smp['size']} notes)" if smp else "") + (" (INTERIM)" if comp.get("interim") else ""), ""]
+    if lab.get("postfix"):
+        L += [f"**Post-fix, not independent.** This {c['profile']} set's official, independent result is the frozen "
+              f"run on pipeline fingerprint `{lab['frozen']}` (ADR 0006). This run used `{c['code']}`, code changed "
+              f"after the set was seen, so it measures the fixes on notes that informed them and is not an estimate "
+              f"of performance on new notes.", ""]
+    if smp:
+        L += [f"**Sample: {smp['size']} of {c['n']} notes** (`{smp['path']}`, seed {smp['sample_seed']}, pre-registered "
+              f"in ADR 0006). Every figure below covers the sample only.", ""]
     if comp.get("interim"):
         L += [f"**Interim: {comp['notes_completed']} of {comp['notes_planned']} notes finished.** The run stopped "
               f"before the end (see LLM sessions); these numbers cover the finished notes only.", ""]
@@ -502,6 +695,14 @@ def to_md(rep, I) -> str:
             us = s_.get("usage") or {}
             L.append(f"| {s_.get('started')} | {s_.get('ended')} | {s_.get('notes_completed')} | {int(us.get('calls', 0))} | "
                      f"{int(us.get('prompt_tokens', 0) + us.get('completion_tokens', 0))} | {s_.get('stopped') or '-'} |")
+    prof = rep.get("llm_profile")
+    if prof:
+        L += ["", "## Where the time goes (RB-52)", "",
+              f"{prof['notes']} notes with a timing profile; P95 latency excluding waits {prof['latency_ex_wait_p95']:.2f} s "
+              f"({prof['slow_notes']} notes at or above it). Mean seconds per note:", "",
+              "| Component | All profiled notes | Notes at/above P95 |", "|---|---:|---:|"]
+        for k in sorted(set(prof["mean_all_notes"]) | set(prof["mean_slow_notes"])):
+            L.append(f"| {k} | {prof['mean_all_notes'].get(k, 0):.2f} | {prof['mean_slow_notes'].get(k, 0):.2f} |")
     L += ["", "## Known-gap registry", "", "| Entry | Invariant | Hits (store) | Backlog | Root cause |", "|---|---|---:|---|---|"]
     for g in rep["known_gaps"]:
         hits = g["hits"] if g.get("backend", "store") == "store" else "stub only (CI)"
@@ -525,6 +726,8 @@ def parse_args(argv=None):
     ap.add_argument("--resume", action="store_true", help="continue a strict checkpoint (finished notes never re-run)")
     ap.add_argument("--report-only", action="store_true")
     ap.add_argument("--partial-report", action="store_true", help="interim reports for the finished notes; runs nothing")
+    ap.add_argument("--sample", type=Path, default=None,
+                    help="run and report only the record ids in this pre-registered sample file")
     a = ap.parse_args(argv)
     if a.heldout:
         a.profile = "heldout"
