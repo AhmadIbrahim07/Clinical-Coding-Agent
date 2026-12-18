@@ -131,6 +131,12 @@ fail without it: I9 174, I5 105, I14 2; old held-out not re-run, open for the us
 (v2 flags off ICD top-1 71.0%; only dermatology 90.7 and msk 92.6 reach 0.90; registry empty); DoD-5 met.
 The LLM run continues with `--resume` on later days.
 
+Held-out v2 frozen (user, 2026-12-18): its flags-off result (ICD top-1 71.0%, fingerprint `e0ec5f8033264848`) is the
+official independent number; any later v2 run on changed code is "post-fix, not independent" (`robustness_run.py`
+FROZEN writes such runs to `_postfix` files). The LLM run continues on a pre-registered sample of 300 of the 1,500
+notes (seed 20261218, ids in ADR 0006 and `data/eval/heldout_v2_llm_sample.json`) on the frozen code, with
+`--resume --sample` once a day.
+
 ## Robustness known gaps (ADR 0006, found 2026-12-09)
 
 Root causes from the 2,000-note robustness corpus (`reports/robustness_report.md`,
