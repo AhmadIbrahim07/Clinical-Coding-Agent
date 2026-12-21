@@ -456,18 +456,51 @@ the item and delete its registry entries in the PR that fixes it.
     are indexed with the same answers. Whole note: 2.9 CPU-s. Outputs identical on 54 notes.
   - New `MAX_DOCUMENT_CHARS` (200,000): longer text is refused with a clear message (HTTP 413, or status
     `text_too_long` for text from an upload), never split. Guard: `tests/test_long_note_performance.py`.
-- [ ] **RB-56 A long note of distinct unmatched lines is still slow (found 2026-12-21, after RB-55).** The RB-55
+- [x] **RB-56 A long note of distinct unmatched lines is still slow (found 2026-12-21, after RB-55).** The RB-55
   memo helps repeated text only. Each distinct line that matches nothing still costs a full search, about 0.15
   CPU-s (0.37 s wall) on the T460s, mostly the character-fuzzy channel over the whole index. A note at the
   200,000-character limit made of ~4,400 distinct filler lines would take about 11 CPU-minutes. It is bounded,
   not a hang, but it occupies a worker. Options (user decision; each changes behaviour or cost): a per-document
   retrieval time budget after which remaining candidates are left uncoded and flagged (abstain, review); a
   lower limit; a faster fuzzy channel with identical results (e.g. parallel scoring).
-- [ ] **RB-57 A client document id over 64 characters gives HTTP 500 on PostgreSQL (found by CI on fixes-9,
+  - Fixed on `limits-and-ids` (user decision 2026-12-21: time budget). New `ICD_CODING_TIME_BUDGET_S` (default
+    60 s wall clock, `None` = off) covers ICD candidate retrieval only. Mentions under a heading are searched
+    first, then unheaded candidates, each in document order. When the budget runs out, the rest get no codes
+    and the flag `not_coded_time_budget_exceeded` (never confirmed, routes to review). Their lines are flagged
+    with the same reason (I14, counted in `uninterpreted_lines`), and the note gets
+    `icd_time_budget_exceeded:<n>`. A headed mention not searched stays in the result, uncoded. An unheaded
+    one is dropped and its line says why, as RB-10 does. Medications, allergies, indication and every safety
+    check always run in full.
+  - Two costs outside ICD came out on the 200,000-character test note. Both are fixed with identical answers.
+    (a) An O(n^2) list-membership test in NER for unheaded candidates (`d not in cand`, pydantic `__eq__`):
+    about 140 s at 9,000 lines. (b) The indication check, once per (drug, diagnosis) pair: a knowledge lookup
+    plus a regex compiled for each distinct diagnosis text (about 37 s for 3 drugs x 9,000 headed lines). The
+    lookup now runs once per drug, and `has_term` answers False without compiling when a word of the term is
+    missing (ASCII only; randomised against the bare pattern).
+  - Guard: `tests/test_limits_and_ids.py`. 200,000 characters of unique non-matching lines, headed and
+    unheaded, with a 5 s budget: about 10 s wall each on the T460s, every line accounted for, every
+    unsearched line flagged, drug-allergy and DDI alerts present.
+- [ ] **Faster ICD search with identical results (follow-up to RB-56).** The budget bounds the cost, but on a long
+  note of distinct lines most mentions are left uncoded once it runs out. Each search costs about 0.35 s wall on
+  the T460s, mostly the character-fuzzy channel over the whole index. Make it faster with byte-identical
+  candidates and scores (e.g. parallel or vectorised scoring, a cheaper pre-filter whose recall is proven), so
+  that more of a long note is coded within the same budget. Gate: outputs identical on the dev corpus and
+  synthetic_v1.
+- [x] **RB-57 A client document id over 64 characters gives HTTP 500 on PostgreSQL (found by CI on fixes-9,
   2026-12-21).** `documents.id` and the audit `document_id` are `String(64)`, but `POST /v1/documents` does not
   check the length of `document_id`. SQLite does not enforce it, so only the PostgreSQL CI job saw it (a fixes-9 test
   used an 80-character id; it now uses 64, the longest the database stores). This predates fixes-9. Fix: validate
   `max_length=64` and answer 422 with a clear message.
+  - Fixed on `limits-and-ids`: `document_id` on `POST /v1/documents` and `POST /v1/break-glass` has
+    `max_length=64`, so a longer id gets 422 (`String should have at most 64 characters`, field `document_id`)
+    and nothing is stored. Tested on SQLite (local) and PostgreSQL (CI job). `patient_id` / `encounter_id` are
+    RB-58.
+- [ ] **RB-58 `patient_id` / `encounter_id` over 128 characters are not checked at the API (found 2026-12-21, on
+  RB-57).** They are stored as `patient_ref` / `encounter_ref` `String(128)`, and `POST /v1/documents` does not
+  check their length. PostgreSQL rejects an over-long VARCHAR, so this is presumably the same HTTP 500 as RB-57.
+  Not reproduced: no local PostgreSQL on the T460s, and CI has no test for it yet. Fix as RB-57: `max_length=128`,
+  422, test on both backends. Also check the same fields on upload (query parameters) and on `patient_ref` in
+  `POST /v1/break-glass`.
 - [ ] **RB-33 Integer-only lab values without units are still read as findings.** The RB-26 rule
   needs a decimal or a unit, so that "CKD4" stays a diagnosis.
 

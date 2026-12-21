@@ -70,6 +70,10 @@ class Settings(BaseSettings):
     # 413 for pasted text; status text_too_long for text from an upload), never split: splitting would cut
     # headings, duplicate and contradiction checks across the parts. Twice the longest robustness note.
     MAX_DOCUMENT_CHARS: int = 200_000
+    # RB-56: wall-clock seconds one document may spend on ICD candidate retrieval. When it runs out, the
+    # mentions not yet searched are left uncoded and flagged (never guessed) and the note goes to review.
+    # Medications, allergies and safety checks are never cut. None = no budget.
+    ICD_CODING_TIME_BUDGET_S: Optional[float] = 60.0
 
     # ------------------------------------------------------------------ retention (days; 0 = keep)
     RETENTION_RAW_DOCUMENT_DAYS: int = 0

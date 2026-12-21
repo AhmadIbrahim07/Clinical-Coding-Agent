@@ -897,8 +897,8 @@ class ClinicalNER:
         # (orchestrator.drop_uncoded_unheaded); it comes last, so a line also used by anything else
         # (a medication in the same table row) keeps that reason.
         cand = [d for d in diagnoses if d.evidence and "unheaded_line_not_in_dictionary" in d.rule_flags]
-        used = [(d.evidence[0].start, d.evidence[0].end, "diagnosis") for d in diagnoses
-                if d.evidence and d not in cand]
+        used = [(d.evidence[0].start, d.evidence[0].end, "diagnosis") for d in diagnoses   # "not in cand", O(1) (RB-56)
+                if d.evidence and "unheaded_line_not_in_dictionary" not in d.rule_flags]
         used += [(m.evidence[0].start, m.evidence[0].end, "medication") for m in medications if m.evidence]
         used += [(s, e, "allergy") for s, e in allergy_spans] + accounted
         used += [(d.evidence[0].start, d.evidence[0].end, "unheaded_diagnosis_candidate") for d in cand]

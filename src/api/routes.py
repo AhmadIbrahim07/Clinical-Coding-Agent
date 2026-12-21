@@ -18,7 +18,7 @@ import uuid
 from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Body, Depends, File, HTTPException, Query, Response, UploadFile
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from src.audit.logger import get_audit_logger
 from src.auth.service import (ANY_USER, CLINICAL, READERS, AuthError, Principal, current_principal, login,
@@ -96,9 +96,14 @@ def auth_me(p: Principal = Depends(current_principal)):
 
 
 # ------------------------------------------------------------------ documents
+# RB-57: documents.id and the audit document_id are String(64). A longer client id is refused here with 422;
+# PostgreSQL would otherwise reject the INSERT (HTTP 500) and SQLite would silently store it.
+DOCUMENT_ID_MAX = 64
+
+
 class DocumentSubmissionRequest(BaseModel):
     text: str
-    document_id: Optional[str] = None
+    document_id: Optional[str] = Field(None, max_length=DOCUMENT_ID_MAX)
     patient_id: Optional[str] = None
     encounter_id: Optional[str] = None
     date_of_service: Optional[str] = None
@@ -231,7 +236,7 @@ def _owned(doc_id: str, p: Principal):
 
 # ------------------------------------------------------------------ break-glass (G5)
 class BreakGlassRequest(BaseModel):
-    document_id: Optional[str] = None
+    document_id: Optional[str] = Field(None, max_length=DOCUMENT_ID_MAX)
     patient_ref: Optional[str] = None
     reason_code: break_glass.Reason
     justification: str

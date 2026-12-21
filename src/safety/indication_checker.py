@@ -41,9 +41,13 @@ class IndicationChecker:
                 continue
 
             best_status, matched_ind, matched_diag = None, None, None
+            # one knowledge lookup per drug, not per (drug, diagnosis) pair (RB-56); same answers
+            matcher = getattr(self.catalog, "indication_matcher", None)
+            check = matcher(med.generic_name) if matcher else (
+                lambda text, g=med.generic_name: self.catalog.check_indication(g, text))
             for diag in supporting:
                 diag_text = diag.concept_text or diag.documented_text
-                status, ind = self.catalog.check_indication(med.generic_name, diag_text)
+                status, ind = check(diag_text)
                 if status == "supported":
                     best_status, matched_ind, matched_diag = IndicationStatus.SUPPORTED, ind, diag.id
                     break

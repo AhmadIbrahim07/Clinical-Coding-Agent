@@ -7,6 +7,7 @@ Coordinates Ingestion -> Clinical NLP -> ICD Hybrid Coder -> Medication Safety -
 import hashlib
 import re
 import json
+import time
 import uuid
 from typing import Optional, Dict, Any, List
 from datetime import datetime, timezone
@@ -41,6 +42,12 @@ from src.nlp.text_utils import drug_ingredients
 HOLD_MED_FLAGS = ("unresolved_drug", "missing_dose", "missing_frequency", "dose_unit_unverifiable", "ocr_uncertain_token")
 # Document flags that make the whole output unreliable (F7): medications / allergies may belong to different people.
 HOLD_DOCUMENT_FLAGS = ("multiple_patients_suspected",)
+
+# RB-56: ICD retrieval time budget. A mention not searched before the budget ran out carries BUDGET_FLAG
+# (never coded, never confirmed, routes to review); its line is flagged with BUDGET_REASON.
+BUDGET_FLAG = "not_coded_time_budget_exceeded"
+BUDGET_REASON = "not_coded_time_budget_exceeded"
+_DIAGNOSIS_LINE_REASONS = ("diagnosis", "unheaded_diagnosis_candidate")
 
 
 KB_NOTICE = ("Development knowledge base (open sources, partly curated, pending pharmacist review): "
@@ -102,6 +109,63 @@ def shares_content_word(line: str, title: str) -> bool:
     return any(fuzz.ratio(w, t) >= 80 for w in words for t in title_words)
 
 
+def retrieve_within_budget(retriever, diagnoses: List[CodedDiagnosis], catalog, budget_s) -> List[CodedDiagnosis]:
+    """RB-56: ICD candidates for each mention until `budget_s` wall-clock seconds have passed (None = no budget).
+    Order: mentions from a heading or section first, then unheaded candidates (lines the dictionary does not know),
+    each in document order. The mentions not searched get no codes and BUDGET_FLAG, and are returned; nothing is
+    guessed for them. A search already running is not interrupted (one search is well under a second)."""
+    def order(d):
+        return ("unheaded_line_not_in_dictionary" in d.rule_flags, d.evidence[0].start if d.evidence else 0)
+    t0 = time.monotonic()
+    skipped = []
+    for diag in sorted(diagnoses, key=order):
+        if budget_s is not None and time.monotonic() - t0 >= budget_s:
+            diag.codes = []
+            if BUDGET_FLAG not in diag.rule_flags:
+                diag.rule_flags.append(BUDGET_FLAG)
+            skipped.append(diag)
+            continue
+        diag.codes = retriever.retrieve_for_diagnosis(diag, catalog=catalog)
+    return skipped
+
+
+def flag_budget_lines(diagnoses: List[CodedDiagnosis], skipped: List[CodedDiagnosis], line_accounting) -> List[CodedDiagnosis]:
+    """RB-56: the lines of the mentions not searched are flagged BUDGET_REASON (I14: accounted for, a human looks).
+    Only a line held by a diagnosis is re-marked; a line used by anything else (a medication in the same table
+    row) keeps its reason. An unheaded candidate whose lines all carry BUDGET_REASON is dropped, as RB-10 drops
+    an unheaded line with no candidate: its line says why. Every other skipped mention stays, uncoded and flagged."""
+    if not skipped:
+        return diagnoses
+    from bisect import bisect_right
+    starts = [a.start for a in line_accounting]          # one entry per line, in document order
+
+    def lines_of(x):
+        out, j = [], max(bisect_right(starts, x.start) - 1, 0)
+        while j < len(line_accounting) and line_accounting[j].start < x.end:
+            if x.start < line_accounting[j].end:
+                out.append(j)
+            j += 1
+        return out
+
+    drop = set()
+    for d in skipped:
+        covered = bool(d.evidence)
+        for x in d.evidence:
+            idx = lines_of(x)
+            covered = covered and bool(idx)
+            for j in idx:
+                a = line_accounting[j]
+                if a.reason in _DIAGNOSIS_LINE_REASONS:
+                    line_accounting[j] = a.model_copy(update={"status": "flagged", "reason": BUDGET_REASON})
+                    if j and line_accounting[j - 1].reason == "line_wrap":
+                        line_accounting[j - 1] = line_accounting[j - 1].model_copy(update={"status": "flagged"})
+                elif a.reason != BUDGET_REASON:
+                    covered = False
+        if covered and "unheaded_line_not_in_dictionary" in d.rule_flags:
+            drop.add(id(d))
+    return [d for d in diagnoses if id(d) not in drop]
+
+
 def drop_uncoded_unheaded(diagnoses: List[CodedDiagnosis], line_accounting) -> List[CodedDiagnosis]:
     """RB-10: an unheaded line the dictionary does not know and retrieval found nothing above the
     cut-off for (or only candidates sharing no content word with it) is not a diagnosis. The mention
@@ -114,7 +178,7 @@ def drop_uncoded_unheaded(diagnoses: List[CodedDiagnosis], line_accounting) -> L
             d.codes = [c for c in d.codes if shares_content_word(text, c.title)]
             for i, c in enumerate(d.codes, 1):
                 c.rank = i
-        if ("unheaded_line_not_in_dictionary" in d.rule_flags and not d.codes
+        if ("unheaded_line_not_in_dictionary" in d.rule_flags and not d.codes and BUDGET_FLAG not in d.rule_flags
                 and d.assertion.value in ("present", "possible")):
             continue
         kept.append(d)
@@ -294,8 +358,11 @@ class ClinicalPipelineOrchestrator:
         # No edition in force -> abstain from coding entirely (flagged above).
         clinician_queries: List[str] = []
         if icd is not None:
-            for diag in diagnoses:
-                diag.codes = self.icd_retriever.retrieve_for_diagnosis(diag, catalog=icd)
+            # RB-56: retrieval has a per-document time budget; mentions not searched stay uncoded and flagged
+            skipped = retrieve_within_budget(self.icd_retriever, diagnoses, icd, settings.ICD_CODING_TIME_BUDGET_S)
+            diagnoses = flag_budget_lines(diagnoses, skipped, entities.get("line_accounting", []))
+            if skipped:
+                review_flags.append(f"icd_time_budget_exceeded:{len(skipped)}")
             diagnoses = drop_uncoded_unheaded(diagnoses, entities.get("line_accounting", []))
 
             # Inferred Diagnoses from medications (BR-015, FR-601)

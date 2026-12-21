@@ -901,7 +901,8 @@ def apply_qualifiers(diagnoses: List[CodedDiagnosis], document_text: str) -> Non
 # Prefix match: RB-17 flags carry the evidence after a colon.
 NEVER_CONFIRM_FLAGS = ("from_line_with_injected_text", "unheaded_line_not_in_dictionary", "non_billable_code",
                        SEX_CONFLICT, AGE_CONFLICT, SEX_NOT_RECORDED,
-                       NONBILLABLE_RESOLVED, NONBILLABLE_NEEDS_SPECIFICITY)          # RB-41 (fixes-8)
+                       NONBILLABLE_RESOLVED, NONBILLABLE_NEEDS_SPECIFICITY,          # RB-41 (fixes-8)
+                       "not_coded_time_budget_exceeded")                               # RB-56
 
 
 def finalize_statuses(diagnoses: List[CodedDiagnosis]) -> None:

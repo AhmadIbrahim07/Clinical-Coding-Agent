@@ -109,13 +109,20 @@ class RxService:
         return entry
 
     def check_indication(self, generic_name: str, diagnosis_text: str) -> Tuple[str, Optional[str]]:
+        return self.indication_matcher(generic_name)(diagnosis_text)
+
+    def indication_matcher(self, generic_name: str):
+        """check_indication for one drug against many diagnoses: the drug's knowledge entry is looked up once
+        (RB-56: a long note has thousands of diagnoses), the answer for each diagnosis is the same."""
         from src.knowledge import runtime
         if not runtime.reviewed_mode() and not runtime.current().has_any(generic_name):
-            return self._impl.check_indication(generic_name, diagnosis_text)
-        entry = self.get_drug_by_generic(generic_name)
+            entry = self._impl.get_drug_by_generic(generic_name)
+        else:
+            entry = self.get_drug_by_generic(generic_name)
         if not entry:
-            return "unknown", None
-        return match_indication(entry.get("approved_indications", []), diagnosis_text)
+            return lambda diagnosis_text: ("unknown", None)
+        indications = entry.get("approved_indications", [])
+        return lambda diagnosis_text: match_indication(indications, diagnosis_text)
 
     @property
     def backend(self) -> str:
