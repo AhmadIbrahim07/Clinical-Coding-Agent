@@ -187,10 +187,13 @@ def test_nausea_and_no_vomiting_still_splits(orch):
 
 
 @real
-def test_negated_nausea_and_vomiting_keeps_the_ambiguity_flag(orch):
+def test_negated_nausea_and_vomiting_negates_both(orch):
+    """User decision 2026-12-18 (robustness-fixes-9, RB-49): a negation cue covers every item of an "and" list. It
+    replaces the 2026-12-09 rule that left "vomiting" present with assertion_scope_ambiguous."""
     got = _run(orch, ["no nausea and vomiting"], "NV-3")
     assert got["no nausea"].assertion.value == "absent"
-    assert "assertion_scope_ambiguous" in got["vomiting"].rule_flags
+    assert got["vomiting"].assertion.value == "absent"
+    assert "assertion_inherited_from_list" in got["vomiting"].rule_flags
 
 
 # Alphabetic Index "without": a word after "without" marks an absent finding. It never counts as

@@ -67,18 +67,57 @@ _WINDOW_ONLY_TRIGGERS: List[Tuple[AssertionType, re.Pattern]] = [
     (AssertionType.HYPOTHETICAL, re.compile(r"(?<![A-Za-z])(?:at\s+)?risks?\s+(?:of|for)(?![A-Za-z])", re.IGNORECASE)),
 ]
 
+# A past-life-stage cue (RB-48): "in childhood", "during childhood", "as a child". Not "since childhood" (ongoing)
+# and not "childhood X" / "X of childhood" (named conditions).
+_LIFE_STAGE = r"(?:in|during)\s+(?:early\s+)?childhood|as\s+an?\s+(?:child|infant|baby|toddler|teenager|adolescent)"
+
 # Triggers that follow the entity within its clause.
 _POST_TRIGGERS: List[Tuple[AssertionType, re.Pattern]] = [
     (AssertionType.POSSIBLE, re.compile(
-        r"(?:\b(?:cannot\s+be\s+(?:ruled\s+out|excluded)|not\s+(?:ruled\s+out|excluded)|"
+        r"(?:\b(?:cannot\s+be\s+(?:ruled\s+out|excluded)|not\s+(?:yet\s+)?(?:ruled\s+out|excluded)|"
+        # RB-49: "to be excluded" is a rule-out still pending, not an exclusion
+        r"(?:needs?\s+)?to\s+be\s+(?:excluded|ruled\s+out)|"
         r"(?:is|was)?\s*(?:suspected|possible|probable|likely|query|questionable))\b|\?)",
         re.IGNORECASE)),
     (AssertionType.ABSENT, re.compile(
         r"\b((?:was|is|has\s+been|been)?\s*ruled\s+out|excluded|not\s+present|unlikely|"
         r"absent|negative)\b", re.IGNORECASE)),
     (AssertionType.HISTORICAL, re.compile(
-        r"\b(in\s+the\s+past|(?:years?|months?)\s+ago|resolved|in\s+remission)\b", re.IGNORECASE)),
+        rf"\b(in\s+the\s+past|(?:years?|months?)\s+ago|resolved|in\s+remission|{_LIFE_STAGE})\b", re.IGNORECASE)),
 ]
+
+# RB-48 / RB-49: post-posed cues that state the status of the diagnosis itself, at the END of a list fragment. A
+# fragment that is only such a cue ("resolved", "to be excluded") or a modifier with one ("typical to be excluded")
+# is not a diagnosis: it belongs to the part before it. Test / finding cues ("negative", "absent", "not present",
+# "unlikely") are not status cues: they usually have their own subject ("troponin negative", "breath sounds
+# absent"), so they never pull a fragment into the diagnosis before it; they still cover coordinated items.
+_END = r"\s*[.,;:]*\s*$"
+_STATUS_CUES: List[Tuple[AssertionType, re.Pattern]] = [
+    (AssertionType.POSSIBLE, re.compile(
+        r"\b(?:(?:cannot|can\s*not|could\s+not)\s+be\s+(?:excluded|ruled\s+out)|not\s+(?:yet\s+)?(?:excluded|ruled\s+out)|"
+        r"(?:needs?\s+)?to\s+be\s+(?:excluded|ruled\s+out))" + _END, re.IGNORECASE)),
+    (AssertionType.ABSENT, re.compile(
+        r"\b(?:(?:has\s+been|have\s+been|was|were|is|been)\s+)?(?:excluded|ruled\s+out)" + _END, re.IGNORECASE)),
+    (AssertionType.HISTORICAL, re.compile(
+        r"\b(?:(?:now|since|has|have|had|fully|completely)\s+)?(?:resolved|in\s+(?:full\s+|partial\s+)?remission|"
+        + _LIFE_STAGE + r")" + _END, re.IGNORECASE)),
+]
+_FINDING_CUES = re.compile(r"\b(?:not\s+present|unlikely|absent|negative)" + _END, re.IGNORECASE)
+
+
+def trailing_cue(phrase: str, status_only: bool = True) -> Optional[Tuple[AssertionType, str]]:
+    """(assertion, head) when the phrase ENDS with a post-posed not-present cue; head is the text before the cue.
+    status_only: only the diagnosis-status cues (_STATUS_CUES); otherwise test / finding cues count too."""
+    cleaned = _neutralise_pseudo(phrase)
+    for assertion, pat in _STATUS_CUES:
+        m = pat.search(cleaned)
+        if m:
+            return assertion, phrase[:m.start()].strip(" ,;:-\t")
+    if not status_only:
+        m = _FINDING_CUES.search(cleaned)
+        if m:
+            return AssertionType.ABSENT, phrase[:m.start()].strip(" ,;:-\t")
+    return None
 
 # Clause boundaries that end a trigger's scope (ConText termination).
 _SCOPE_BOUNDARY = re.compile(

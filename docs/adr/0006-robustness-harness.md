@@ -1322,8 +1322,12 @@ cannot meet DoD-4 before all 1,500 notes are done.
 10. ICD ranking miss, other category: 116 (e.g. K27.9 -> K25.9).
 
 **Notes on the run.**
-- One flags-off note took 1,045 s: the machine stalled for about 35 minutes around notes 250-300. The next
-  slowest note took 9.5 s; P95 (2.87 s) is not affected.
+- One flags-off note took 1,045 s (`rb-heldout_v2-emergency-735100299`). The next slowest note took 9.5 s; P95
+  (2.87 s) is not affected. *Corrected 2026-12-21:* this line first said the machine stalled. That is wrong. The
+  note is a 100,000-character long note with no headings (2,505 short lines), and it is slow in the pipeline
+  itself, on the frozen code and on fixes-9 alike: a fixes-9 re-run used about 790 CPU-seconds without finishing
+  it, and a 300-line prefix alone did not finish in 225 CPU-seconds. The cost grows faster than linearly with
+  note length; cause not yet profiled (BACKLOG RB-55).
 - Every 100th note is a 100,000-character long note. With 15 areas in rotation, all 15 long notes land in
   emergency, gi and oncology, which inflates their line counts and diagnosis-abstention denominators.
 - LLM cost on this corpus is about 5 calls and 2,600 tokens per note. The session stopped at about 207k

@@ -97,14 +97,14 @@ def _replace_refs(obj: Any, mapping: Dict[str, str]) -> Any:
 
 def build_transaction(result, review: Dict[str, Any], patient_ref: Optional[str], encounter_ref: Optional[str],
                       date_of_service: Optional[str]) -> Dict[str, Any]:
-    from src.schemas.fhir import build_fhir_bundle
+    from src.schemas.fhir import build_fhir_bundle, full_url
     pat = _ref("Patient", patient_ref, settings.FHIR_PATIENT_IDENTIFIER_SYSTEM)
     if pat is None:
         raise PushBlocked("no_patient_reference")
     enc = _ref("Encounter", encounter_ref, settings.FHIR_ENCOUNTER_IDENTIFIER_SYSTEM)
     pid, eid = "local-patient", "local-encounter"
     coll = build_fhir_bundle(result, patient_id=pid, encounter_id=eid, date_of_service=date_of_service)
-    local_pat, local_enc = f"urn:uuid:patient-{pid}", f"urn:uuid:encounter-{eid}"
+    local_pat, local_enc = full_url("Patient", pid), full_url("Encounter", eid)
 
     entries = [copy.deepcopy(e) for e in coll["entry"]
                if e["resource"]["resourceType"] not in ("Patient", "Encounter")]
