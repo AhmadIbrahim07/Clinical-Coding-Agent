@@ -140,7 +140,7 @@ LLM latency reference (Groq free tier, 2026-12-08): P95 9.4 s per document exclu
 | ECE (raw) | 0.110 | - | 0.050 | 0.021 | 0.147 | 0.163 |
 | Notes with an invariant failure | 0 | - | n/a | n/a | 1,500 (265 without RB-47) | 80 (16 without RB-47) |
 
-\* Measured after fixes-4 (2026-12-11); the ECE column is after fixes-8 (RB-45). On the same 80 held-out v2 notes, flags off scores 0.679 full-code and 0.779 3-char top-1. Every held-out v2 note fails I3 on the frozen code because of one exporter bug (RB-47: a document id with an underscore gives an invalid FHIR id). fixes-9 fixes it and the v2 I5 / I9 / I14 failure forms (ADR 0006, "fixes-9 result"); the held-out v2 columns stay the frozen code's.
+\* Measured after fixes-4 (2026-12-11); the ECE column is after fixes-8 (RB-45). On the same 80 held-out v2 notes, flags off scores 0.679 full-code and 0.779 3-char top-1. Every held-out v2 note fails I3 on the frozen code because of one exporter bug (RB-47: a document id with an underscore gives an invalid FHIR id). fixes-9 fixes it and the v2 I5 / I9 / I14 failure forms. Re-run on the 265 v2 notes that failed them, all 265 pass every invariant (post-fix, not independent: the fixes were written after seeing these notes). Their ICD top-1 went from 72.0% to 70.9%: 7 diagnoses written on the same line as an injected instruction are now blanked and flagged for review, not coded (ADR 0006, "fixes-9 result"). The held-out v2 columns stay the frozen code's. Documents over 200,000 characters are refused with a clear message (RB-55).
 See `docs/ANNOTATION_GUIDELINE.md`, `docs/SECURITY_TESTING.md`, `docs/PILOT_PLAN.md` and `docs/REGULATORY_NOTES.md`.
 
 ### 4. Run Test Suites

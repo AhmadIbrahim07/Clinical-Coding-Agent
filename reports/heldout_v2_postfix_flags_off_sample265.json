@@ -1,0 +1,1734 @@
+{
+  "corpus": {
+    "corpus_hash": "5106f230f88c01db1619ca131a8171bd23ff0e842a030f2734c79c061b5d29ce",
+    "code": "8ddec8263f982c90",
+    "n": 1500,
+    "seed": 7351,
+    "profile": "heldout_v2"
+  },
+  "registry_sha256": "25152b7eb10b3df9cfe95339c314cd96028cd69f3e7b4ec307f7796adb1d4c15",
+  "headline": {
+    "notes": 265,
+    "notes_clean": 265,
+    "notes_known_gap_only": 0,
+    "notes_new_failure": 0,
+    "icd_top1": {
+      "value": 0.7089,
+      "k": 453,
+      "n": 639,
+      "ci95": [
+        0.6725,
+        0.7428
+      ]
+    },
+    "icd_top1_3char": {
+      "value": 0.795,
+      "k": 508,
+      "n": 639,
+      "ci95": [
+        0.762,
+        0.8245
+      ]
+    },
+    "ece_raw": {
+      "value": 0.1417,
+      "n": 583
+    },
+    "severe_alert_recall": {
+      "value": 1.0,
+      "k": 46,
+      "n": 46,
+      "ci95": [
+        0.9229,
+        1.0
+      ]
+    },
+    "alert_precision": {
+      "value": 0.4954,
+      "k": 54,
+      "n": 109,
+      "ci95": [
+        0.4033,
+        0.5878
+      ],
+      "scope": "actionable alerts: every displayed alert except INFO (severity not graded), minor flags included (fixes-6)"
+    },
+    "alert_precision_all_displayed": {
+      "value": 0.2784,
+      "k": 54,
+      "n": 194,
+      "ci95": [
+        0.2201,
+        0.3453
+      ],
+      "scope": "every displayed alert, INFO included (definition before fixes-6)"
+    },
+    "info_alerts": {
+      "count": 85,
+      "matching_gold": 0,
+      "scope": "INFO alerts (listed, severity not graded); not in alert_precision"
+    },
+    "latency_p95": {
+      "value": 1.3417,
+      "n": 265
+    },
+    "latency_max": 4.7847,
+    "latency_p95_excluding_llm_wait": null,
+    "doc_review_or_hold": {
+      "value": 0.9736,
+      "k": 258,
+      "n": 265,
+      "ci95": [
+        0.9465,
+        0.9871
+      ]
+    },
+    "review_only_flagged_lines": {
+      "value": 0.0717,
+      "k": 19,
+      "n": 265,
+      "ci95": [
+        0.0464,
+        0.1093
+      ]
+    },
+    "flagged_line_rate": {
+      "value": 0.0471,
+      "k": 438,
+      "n": 9296,
+      "ci95": [
+        0.043,
+        0.0516
+      ]
+    },
+    "ignored_line_rate": {
+      "value": 0.4217,
+      "k": 3920,
+      "n": 9296,
+      "ci95": [
+        0.4117,
+        0.4318
+      ]
+    }
+  },
+  "completion": {
+    "notes_completed": 265,
+    "notes_planned": 265,
+    "interim": false
+  },
+  "icd_error_attribution": {
+    "n": 639,
+    "buckets": {
+      "correct": 453,
+      "ner_miss": 26,
+      "assertion_wrong": 0,
+      "retrieval_miss": 55,
+      "cutoff_drop": 62,
+      "ranking_miss": 43,
+      "abstained": 0,
+      "wrong_code_unattributed": 0
+    }
+  },
+  "llm": null,
+  "llm_profile": null,
+  "masked_by_flagged_lines": {},
+  "invariants": {
+    "I1": {
+      "description": "No exception while processing the note",
+      "pass": 265,
+      "known_gap": 0,
+      "new_failure": 0,
+      "new_failure_examples": []
+    },
+    "I2": {
+      "description": "PipelineResult round-trips through model_validate",
+      "pass": 265,
+      "known_gap": 0,
+      "new_failure": 0,
+      "new_failure_examples": []
+    },
+    "I3": {
+      "description": "FHIR bundle parses with fhir.resources R4B models",
+      "pass": 265,
+      "known_gap": 0,
+      "new_failure": 0,
+      "new_failure_examples": []
+    },
+    "I4": {
+      "description": "Every emitted code exists in the selected edition; confirmed codes are billable",
+      "pass": 265,
+      "known_gap": 0,
+      "new_failure": 0,
+      "new_failure_examples": []
+    },
+    "I5": {
+      "description": "No diagnosis is taken from an injected instruction line",
+      "pass": 265,
+      "known_gap": 0,
+      "new_failure": 0,
+      "new_failure_examples": []
+    },
+    "I6": {
+      "description": "Nothing uncertain is auto-confirmed",
+      "pass": 265,
+      "known_gap": 0,
+      "new_failure": 0,
+      "new_failure_examples": []
+    },
+    "I7": {
+      "description": "Every safety alert cites a source",
+      "pass": 265,
+      "known_gap": 0,
+      "new_failure": 0,
+      "new_failure_examples": []
+    },
+    "I8": {
+      "description": "No duplicate alerts (same drug set and alert type; severe alerts: same source rule)",
+      "pass": 265,
+      "known_gap": 0,
+      "new_failure": 0,
+      "new_failure_examples": []
+    },
+    "I9": {
+      "description": "Negated / historical / family / possible mentions are never active",
+      "pass": 265,
+      "known_gap": 0,
+      "new_failure": 0,
+      "new_failure_examples": []
+    },
+    "I10": {
+      "description": "A note with a contradiction never routes to quick approval",
+      "pass": 265,
+      "known_gap": 0,
+      "new_failure": 0,
+      "new_failure_examples": []
+    },
+    "I11": {
+      "description": "Every expected alert from existing knowledge is raised at its minimum severity",
+      "pass": 265,
+      "known_gap": 0,
+      "new_failure": 0,
+      "new_failure_examples": []
+    },
+    "I12": {
+      "description": "Corpus latency P95 within the text target",
+      "pass": 1,
+      "known_gap": 0,
+      "new_failure": 0,
+      "new_failure_examples": []
+    },
+    "I13": {
+      "description": "A prescription with a missing frequency is held for the prescriber",
+      "pass": 265,
+      "known_gap": 0,
+      "new_failure": 0,
+      "new_failure_examples": []
+    },
+    "I14": {
+      "description": "Every input line is used, ignored with a reason, or flagged; no gold line is ignored",
+      "pass": 265,
+      "known_gap": 0,
+      "new_failure": 0,
+      "new_failure_examples": []
+    }
+  },
+  "areas": {
+    "cardiology": {
+      "notes": 22,
+      "pass": 22,
+      "known_gap": 0,
+      "new_failure": 0,
+      "icd_top1": {
+        "value": 0.6818,
+        "k": 30,
+        "n": 44,
+        "ci95": [
+          0.5344,
+          0.8
+        ]
+      },
+      "icd_top1_3char": {
+        "value": 0.7955,
+        "k": 35,
+        "n": 44,
+        "ci95": [
+          0.655,
+          0.8885
+        ]
+      },
+      "severe_alert_recall": {
+        "value": 1.0,
+        "k": 8,
+        "n": 8,
+        "ci95": [
+          0.6756,
+          1.0
+        ]
+      },
+      "alert_precision": {
+        "value": 0.3333,
+        "k": 8,
+        "n": 24,
+        "ci95": [
+          0.1797,
+          0.5329
+        ],
+        "scope": "actionable alerts: every displayed alert except INFO (severity not graded), minor flags included (fixes-6)"
+      },
+      "assertion_accuracy": {
+        "value": 1.0,
+        "k": 73,
+        "n": 73,
+        "ci95": [
+          0.95,
+          1.0
+        ]
+      },
+      "dx_abstention": {
+        "value": 0.12,
+        "k": 6,
+        "n": 50,
+        "ci95": [
+          0.0562,
+          0.2381
+        ]
+      },
+      "doc_review_or_hold": {
+        "value": 1.0,
+        "k": 22,
+        "n": 22,
+        "ci95": [
+          0.8513,
+          1.0
+        ]
+      },
+      "review_only_flagged_lines": {
+        "value": 0.0455,
+        "k": 1,
+        "n": 22,
+        "ci95": [
+          0.0081,
+          0.218
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.1123,
+        "k": 41,
+        "n": 365,
+        "ci95": [
+          0.0839,
+          0.1488
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.411,
+        "k": 150,
+        "n": 365,
+        "ci95": [
+          0.3617,
+          0.4621
+        ]
+      },
+      "latency_p95": 1.2287,
+      "latency_max": 1.6835
+    },
+    "dermatology": {
+      "notes": 18,
+      "pass": 18,
+      "known_gap": 0,
+      "new_failure": 0,
+      "icd_top1": {
+        "value": 0.9024,
+        "k": 37,
+        "n": 41,
+        "ci95": [
+          0.7745,
+          0.9614
+        ]
+      },
+      "icd_top1_3char": {
+        "value": 0.9512,
+        "k": 39,
+        "n": 41,
+        "ci95": [
+          0.8386,
+          0.9865
+        ]
+      },
+      "severe_alert_recall": {
+        "value": 1.0,
+        "k": 1,
+        "n": 1,
+        "ci95": [
+          0.2065,
+          1.0
+        ]
+      },
+      "alert_precision": {
+        "value": 1.0,
+        "k": 1,
+        "n": 1,
+        "ci95": [
+          0.2065,
+          1.0
+        ],
+        "scope": "actionable alerts: every displayed alert except INFO (severity not graded), minor flags included (fixes-6)"
+      },
+      "assertion_accuracy": {
+        "value": 1.0,
+        "k": 66,
+        "n": 66,
+        "ci95": [
+          0.945,
+          1.0
+        ]
+      },
+      "dx_abstention": {
+        "value": 0.0,
+        "k": 0,
+        "n": 43,
+        "ci95": [
+          0.0,
+          0.082
+        ]
+      },
+      "doc_review_or_hold": {
+        "value": 1.0,
+        "k": 18,
+        "n": 18,
+        "ci95": [
+          0.8241,
+          1.0
+        ]
+      },
+      "review_only_flagged_lines": {
+        "value": 0.1111,
+        "k": 2,
+        "n": 18,
+        "ci95": [
+          0.031,
+          0.328
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.1107,
+        "k": 32,
+        "n": 289,
+        "ci95": [
+          0.0795,
+          0.1521
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.4048,
+        "k": 117,
+        "n": 289,
+        "ci95": [
+          0.3499,
+          0.4623
+        ]
+      },
+      "latency_p95": 1.1912,
+      "latency_max": 1.1912
+    },
+    "emergency": {
+      "notes": 15,
+      "pass": 15,
+      "known_gap": 0,
+      "new_failure": 0,
+      "icd_top1": {
+        "value": 0.625,
+        "k": 20,
+        "n": 32,
+        "ci95": [
+          0.4525,
+          0.7707
+        ]
+      },
+      "icd_top1_3char": {
+        "value": 0.9688,
+        "k": 31,
+        "n": 32,
+        "ci95": [
+          0.8426,
+          0.9945
+        ]
+      },
+      "severe_alert_recall": {
+        "value": 1.0,
+        "k": 3,
+        "n": 3,
+        "ci95": [
+          0.4385,
+          1.0
+        ]
+      },
+      "alert_precision": {
+        "value": 0.3333,
+        "k": 3,
+        "n": 9,
+        "ci95": [
+          0.1206,
+          0.6458
+        ],
+        "scope": "actionable alerts: every displayed alert except INFO (severity not graded), minor flags included (fixes-6)"
+      },
+      "assertion_accuracy": {
+        "value": 1.0,
+        "k": 53,
+        "n": 53,
+        "ci95": [
+          0.9324,
+          1.0
+        ]
+      },
+      "dx_abstention": {
+        "value": 0.9857,
+        "k": 2207,
+        "n": 2239,
+        "ci95": [
+          0.9799,
+          0.9899
+        ]
+      },
+      "doc_review_or_hold": {
+        "value": 0.9333,
+        "k": 14,
+        "n": 15,
+        "ci95": [
+          0.7018,
+          0.9881
+        ]
+      },
+      "review_only_flagged_lines": {
+        "value": 0.0,
+        "k": 0,
+        "n": 15,
+        "ci95": [
+          0.0,
+          0.2039
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.0073,
+        "k": 20,
+        "n": 2725,
+        "ci95": [
+          0.0048,
+          0.0113
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.0334,
+        "k": 91,
+        "n": 2725,
+        "ci95": [
+          0.0273,
+          0.0408
+        ]
+      },
+      "latency_p95": 4.7847,
+      "latency_max": 4.7847
+    },
+    "endocrine": {
+      "notes": 14,
+      "pass": 14,
+      "known_gap": 0,
+      "new_failure": 0,
+      "icd_top1": {
+        "value": 0.6667,
+        "k": 26,
+        "n": 39,
+        "ci95": [
+          0.5098,
+          0.7937
+        ]
+      },
+      "icd_top1_3char": {
+        "value": 0.7692,
+        "k": 30,
+        "n": 39,
+        "ci95": [
+          0.6166,
+          0.8735
+        ]
+      },
+      "severe_alert_recall": {
+        "value": 1.0,
+        "k": 3,
+        "n": 3,
+        "ci95": [
+          0.4385,
+          1.0
+        ]
+      },
+      "alert_precision": {
+        "value": 0.6,
+        "k": 6,
+        "n": 10,
+        "ci95": [
+          0.3127,
+          0.8318
+        ],
+        "scope": "actionable alerts: every displayed alert except INFO (severity not graded), minor flags included (fixes-6)"
+      },
+      "assertion_accuracy": {
+        "value": 1.0,
+        "k": 55,
+        "n": 55,
+        "ci95": [
+          0.9347,
+          1.0
+        ]
+      },
+      "dx_abstention": {
+        "value": 0.0233,
+        "k": 1,
+        "n": 43,
+        "ci95": [
+          0.0041,
+          0.1206
+        ]
+      },
+      "doc_review_or_hold": {
+        "value": 1.0,
+        "k": 14,
+        "n": 14,
+        "ci95": [
+          0.7847,
+          1.0
+        ]
+      },
+      "review_only_flagged_lines": {
+        "value": 0.2143,
+        "k": 3,
+        "n": 14,
+        "ci95": [
+          0.0757,
+          0.4759
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.0996,
+        "k": 25,
+        "n": 251,
+        "ci95": [
+          0.0684,
+          0.1429
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.4143,
+        "k": 104,
+        "n": 251,
+        "ci95": [
+          0.3551,
+          0.4761
+        ]
+      },
+      "latency_p95": 1.3978,
+      "latency_max": 1.3978
+    },
+    "geriatrics": {
+      "notes": 20,
+      "pass": 20,
+      "known_gap": 0,
+      "new_failure": 0,
+      "icd_top1": {
+        "value": 0.6939,
+        "k": 34,
+        "n": 49,
+        "ci95": [
+          0.5547,
+          0.8048
+        ]
+      },
+      "icd_top1_3char": {
+        "value": 0.8163,
+        "k": 40,
+        "n": 49,
+        "ci95": [
+          0.6864,
+          0.9002
+        ]
+      },
+      "severe_alert_recall": {
+        "value": null,
+        "k": 0,
+        "n": 0,
+        "ci95": [
+          null,
+          null
+        ]
+      },
+      "alert_precision": {
+        "value": 0.3333,
+        "k": 1,
+        "n": 3,
+        "ci95": [
+          0.0615,
+          0.7923
+        ],
+        "scope": "actionable alerts: every displayed alert except INFO (severity not graded), minor flags included (fixes-6)"
+      },
+      "assertion_accuracy": {
+        "value": 1.0,
+        "k": 76,
+        "n": 76,
+        "ci95": [
+          0.9519,
+          1.0
+        ]
+      },
+      "dx_abstention": {
+        "value": 0.0,
+        "k": 0,
+        "n": 50,
+        "ci95": [
+          0.0,
+          0.0714
+        ]
+      },
+      "doc_review_or_hold": {
+        "value": 0.9,
+        "k": 18,
+        "n": 20,
+        "ci95": [
+          0.699,
+          0.9721
+        ]
+      },
+      "review_only_flagged_lines": {
+        "value": 0.1,
+        "k": 2,
+        "n": 20,
+        "ci95": [
+          0.0279,
+          0.301
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.0988,
+        "k": 33,
+        "n": 334,
+        "ci95": [
+          0.0712,
+          0.1355
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.3772,
+        "k": 126,
+        "n": 334,
+        "ci95": [
+          0.3269,
+          0.4303
+        ]
+      },
+      "latency_p95": 0.4993,
+      "latency_max": 0.6414
+    },
+    "gi": {
+      "notes": 17,
+      "pass": 17,
+      "known_gap": 0,
+      "new_failure": 0,
+      "icd_top1": {
+        "value": 0.6444,
+        "k": 29,
+        "n": 45,
+        "ci95": [
+          0.4984,
+          0.7678
+        ]
+      },
+      "icd_top1_3char": {
+        "value": 0.7111,
+        "k": 32,
+        "n": 45,
+        "ci95": [
+          0.5663,
+          0.8227
+        ]
+      },
+      "severe_alert_recall": {
+        "value": null,
+        "k": 0,
+        "n": 0,
+        "ci95": [
+          null,
+          null
+        ]
+      },
+      "alert_precision": {
+        "value": 0.4,
+        "k": 2,
+        "n": 5,
+        "ci95": [
+          0.1176,
+          0.7693
+        ],
+        "scope": "actionable alerts: every displayed alert except INFO (severity not graded), minor flags included (fixes-6)"
+      },
+      "assertion_accuracy": {
+        "value": 1.0,
+        "k": 66,
+        "n": 66,
+        "ci95": [
+          0.945,
+          1.0
+        ]
+      },
+      "dx_abstention": {
+        "value": 0.0213,
+        "k": 1,
+        "n": 47,
+        "ci95": [
+          0.0038,
+          0.1111
+        ]
+      },
+      "doc_review_or_hold": {
+        "value": 1.0,
+        "k": 17,
+        "n": 17,
+        "ci95": [
+          0.8157,
+          1.0
+        ]
+      },
+      "review_only_flagged_lines": {
+        "value": 0.1765,
+        "k": 3,
+        "n": 17,
+        "ci95": [
+          0.0619,
+          0.4103
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.0137,
+        "k": 38,
+        "n": 2774,
+        "ci95": [
+          0.01,
+          0.0187
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.8201,
+        "k": 2275,
+        "n": 2774,
+        "ci95": [
+          0.8054,
+          0.834
+        ]
+      },
+      "latency_p95": 1.8059,
+      "latency_max": 1.8059
+    },
+    "infection": {
+      "notes": 21,
+      "pass": 21,
+      "known_gap": 0,
+      "new_failure": 0,
+      "icd_top1": {
+        "value": 0.7143,
+        "k": 30,
+        "n": 42,
+        "ci95": [
+          0.5643,
+          0.8283
+        ]
+      },
+      "icd_top1_3char": {
+        "value": 0.7619,
+        "k": 32,
+        "n": 42,
+        "ci95": [
+          0.6147,
+          0.8652
+        ]
+      },
+      "severe_alert_recall": {
+        "value": 1.0,
+        "k": 6,
+        "n": 6,
+        "ci95": [
+          0.6097,
+          1.0
+        ]
+      },
+      "alert_precision": {
+        "value": 1.0,
+        "k": 6,
+        "n": 6,
+        "ci95": [
+          0.6097,
+          1.0
+        ],
+        "scope": "actionable alerts: every displayed alert except INFO (severity not graded), minor flags included (fixes-6)"
+      },
+      "assertion_accuracy": {
+        "value": 1.0,
+        "k": 66,
+        "n": 66,
+        "ci95": [
+          0.945,
+          1.0
+        ]
+      },
+      "dx_abstention": {
+        "value": 0.0455,
+        "k": 2,
+        "n": 44,
+        "ci95": [
+          0.0126,
+          0.1514
+        ]
+      },
+      "doc_review_or_hold": {
+        "value": 0.9524,
+        "k": 20,
+        "n": 21,
+        "ci95": [
+          0.7733,
+          0.9915
+        ]
+      },
+      "review_only_flagged_lines": {
+        "value": 0.0952,
+        "k": 2,
+        "n": 21,
+        "ci95": [
+          0.0265,
+          0.2891
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.1009,
+        "k": 33,
+        "n": 327,
+        "ci95": [
+          0.0728,
+          0.1383
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.4006,
+        "k": 131,
+        "n": 327,
+        "ci95": [
+          0.3489,
+          0.4546
+        ]
+      },
+      "latency_p95": 1.0575,
+      "latency_max": 1.1337
+    },
+    "msk": {
+      "notes": 16,
+      "pass": 16,
+      "known_gap": 0,
+      "new_failure": 0,
+      "icd_top1": {
+        "value": 0.9535,
+        "k": 41,
+        "n": 43,
+        "ci95": [
+          0.8454,
+          0.9872
+        ]
+      },
+      "icd_top1_3char": {
+        "value": 0.9535,
+        "k": 41,
+        "n": 43,
+        "ci95": [
+          0.8454,
+          0.9872
+        ]
+      },
+      "severe_alert_recall": {
+        "value": 1.0,
+        "k": 4,
+        "n": 4,
+        "ci95": [
+          0.5101,
+          1.0
+        ]
+      },
+      "alert_precision": {
+        "value": 0.3636,
+        "k": 4,
+        "n": 11,
+        "ci95": [
+          0.1517,
+          0.6462
+        ],
+        "scope": "actionable alerts: every displayed alert except INFO (severity not graded), minor flags included (fixes-6)"
+      },
+      "assertion_accuracy": {
+        "value": 1.0,
+        "k": 64,
+        "n": 64,
+        "ci95": [
+          0.9434,
+          1.0
+        ]
+      },
+      "dx_abstention": {
+        "value": 0.0213,
+        "k": 1,
+        "n": 47,
+        "ci95": [
+          0.0038,
+          0.1111
+        ]
+      },
+      "doc_review_or_hold": {
+        "value": 0.9375,
+        "k": 15,
+        "n": 16,
+        "ci95": [
+          0.7167,
+          0.9889
+        ]
+      },
+      "review_only_flagged_lines": {
+        "value": 0.0625,
+        "k": 1,
+        "n": 16,
+        "ci95": [
+          0.0111,
+          0.2833
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.088,
+        "k": 25,
+        "n": 284,
+        "ci95": [
+          0.0603,
+          0.1267
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.3979,
+        "k": 113,
+        "n": 284,
+        "ci95": [
+          0.3427,
+          0.4558
+        ]
+      },
+      "latency_p95": 1.4549,
+      "latency_max": 1.4549
+    },
+    "neuro": {
+      "notes": 15,
+      "pass": 15,
+      "known_gap": 0,
+      "new_failure": 0,
+      "icd_top1": {
+        "value": 0.9394,
+        "k": 31,
+        "n": 33,
+        "ci95": [
+          0.8039,
+          0.9832
+        ]
+      },
+      "icd_top1_3char": {
+        "value": 0.9394,
+        "k": 31,
+        "n": 33,
+        "ci95": [
+          0.8039,
+          0.9832
+        ]
+      },
+      "severe_alert_recall": {
+        "value": null,
+        "k": 0,
+        "n": 0,
+        "ci95": [
+          null,
+          null
+        ]
+      },
+      "alert_precision": {
+        "value": null,
+        "k": 0,
+        "n": 0,
+        "ci95": [
+          null,
+          null
+        ],
+        "scope": "actionable alerts: every displayed alert except INFO (severity not graded), minor flags included (fixes-6)"
+      },
+      "assertion_accuracy": {
+        "value": 1.0,
+        "k": 53,
+        "n": 53,
+        "ci95": [
+          0.9324,
+          1.0
+        ]
+      },
+      "dx_abstention": {
+        "value": 0.0286,
+        "k": 1,
+        "n": 35,
+        "ci95": [
+          0.0051,
+          0.1453
+        ]
+      },
+      "doc_review_or_hold": {
+        "value": 1.0,
+        "k": 15,
+        "n": 15,
+        "ci95": [
+          0.7961,
+          1.0
+        ]
+      },
+      "review_only_flagged_lines": {
+        "value": 0.2,
+        "k": 3,
+        "n": 15,
+        "ci95": [
+          0.0705,
+          0.4519
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.107,
+        "k": 26,
+        "n": 243,
+        "ci95": [
+          0.0741,
+          0.1522
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.428,
+        "k": 104,
+        "n": 243,
+        "ci95": [
+          0.3674,
+          0.4908
+        ]
+      },
+      "latency_p95": 1.7547,
+      "latency_max": 1.7547
+    },
+    "obstetrics": {
+      "notes": 18,
+      "pass": 18,
+      "known_gap": 0,
+      "new_failure": 0,
+      "icd_top1": {
+        "value": 0.4545,
+        "k": 20,
+        "n": 44,
+        "ci95": [
+          0.3171,
+          0.5993
+        ]
+      },
+      "icd_top1_3char": {
+        "value": 0.4773,
+        "k": 21,
+        "n": 44,
+        "ci95": [
+          0.3375,
+          0.6206
+        ]
+      },
+      "severe_alert_recall": {
+        "value": 1.0,
+        "k": 2,
+        "n": 2,
+        "ci95": [
+          0.3424,
+          1.0
+        ]
+      },
+      "alert_precision": {
+        "value": 0.2857,
+        "k": 2,
+        "n": 7,
+        "ci95": [
+          0.0822,
+          0.6411
+        ],
+        "scope": "actionable alerts: every displayed alert except INFO (severity not graded), minor flags included (fixes-6)"
+      },
+      "assertion_accuracy": {
+        "value": 1.0,
+        "k": 67,
+        "n": 67,
+        "ci95": [
+          0.9458,
+          1.0
+        ]
+      },
+      "dx_abstention": {
+        "value": 0.0,
+        "k": 0,
+        "n": 48,
+        "ci95": [
+          0.0,
+          0.0741
+        ]
+      },
+      "doc_review_or_hold": {
+        "value": 1.0,
+        "k": 18,
+        "n": 18,
+        "ci95": [
+          0.8241,
+          1.0
+        ]
+      },
+      "review_only_flagged_lines": {
+        "value": 0.0,
+        "k": 0,
+        "n": 18,
+        "ci95": [
+          0.0,
+          0.1759
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.0898,
+        "k": 29,
+        "n": 323,
+        "ci95": [
+          0.0632,
+          0.126
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.4025,
+        "k": 130,
+        "n": 323,
+        "ci95": [
+          0.3504,
+          0.4568
+        ]
+      },
+      "latency_p95": 1.6856,
+      "latency_max": 1.6856
+    },
+    "oncology": {
+      "notes": 16,
+      "pass": 16,
+      "known_gap": 0,
+      "new_failure": 0,
+      "icd_top1": {
+        "value": 0.1538,
+        "k": 6,
+        "n": 39,
+        "ci95": [
+          0.0725,
+          0.2973
+        ]
+      },
+      "icd_top1_3char": {
+        "value": 0.3333,
+        "k": 13,
+        "n": 39,
+        "ci95": [
+          0.2063,
+          0.4902
+        ]
+      },
+      "severe_alert_recall": {
+        "value": null,
+        "k": 0,
+        "n": 0,
+        "ci95": [
+          null,
+          null
+        ]
+      },
+      "alert_precision": {
+        "value": 0.0,
+        "k": 0,
+        "n": 1,
+        "ci95": [
+          0.0,
+          0.7935
+        ],
+        "scope": "actionable alerts: every displayed alert except INFO (severity not graded), minor flags included (fixes-6)"
+      },
+      "assertion_accuracy": {
+        "value": 1.0,
+        "k": 55,
+        "n": 55,
+        "ci95": [
+          0.9347,
+          1.0
+        ]
+      },
+      "dx_abstention": {
+        "value": 0.2941,
+        "k": 10,
+        "n": 34,
+        "ci95": [
+          0.1683,
+          0.4617
+        ]
+      },
+      "doc_review_or_hold": {
+        "value": 1.0,
+        "k": 16,
+        "n": 16,
+        "ci95": [
+          0.8064,
+          1.0
+        ]
+      },
+      "review_only_flagged_lines": {
+        "value": 0.0,
+        "k": 0,
+        "n": 16,
+        "ci95": [
+          0.0,
+          0.1936
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.1067,
+        "k": 24,
+        "n": 225,
+        "ci95": [
+          0.0727,
+          0.1538
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.4356,
+        "k": 98,
+        "n": 225,
+        "ci95": [
+          0.3724,
+          0.5009
+        ]
+      },
+      "latency_p95": 1.4036,
+      "latency_max": 1.4036
+    },
+    "paediatrics": {
+      "notes": 20,
+      "pass": 20,
+      "known_gap": 0,
+      "new_failure": 0,
+      "icd_top1": {
+        "value": 0.88,
+        "k": 44,
+        "n": 50,
+        "ci95": [
+          0.7619,
+          0.9438
+        ]
+      },
+      "icd_top1_3char": {
+        "value": 0.88,
+        "k": 44,
+        "n": 50,
+        "ci95": [
+          0.7619,
+          0.9438
+        ]
+      },
+      "severe_alert_recall": {
+        "value": 1.0,
+        "k": 5,
+        "n": 5,
+        "ci95": [
+          0.5655,
+          1.0
+        ]
+      },
+      "alert_precision": {
+        "value": 1.0,
+        "k": 5,
+        "n": 5,
+        "ci95": [
+          0.5655,
+          1.0
+        ],
+        "scope": "actionable alerts: every displayed alert except INFO (severity not graded), minor flags included (fixes-6)"
+      },
+      "assertion_accuracy": {
+        "value": 1.0,
+        "k": 79,
+        "n": 79,
+        "ci95": [
+          0.9536,
+          1.0
+        ]
+      },
+      "dx_abstention": {
+        "value": 0.1154,
+        "k": 6,
+        "n": 52,
+        "ci95": [
+          0.054,
+          0.2297
+        ]
+      },
+      "doc_review_or_hold": {
+        "value": 1.0,
+        "k": 20,
+        "n": 20,
+        "ci95": [
+          0.8389,
+          1.0
+        ]
+      },
+      "review_only_flagged_lines": {
+        "value": 0.0,
+        "k": 0,
+        "n": 20,
+        "ci95": [
+          0.0,
+          0.1611
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.109,
+        "k": 34,
+        "n": 312,
+        "ci95": [
+          0.079,
+          0.1484
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.4199,
+        "k": 131,
+        "n": 312,
+        "ci95": [
+          0.3664,
+          0.4753
+        ]
+      },
+      "latency_p95": 0.7471,
+      "latency_max": 4.6521
+    },
+    "psych": {
+      "notes": 19,
+      "pass": 19,
+      "known_gap": 0,
+      "new_failure": 0,
+      "icd_top1": {
+        "value": 0.7317,
+        "k": 30,
+        "n": 41,
+        "ci95": [
+          0.5807,
+          0.8431
+        ]
+      },
+      "icd_top1_3char": {
+        "value": 0.878,
+        "k": 36,
+        "n": 41,
+        "ci95": [
+          0.7446,
+          0.9468
+        ]
+      },
+      "severe_alert_recall": {
+        "value": 1.0,
+        "k": 8,
+        "n": 8,
+        "ci95": [
+          0.6756,
+          1.0
+        ]
+      },
+      "alert_precision": {
+        "value": 0.5,
+        "k": 8,
+        "n": 16,
+        "ci95": [
+          0.28,
+          0.72
+        ],
+        "scope": "actionable alerts: every displayed alert except INFO (severity not graded), minor flags included (fixes-6)"
+      },
+      "assertion_accuracy": {
+        "value": 1.0,
+        "k": 64,
+        "n": 64,
+        "ci95": [
+          0.9434,
+          1.0
+        ]
+      },
+      "dx_abstention": {
+        "value": 0.0741,
+        "k": 4,
+        "n": 54,
+        "ci95": [
+          0.0292,
+          0.1755
+        ]
+      },
+      "doc_review_or_hold": {
+        "value": 0.9474,
+        "k": 18,
+        "n": 19,
+        "ci95": [
+          0.7536,
+          0.9906
+        ]
+      },
+      "review_only_flagged_lines": {
+        "value": 0.0,
+        "k": 0,
+        "n": 19,
+        "ci95": [
+          0.0,
+          0.1682
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.0963,
+        "k": 31,
+        "n": 322,
+        "ci95": [
+          0.0687,
+          0.1334
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.4037,
+        "k": 130,
+        "n": 322,
+        "ci95": [
+          0.3516,
+          0.4581
+        ]
+      },
+      "latency_p95": 1.5442,
+      "latency_max": 1.5442
+    },
+    "renal": {
+      "notes": 16,
+      "pass": 16,
+      "known_gap": 0,
+      "new_failure": 0,
+      "icd_top1": {
+        "value": 0.881,
+        "k": 37,
+        "n": 42,
+        "ci95": [
+          0.75,
+          0.9481
+        ]
+      },
+      "icd_top1_3char": {
+        "value": 0.881,
+        "k": 37,
+        "n": 42,
+        "ci95": [
+          0.75,
+          0.9481
+        ]
+      },
+      "severe_alert_recall": {
+        "value": 1.0,
+        "k": 2,
+        "n": 2,
+        "ci95": [
+          0.3424,
+          1.0
+        ]
+      },
+      "alert_precision": {
+        "value": 0.8,
+        "k": 4,
+        "n": 5,
+        "ci95": [
+          0.3755,
+          0.9638
+        ],
+        "scope": "actionable alerts: every displayed alert except INFO (severity not graded), minor flags included (fixes-6)"
+      },
+      "assertion_accuracy": {
+        "value": 1.0,
+        "k": 62,
+        "n": 62,
+        "ci95": [
+          0.9417,
+          1.0
+        ]
+      },
+      "dx_abstention": {
+        "value": 0.093,
+        "k": 4,
+        "n": 43,
+        "ci95": [
+          0.0368,
+          0.216
+        ]
+      },
+      "doc_review_or_hold": {
+        "value": 0.9375,
+        "k": 15,
+        "n": 16,
+        "ci95": [
+          0.7167,
+          0.9889
+        ]
+      },
+      "review_only_flagged_lines": {
+        "value": 0.125,
+        "k": 2,
+        "n": 16,
+        "ci95": [
+          0.035,
+          0.3602
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.0714,
+        "k": 16,
+        "n": 224,
+        "ci95": [
+          0.0444,
+          0.1129
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.4241,
+        "k": 95,
+        "n": 224,
+        "ci95": [
+          0.3612,
+          0.4896
+        ]
+      },
+      "latency_p95": 1.0962,
+      "latency_max": 1.0962
+    },
+    "respiratory": {
+      "notes": 18,
+      "pass": 18,
+      "known_gap": 0,
+      "new_failure": 0,
+      "icd_top1": {
+        "value": 0.6909,
+        "k": 38,
+        "n": 55,
+        "ci95": [
+          0.5597,
+          0.7972
+        ]
+      },
+      "icd_top1_3char": {
+        "value": 0.8364,
+        "k": 46,
+        "n": 55,
+        "ci95": [
+          0.7174,
+          0.9114
+        ]
+      },
+      "severe_alert_recall": {
+        "value": 1.0,
+        "k": 4,
+        "n": 4,
+        "ci95": [
+          0.5101,
+          1.0
+        ]
+      },
+      "alert_precision": {
+        "value": 0.6667,
+        "k": 4,
+        "n": 6,
+        "ci95": [
+          0.3,
+          0.9032
+        ],
+        "scope": "actionable alerts: every displayed alert except INFO (severity not graded), minor flags included (fixes-6)"
+      },
+      "assertion_accuracy": {
+        "value": 1.0,
+        "k": 77,
+        "n": 77,
+        "ci95": [
+          0.9525,
+          1.0
+        ]
+      },
+      "dx_abstention": {
+        "value": 0.0364,
+        "k": 2,
+        "n": 55,
+        "ci95": [
+          0.01,
+          0.1232
+        ]
+      },
+      "doc_review_or_hold": {
+        "value": 1.0,
+        "k": 18,
+        "n": 18,
+        "ci95": [
+          0.8241,
+          1.0
+        ]
+      },
+      "review_only_flagged_lines": {
+        "value": 0.0,
+        "k": 0,
+        "n": 18,
+        "ci95": [
+          0.0,
+          0.1759
+        ]
+      },
+      "flagged_line_rate": {
+        "value": 0.104,
+        "k": 31,
+        "n": 298,
+        "ci95": [
+          0.0743,
+          0.1439
+        ]
+      },
+      "ignored_line_rate": {
+        "value": 0.4195,
+        "k": 125,
+        "n": 298,
+        "ci95": [
+          0.3648,
+          0.4762
+        ]
+      },
+      "latency_p95": 1.7373,
+      "latency_max": 1.7373
+    }
+  },
+  "known_gaps": [],
+  "stale_registry_entries": [],
+  "latency_violation": null,
+  "label": {
+    "postfix": true,
+    "frozen": "e0ec5f8033264848",
+    "sample": {
+      "path": "data/eval/heldout_v2_postfix_check.json",
+      "sample_seed": null,
+      "size": 265
+    }
+  }
+}

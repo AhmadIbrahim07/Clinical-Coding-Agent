@@ -628,8 +628,10 @@ def to_md(rep, I) -> str:
               f"after the set was seen, so it measures the fixes on notes that informed them and is not an estimate "
               f"of performance on new notes.", ""]
     if smp:
-        L += [f"**Sample: {smp['size']} of {c['n']} notes** (`{smp['path']}`, seed {smp['sample_seed']}, pre-registered "
-              f"in ADR 0006). Every figure below covers the sample only.", ""]
+        how = (f"seed {smp['sample_seed']}, pre-registered in ADR 0006" if smp.get("sample_seed") is not None
+               else "a fixed list of record ids, not a random sample; see the file and ADR 0006")
+        L += [f"**Sample: {smp['size']} of {c['n']} notes** (`{smp['path']}`, {how}). Every figure below covers the "
+              f"sample only.", ""]
     if comp.get("interim"):
         L += [f"**Interim: {comp['notes_completed']} of {comp['notes_planned']} notes finished.** The run stopped "
               f"before the end (see LLM sessions); these numbers cover the finished notes only.", ""]

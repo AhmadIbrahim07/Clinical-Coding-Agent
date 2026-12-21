@@ -137,29 +137,18 @@ FROZEN writes such runs to `_postfix` files). The LLM run continues on a pre-reg
 notes (seed 20261218, ids in ADR 0006 and `data/eval/heldout_v2_llm_sample.json`) on the frozen code, with
 `--resume --sample` once a day.
 
-**Handoff, fixes-9 (2026-12-21; branch `robustness-fixes-9`, committed as WIP, not pushed, no PR).**
-- *Changed (RB-47 to RB-51, items above).* FHIR ids made valid with the original kept in `identifier`, fullUrls
-  real `urn:uuid`, references rewritten. Trailing status cues ("resolved", "in childhood", "as a child", "to be
-  excluded") join the diagnosis instead of becoming their own fragment. List scope now crosses "and", forward
-  and backward from a trailing cue (rule change from 2026-12-09, by the user's instruction). Injection guard
-  widened by general shape. Narrative mentions keyed by (concept, assertion) with `diagnosis_repeated`; a drug
-  name inside a condition phrase no longer takes an unheaded line off the diagnosis path. Tests:
-  `tests/test_robustness_fixes_9.py` (80); full suite 1,633 passed, 6 skipped.
-- *Dev after-run finished* (fingerprint `93e512a9ea18e4fc`, vs the frozen `e0ec5f8033264848`; compare with
-  `scripts/compare_fixes9.py`; checkpoints in `data/build/fixes9_before/` and `fixes9_after/`): 2,000 clean
-  before and after; ICD top-1 80.8% (4061/5029) unchanged in every area; severe recall 471/471; alert precision
-  57.7%; review/hold 1,932 (same notes), review only for flagged lines 99 -> 98; lines flagged 2,657 -> 2,655,
-  ignored 39,057 -> 39,056; no gold diagnosis, medication or alert lost. 2 notes changed, both generator
-  contradictions now flagged `assertion_conflict`. P95 1.96 -> 2.88 s is machine load (30-note paired
-  benchmark: 85.5 s frozen vs 87.4 s fixes-9). The dev corpus lacks the v2 failure forms, so dev shows
-  non-regression only.
-- *Post-fix v2 check stalled at 0/265.* It re-runs flags off only the 265 v2 notes that failed I5/I9/I14 on the
-  frozen run, labelled "post-fix, not independent". It stalled because the laptop slept and because the slow
-  note above (RB-55) is among the first 50. Not completed; no result.
-- *Still to do:* finish the post-fix v2 check (skip or time-box RB-55's note); synthetic_v1 stub/store baseline
-  checks; RB-52 profile from one LLM sample session (`scripts\heldout_v2_llm_sample.ps1`); ADR 0006 "fixes-9
-  result" section (draft in the session scratchpad, not in the repo); DoD report; PR. Keep the laptop awake for
-  long runs. RB-53 and RB-54 are open questions logged above.
+**Status after fixes-9 (2026-12-21; ADR 0006 "fixes-9 result").** RB-47 to RB-51 and RB-55 fixed.
+- Dev (2,000 notes): no regression. ICD top-1 80.8% in every area, severe recall 471/471, all notes clean. 2 notes
+  changed, both generator contradictions that are now flagged.
+- Post-fix check on the 265 held-out v2 notes that failed I5 / I9 / I14 (post-fix, not independent): 265/265
+  clean. ICD top-1 on them 72.0% -> 70.9%: 7 diagnoses on the same line as an injected instruction are now
+  blanked and flagged for review.
+- RB-55: the 100,000-character note now takes 2.9 CPU-s (before: ~725), with outputs identical on 54 notes.
+  Documents over 200,000 characters are refused with a clear message.
+- DoD: 2, 3 (dev and post-fix) and 5 met. DoD-1 needs a NEW held-out corpus after all fixes. DoD-4 is not met.
+- Open: RB-52 (LLM latency, needs an LLM session), RB-53, RB-54 (client question), RB-56 (distinct-line cost;
+  user decision).
+- The 300-note LLM sample on the frozen worktree continues daily (`scripts\heldout_v2_llm_sample.ps1`).
 
 ## Robustness known gaps (ADR 0006, found 2026-12-09)
 
@@ -457,12 +446,23 @@ the item and delete its registry entries in the PR that fixes it.
   ICD-10-CM has remission codes (C90.01, C91.x1, C92.x1, F10.21, F32.5, F33.4x), and FHIR has
   `clinicalStatus = remission`. So "Multiple myeloma in remission" is arguably an active, codable condition, and
   today it is neither coded nor exported as active. Decide before changing.
-- [ ] **RB-55 A long note without headings takes over 1,000 s (found 2026-12-21).**
-  `rb-heldout_v2-emergency-735100299` (100,000 characters, 2,505 short lines, no headings) took 1,045 s on the
-  frozen code; ADR 0006 blamed a machine stall, now corrected. On fixes-9 it is just as slow (about 790
-  CPU-seconds without finishing), and a 300-line prefix did not finish in 225 CPU-seconds, so the cost grows
-  faster than linearly. A safety and availability problem (one note can block a worker). Profile with growing
-  prefixes (100, 200, 300 lines) to find the super-linear step; then fix.
+- [x] **RB-55 A long note of repeated lines takes over 1,000 s (found 2026-12-21).**
+  `rb-heldout_v2-emergency-735100299` (100,000 characters, 2,496 copies of 8 filler sentences under one
+  "Complaints:" heading) took 1,045 s on the frozen code; ADR 0006 blamed a machine stall, now corrected.
+  - Fixed on fixes-9 (ADR 0006, "fixes-9 result", RB-55). Profiled: about linear, ~0.29 CPU-s per line
+    (prefixes of 100 / 300 / 600 / 1,200 lines: 29 / 80 / 171 / 346 CPU-s), not super-linear as first written.
+    Every line was a diagnosis candidate and repeated the same full ICD search; four per-diagnosis scans were
+    also O(n^2) (small here, 4x at the size limit). Search and code rows are memoised per store, and the scans
+    are indexed with the same answers. Whole note: 2.9 CPU-s. Outputs identical on 54 notes.
+  - New `MAX_DOCUMENT_CHARS` (200,000): longer text is refused with a clear message (HTTP 413, or status
+    `text_too_long` for text from an upload), never split. Guard: `tests/test_long_note_performance.py`.
+- [ ] **RB-56 A long note of distinct unmatched lines is still slow (found 2026-12-21, after RB-55).** The RB-55
+  memo helps repeated text only. Each distinct line that matches nothing still costs a full search, about 0.15
+  CPU-s (0.37 s wall) on the T460s, mostly the character-fuzzy channel over the whole index. A note at the
+  200,000-character limit made of ~4,400 distinct filler lines would take about 11 CPU-minutes. It is bounded,
+  not a hang, but it occupies a worker. Options (user decision; each changes behaviour or cost): a per-document
+  retrieval time budget after which remaining candidates are left uncoded and flagged (abstain, review); a
+  lower limit; a faster fuzzy channel with identical results (e.g. parallel scoring).
 - [ ] **RB-33 Integer-only lab values without units are still read as findings.** The RB-26 rule
   needs a decimal or a unit, so that "CKD4" stays a diagnosis.
 
