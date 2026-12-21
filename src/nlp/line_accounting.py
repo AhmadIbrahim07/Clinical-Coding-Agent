@@ -16,7 +16,8 @@ Flagged lines that were not interpreted send the note to review (orchestrator: u
 from __future__ import annotations
 
 import re
-from typing import Callable, Iterable, List, Sequence, Tuple
+from bisect import bisect_left
+from typing import Callable, Iterable, List, Optional, Sequence, Tuple
 
 from src.nlp.allergy import is_status_line
 from src.nlp.document_checks import other_scripts
@@ -81,12 +82,43 @@ def _overlaps(a: Tuple[int, int], b: Tuple[int, int]) -> bool:
     return a[0] < b[1] and b[0] < a[1]
 
 
+class _FirstOverlap:
+    """The first (s, e, reason) in list order that overlaps a span: the same answer as scanning the list, without
+    scanning it for every line (RB-55: a note of n lines and n findings cost O(n^2)). Spans up to SHORT characters
+    are found through a window on their sorted starts; longer ones (rare) are checked one by one."""
+    SHORT = 2048
+
+    def __init__(self, used: Sequence[Tuple[int, int, str]]):
+        self.used = used
+        short = sorted((s, k) for k, (s, e, _) in enumerate(used) if e - s <= self.SHORT)
+        self.starts = [s for s, _ in short]
+        self.keys = [k for _, k in short]
+        self.long = [k for k, (s, e, _) in enumerate(used) if e - s > self.SHORT]
+
+    def find(self, span: Tuple[int, int]) -> Optional[str]:
+        lo, hi = bisect_left(self.starts, span[0] - self.SHORT), bisect_left(self.starts, span[1])
+        ks = [k for k in self.keys[lo:hi] + self.long if _overlaps(span, self.used[k][:2])]
+        return self.used[min(ks)][2] if ks else None
+
+
+def _entries_by_start(section_lines: Sequence[Tuple[str, int, int, str]]):
+    """section_lines entries whose start lies in [start, end), in list order (RB-55: indexed, not scanned)."""
+    order = sorted(range(len(section_lines)), key=lambda k: section_lines[k][1])
+    starts = [section_lines[k][1] for k in order]
+
+    def entries(start: int, end: int):
+        ks = sorted(order[bisect_left(starts, start):bisect_left(starts, end)])
+        return [section_lines[k] for k in ks]
+    return entries
+
+
 def account_lines(text: str, section_lines: Sequence[Tuple[str, int, int, str]],
                   used: Iterable[Tuple[int, int, str]], excluded: Iterable[Tuple[int, int]],
                   advice_sections: Sequence[str] = ("ADVICE", "FOLLOW_UP"),
                   is_drug_like: Callable[[str], bool] = lambda s: False) -> List[LineDisposition]:
     used = list(used)
     excluded = list(excluded)
+    first_used, entries_in = _FirstOverlap(used), _entries_by_start(section_lines)
     out: List[LineDisposition] = []
     pos = 0
     for raw in text.splitlines(keepends=True):
@@ -108,11 +140,11 @@ def account_lines(text: str, section_lines: Sequence[Tuple[str, int, int, str]],
         if other_scripts(body):
             mark("flagged", "language_not_supported")
             continue
-        hit = next((r for s, e, r in used if _overlaps(span, (s, e))), None)
+        hit = first_used.find(span)
         if hit:
             mark("used", hit)
             continue
-        entries = [(sec, s, e, c) for sec, s, e, c in section_lines if start <= s < end]
+        entries = entries_in(start, end)
         if not entries:
             is_heading = any(p.search(body) for _, p in SECTION_PATTERNS)
             mark("ignored", "section_heading" if is_heading else "no_content")

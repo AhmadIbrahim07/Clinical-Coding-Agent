@@ -66,6 +66,10 @@ class Settings(BaseSettings):
     CLAMD_PORT: int = 3310
     CLAMD_TIMEOUT_SECONDS: float = 30.0
     MAX_JSON_BODY_MB: int = 5                  # JSON request bodies (documents are text; uploads use MAX_UPLOAD_MB)
+    # RB-55: longest document text the pipeline analyses. Longer text is refused with a clear message (HTTP
+    # 413 for pasted text; status text_too_long for text from an upload), never split: splitting would cut
+    # headings, duplicate and contradiction checks across the parts. Twice the longest robustness note.
+    MAX_DOCUMENT_CHARS: int = 200_000
 
     # ------------------------------------------------------------------ retention (days; 0 = keep)
     RETENTION_RAW_DOCUMENT_DAYS: int = 0

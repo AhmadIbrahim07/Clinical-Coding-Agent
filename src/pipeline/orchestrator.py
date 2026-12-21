@@ -195,6 +195,21 @@ def route(result: PipelineResult, ocr_uncertain_tokens: Optional[List[Any]] = No
     return list(dict.fromkeys(hold + review))
 
 
+class DocumentTooLarge(ValueError):
+    """The document text is longer than settings.MAX_DOCUMENT_CHARS (RB-55). Nothing was analysed."""
+
+    def __init__(self, chars: int, limit: int):
+        self.chars, self.limit = chars, limit
+        super().__init__(f"Document text has {chars:,} characters; the limit is {limit:,}. It was not analysed: "
+                         f"submit it as separate documents (for example one per encounter or report).")
+
+
+def check_document_size(text: str) -> None:
+    """Raises DocumentTooLarge for text over the configured limit (RB-55: one note must never block a worker)."""
+    if text is not None and len(text) > settings.MAX_DOCUMENT_CHARS:
+        raise DocumentTooLarge(len(text), settings.MAX_DOCUMENT_CHARS)
+
+
 class ClinicalPipelineOrchestrator:
     def __init__(self):
         self.ner = ClinicalNER()
@@ -223,6 +238,7 @@ class ClinicalPipelineOrchestrator:
         """Process one document. `tenant_id` decides whether external LLM features may run for it
         (src/llm/gate.py: synthetic tenants only); without it they are blocked."""
         from src.llm import gate
+        check_document_size(kwargs["text"] if "text" in kwargs else (args[0] if args else None))
         token = gate.set_tenant(tenant_id)
         try:
             return self._process_document(*args, **kwargs)

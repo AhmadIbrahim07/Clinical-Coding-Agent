@@ -130,6 +130,11 @@ class DocumentService:
                     self._finish_without_result(job, doc.id, intake.ocr_status)
                     METRICS.inc("ocr_not_processed_total", reason=intake.ocr_status)
                     return None
+            if len(text) > settings.MAX_DOCUMENT_CHARS:
+                # RB-55: refused, not split and not retried; the original stays stored.
+                self._finish_without_result(job, doc.id, "text_too_long")
+                METRICS.inc("ingest_not_processed_total", reason="text_too_long")
+                return None
             from src.storage.tenants import get_tenant_settings
             result = self.orchestrator.process_document(
                 text=text, document_id=doc.id, patient_id=doc.patient_ref, encounter_id=doc.encounter_ref,
@@ -227,7 +232,7 @@ class DocumentService:
             j = s.scalar(select(Job).where(Job.document_id == document_id, Job.status == "dead_letter"))
             if not j:
                 d = s.get(Document, document_id)
-                allowed = ("ocr_unavailable", "ocr_no_text", "unreadable", "too_large") + (("completed",) if force else ())
+                allowed = ("ocr_unavailable", "ocr_no_text", "unreadable", "too_large", "text_too_long") + (("completed",) if force else ())
                 if d is None or d.status not in allowed:
                     return False
                 j = s.scalar(select(Job).where(Job.document_id == document_id))
