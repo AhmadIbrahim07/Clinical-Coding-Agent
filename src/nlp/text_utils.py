@@ -77,6 +77,12 @@ def has_term(text: Optional[str], term: Optional[str]) -> bool:
     """True when `term` occurs in `text` as a whole word/phrase (case-insensitive)."""
     if not text or not term or not term.strip():
         return False
+    if term.isascii() and text.isascii():
+        # A match needs every word of the term in the text (for ASCII, IGNORECASE is lower-casing): a missing
+        # word answers False without compiling a pattern (RB-56: thousands of distinct diagnosis texts).
+        low = text.lower()
+        if any(p not in low for p in term.lower().split()):
+            return False
     return _term_regex(term).search(text) is not None
 
 

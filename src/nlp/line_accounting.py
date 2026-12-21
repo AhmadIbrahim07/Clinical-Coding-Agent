@@ -27,7 +27,7 @@ from src.schemas.canonical import LineDisposition
 
 # Reasons that mean "clinical content the pipeline did not interpret" (they route to review).
 UNINTERPRETED = ("lab_value_not_interpreted", "unparsed_medication_like_line", "not_interpreted",
-                 "no_code_candidate_above_threshold")
+                 "no_code_candidate_above_threshold", "not_coded_time_budget_exceeded")   # last: RB-56
 
 NARRATIVE = {"GENERAL", "CHIEF_COMPLAINT", "HPI", "HISTORY", "PMH", "FAMILY_HISTORY", "EXAMINATION", "VITALS"}
 
