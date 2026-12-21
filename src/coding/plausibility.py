@@ -27,6 +27,7 @@ from __future__ import annotations
 import json
 import re
 import threading
+from bisect import bisect_left
 from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, NamedTuple, Optional, Tuple
@@ -327,19 +328,42 @@ def _owning_heading(text: str, line_start: int) -> Optional[Tuple[int, int]]:
     through non-blank lines; the first one ending with ':' owns the block unless it is a section heading
     ("Diagnosis:", "Complaints:"). A blank line or a section heading ends the search."""
     from src.nlp.preprocessor import SECTION_PATTERNS
-    pos = line_start
+    # RB-55: every line passed on one walk has the same owner (its walk would stop at the same line), so the
+    # answer is memoised for all of them. Without it, a block of n unbroken lines cost O(n^2) regex checks.
+    memo = _owner_memo(text)
+    if line_start in memo:
+        return memo[line_start]
+    seen = [line_start]
+    pos, owner = line_start, None
     while pos > 0:
+        if pos in memo:
+            owner = memo[pos]
+            break
         prev_end = pos - 1
         prev_start = text.rfind("\n", 0, prev_end) + 1
         line = text[prev_start:prev_end].strip()
         if not line:
-            return None
+            break
         if any(p.search(line) for _, p in SECTION_PATTERNS):
-            return None
+            break
         if line.endswith(":"):
-            return prev_start, prev_end
+            owner = (prev_start, prev_end)
+            break
         pos = prev_start
-    return None
+        seen.append(pos)
+    for p_ in seen:
+        memo[p_] = owner
+    return owner
+
+
+_OWNER = threading.local()
+
+
+def _owner_memo(text: str) -> Dict[int, Optional[Tuple[int, int]]]:
+    """Per-thread memo of _owning_heading for the document being coded (one text at a time)."""
+    if getattr(_OWNER, "text", None) is not text and getattr(_OWNER, "text", None) != text:
+        _OWNER.text, _OWNER.memo = text, {}
+    return _OWNER.memo
 
 
 def evidence_scope(text: str, span: Tuple[int, int], other_spans=()) -> List[Tuple[int, int, str]]:
@@ -382,6 +406,28 @@ def evidence_scope(text: str, span: Tuple[int, int], other_spans=()) -> List[Tup
         out.append((h[0], h[1], "heading"))
     order = {"line": 0, "heading": 1, "side_cell": 2}
     return sorted(out, key=lambda r: order[r[2]])
+
+
+def line_neighbours(text: str, spans: List[Optional[Tuple[int, int]]]) -> List[List[Tuple[int, int]]]:
+    """For each diagnosis i, the other diagnoses' spans (j != i, in list order) that overlap span i's line: the
+    only ones evidence_scope(text, span_i, ...) keeps (a < line end and line start < b), so passing these
+    instead of every other span gives the same scope (RB-55: building the full list per diagnosis was O(n^2)).
+    A diagnosis without a span keeps the full list, as before."""
+    present = [(s[0], j) for j, s in enumerate(spans) if s]
+    present.sort()
+    starts = [a for a, _ in present]
+    width = max([0] + [s[1] - s[0] for s in spans if s])
+    out: List[List[Tuple[int, int]]] = []
+    for i, span in enumerate(spans):
+        if not span:
+            out.append([s for j, s in enumerate(spans) if s and j != i])
+            continue
+        ls = text.rfind("\n", 0, span[0]) + 1
+        le = text.find("\n", span[1])
+        le = len(text) if le < 0 else le
+        window = present[bisect_left(starts, ls - width):bisect_left(starts, le)]
+        out.append([spans[j] for j in sorted(j for _, j in window if j != i and spans[j][1] > ls)])
+    return out
 
 
 def side_documented(text: str, span: Tuple[int, int], other_spans, side: str) -> Optional[str]:
@@ -712,9 +758,10 @@ def drop_overspecified_selected(diagnoses: List[CodedDiagnosis], document_text: 
         catalog = getattr(get_icd_catalog(), "current", None)
     text = document_text or ""
     spans = [(d.evidence[0].start, d.evidence[0].end) if d.evidence else None for d in diagnoses]
+    neighbours = line_neighbours(text, spans)
     for i, d in enumerate(diagnoses):
         span = spans[i]
-        others = [s for j, s in enumerate(spans) if s and j != i]
+        others = neighbours[i]
         scope = [(s, e) for s, e, _ in evidence_scope(text, span, others)] if span else None
         dropped, promoted, seen = [], False, set()
         while d.codes:
@@ -787,6 +834,7 @@ def resolve_nonbillable_selected(diagnoses: List[CodedDiagnosis], document_text:
         return
     text = document_text or ""
     spans = [(d.evidence[0].start, d.evidence[0].end) if d.evidence else None for d in diagnoses]
+    neighbours = line_neighbours(text, spans)
     for i, d in enumerate(diagnoses):
         if not d.codes or d.status == CodingStatus.SUGGESTED_NOT_DOCUMENTED:
             continue
@@ -795,7 +843,7 @@ def resolve_nonbillable_selected(diagnoses: List[CodedDiagnosis], document_text:
             continue
         span = spans[i]
         if span is not None and 0 <= span[0] < span[1] <= len(text):
-            res = resolve_nonbillable(top.code, text, span, [s for j, s in enumerate(spans) if s and j != i], catalog)
+            res = resolve_nonbillable(top.code, text, span, neighbours[i], catalog)
         else:
             own = d.documented_text or ""
             res = resolve_nonbillable(top.code, own, (0, len(own)), [], catalog)
@@ -827,11 +875,12 @@ def apply_qualifiers(diagnoses: List[CodedDiagnosis], document_text: str) -> Non
     Dropped codes are not refilled."""
     text = document_text or ""
     spans = [(d.evidence[0].start, d.evidence[0].end) if d.evidence else None for d in diagnoses]
+    neighbours = line_neighbours(text, spans)
     for n, d in enumerate(diagnoses):
         if not d.codes:
             continue
         span = spans[n]
-        scope = [(s, e) for s, e, _ in evidence_scope(text, span, [x for j, x in enumerate(spans) if x and j != n])]             if span else None
+        scope = [(s, e) for s, e, _ in evidence_scope(text, span, neighbours[n])]             if span else None
         kept, dropped = [], []
         for i, c in enumerate(d.codes):
             q = unsupported_qualifier(c.title, text, selected=(i == 0), line_scope=scope, code=c.code)

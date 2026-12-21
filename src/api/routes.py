@@ -173,6 +173,11 @@ def submit_document(req: DocumentSubmissionRequest, response: Response, p: Princ
     """Ingest a note / prescription. Sync mode returns the result; async mode returns 202 (poll /status)."""
     if not req.text.strip():
         raise HTTPException(status_code=400, detail="Document text cannot be empty.")
+    if len(req.text) > settings.MAX_DOCUMENT_CHARS:              # RB-55: refused before anything is stored
+        raise HTTPException(status_code=413, detail={
+            "status": "text_too_long", "characters": len(req.text), "limit": settings.MAX_DOCUMENT_CHARS,
+            "message": f"Document text has {len(req.text):,} characters; the limit is {settings.MAX_DOCUMENT_CHARS:,}. "
+                       f"Nothing was stored or analysed: submit it as separate documents."})
     data = req.text.encode("utf-8")
     kind = sniff_file_type(data)                 # pasted HL7 v2 / FHIR JSON is parsed, not read as prose
     doc, created, info = _submit(data, p, content_type=kind if kind in ("hl7v2", "fhir") else "text",
@@ -542,6 +547,8 @@ OCR_NOT_PROCESSED = {
     "ocr_no_text": "OCR found no legible text; the file was stored but not processed (nothing was guessed).",
     "unreadable": "The file could not be decoded; it was stored but not processed.",
     "too_large": "The page images (or the unpacked document) exceed the size limit; the file was stored but not processed.",
+    "text_too_long": (f"The document text exceeds the {settings.MAX_DOCUMENT_CHARS:,}-character limit; the file was "
+                      f"stored but not analysed. Submit it as separate documents."),
     # Structured inputs (F1)
     "malformed_message": "The message could not be parsed; it was stored but not processed.",
     "no_clinical_text": "The message contains no clinical narrative, diagnosis, allergy or order to analyse.",
@@ -562,7 +569,8 @@ async def upload_document_endpoint(response: Response, file: UploadFile = File(.
     >25 MB 413). The original
     file is stored write-once; text comes from the PDF text layer or local OCR (E1) inside the job.
     Low-confidence OCR words are flagged (never corrected) and route the document to hold.
-    422 when no text could be obtained (`ocr_unavailable`, `ocr_no_text`, `unreadable`, `too_large`).
+    422 when no text could be obtained (`ocr_unavailable`, `ocr_no_text`, `unreadable`, `too_large`) or the
+    text is over MAX_DOCUMENT_CHARS (`text_too_long`, RB-55).
     """
     content = await file.read(MAX_UPLOAD_BYTES + 1)
     if not content:

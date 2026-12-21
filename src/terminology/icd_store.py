@@ -14,6 +14,7 @@ import json
 import re
 import sqlite3
 import threading
+from collections import OrderedDict
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
@@ -84,6 +85,11 @@ class StoreICDCatalog:
         self.overlay_rejected: List[str] = []
         self._synonyms: Dict[str, List[str]] = {}
         self._apply_overlay(overlay or [])
+        # RB-55: search_channels() is a pure function of the query once the overlay is applied (the store is
+        # read-only and the overlay is only set here), so repeated text - a long note of copied lines - is
+        # searched once. Bounded LRU; callers get copies, so nothing they change reaches the cache.
+        self._search_memo: "OrderedDict[str, Dict[str, Dict[str, Tuple[float, str]]]]" = OrderedDict()
+        self._search_memo_lock = threading.Lock()
 
     # ---------------------------------------------------------------- plumbing
     def _conn(self) -> sqlite3.Connection:
@@ -108,8 +114,19 @@ class StoreICDCatalog:
             for syn in e.get("synonyms", []):
                 self._synonyms.setdefault(_norm(syn), []).append(code)
 
+    ROW_CACHE_SIZE = 50_000
+
     def _row(self, code: str) -> Optional[sqlite3.Row]:
-        return self._conn().execute("SELECT * FROM codes WHERE code = ?", (code.upper(),)).fetchone()
+        """One codes row (read-only store, so cached: RB-55, ranking looked the same codes up ~100 times a note)."""
+        key = code.upper()
+        cache = self.__dict__.setdefault("_row_cache", {})
+        if key in cache:
+            return cache[key]
+        row = self._conn().execute("SELECT * FROM codes WHERE code = ?", (key,)).fetchone()
+        if len(cache) >= self.ROW_CACHE_SIZE:
+            cache.clear()
+        cache[key] = row
+        return row
 
     # Chapters excluded from free-text NER: external causes (20), factors influencing health
     # status / Z codes (21), special purpose U codes (22). Those are coded only from explicit lines.
@@ -241,10 +258,25 @@ class StoreICDCatalog:
     def search_candidates(self, query: str, top_k: int = 5) -> List[Dict[str, Any]]:
         return self.merge_channels(self.search_channels(query), top_k=top_k)
 
+    SEARCH_MEMO_SIZE = 4096
+
     def search_channels(self, query: str) -> Dict[str, Dict[str, Tuple[float, str]]]:
         """Per-channel best (score, match_type) per code: exact, bm25 (FTS5 + rescoring), fuzzy.
         Used as separate rankings by RRF fusion (src/coding/hybrid.py); merge_channels() gives the
-        classic single list (search_candidates)."""
+        classic single list (search_candidates). Memoised per query (RB-55); each call returns a fresh copy."""
+        with self._search_memo_lock:
+            hit = self._search_memo.get(query)
+            if hit is not None:
+                self._search_memo.move_to_end(query)
+        if hit is None:
+            hit = self._search_channels_uncached(query)
+            with self._search_memo_lock:
+                self._search_memo[query] = hit
+                while len(self._search_memo) > self.SEARCH_MEMO_SIZE:
+                    self._search_memo.popitem(last=False)
+        return {ch: dict(best) for ch, best in hit.items()}
+
+    def _search_channels_uncached(self, query: str) -> Dict[str, Dict[str, Tuple[float, str]]]:
         channels: Dict[str, Dict[str, Tuple[float, str]]] = {"exact": {}, "bm25": {}, "fuzzy": {}}
         query = _query_text(query)
         qn = _norm(query)

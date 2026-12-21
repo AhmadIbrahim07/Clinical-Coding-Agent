@@ -77,7 +77,8 @@ def test_observations_use_loinc_and_ucum():
     for o in obs:
         assert o["status"] == "preliminary" and o["meta"]["tag"][0]["code"] == "AI-generated-pending-review"
         assert o["effectiveDateTime"] == "2026-11-01"
-        assert o["subject"]["reference"].startswith("urn:uuid:patient-")
+        patient = next(e["fullUrl"] for e in bundle["entry"] if e["resource"]["resourceType"] == "Patient")
+        assert o["subject"]["reference"] == patient                # RB-47: fullUrls are real urn:uuid UUIDs
 
 
 def test_documented_egfr_has_no_guessed_loinc():

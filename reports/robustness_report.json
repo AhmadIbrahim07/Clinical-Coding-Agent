@@ -1,7 +1,7 @@
 {
   "corpus": {
     "corpus_hash": "c268887d1d56055334ace9c5fd0f8985e8c2eec06d0abac1158b2e29ce9b6b57",
-    "code": "122ca3f14a4fc082",
+    "code": "93e512a9ea18e4fc",
     "n": 2000,
     "seed": 4101,
     "profile": "dev"
@@ -20,6 +20,19 @@
         0.7964,
         0.8182
       ]
+    },
+    "icd_top1_3char": {
+      "value": 0.8988,
+      "k": 4520,
+      "n": 5029,
+      "ci95": [
+        0.8901,
+        0.9068
+      ]
+    },
+    "ece_raw": {
+      "value": 0.1103,
+      "n": 4826
     },
     "severe_alert_recall": {
       "value": 1.0,
@@ -56,10 +69,11 @@
       "scope": "INFO alerts (listed, severity not graded); not in alert_precision"
     },
     "latency_p95": {
-      "value": 1.6875,
+      "value": 2.8847,
       "n": 2000
     },
-    "latency_max": 4.8798,
+    "latency_max": 14.7664,
+    "latency_p95_excluding_llm_wait": null,
     "doc_review_or_hold": {
       "value": 0.966,
       "k": 1932,
@@ -70,26 +84,26 @@
       ]
     },
     "review_only_flagged_lines": {
-      "value": 0.0495,
-      "k": 99,
+      "value": 0.049,
+      "k": 98,
       "n": 2000,
       "ci95": [
-        0.0408,
-        0.0599
+        0.0404,
+        0.0594
       ]
     },
     "flagged_line_rate": {
       "value": 0.0342,
-      "k": 2657,
+      "k": 2655,
       "n": 77655,
       "ci95": [
-        0.033,
+        0.0329,
         0.0355
       ]
     },
     "ignored_line_rate": {
-      "value": 0.503,
-      "k": 39057,
+      "value": 0.5029,
+      "k": 39056,
       "n": 77655,
       "ci95": [
         0.4994,
@@ -97,6 +111,26 @@
       ]
     }
   },
+  "completion": {
+    "notes_completed": 2000,
+    "notes_planned": 2000,
+    "interim": false
+  },
+  "icd_error_attribution": {
+    "n": 5029,
+    "buckets": {
+      "correct": 4061,
+      "ner_miss": 60,
+      "assertion_wrong": 0,
+      "retrieval_miss": 282,
+      "cutoff_drop": 198,
+      "ranking_miss": 428,
+      "abstained": 0,
+      "wrong_code_unattributed": 0
+    }
+  },
+  "llm": null,
+  "llm_profile": null,
   "masked_by_flagged_lines": {},
   "invariants": {
     "I1": {
@@ -213,6 +247,15 @@
           0.9142
         ]
       },
+      "icd_top1_3char": {
+        "value": 0.8899,
+        "k": 291,
+        "n": 327,
+        "ci95": [
+          0.8513,
+          0.9194
+        ]
+      },
       "severe_alert_recall": {
         "value": 1.0,
         "k": 51,
@@ -286,8 +329,8 @@
           0.3777
         ]
       },
-      "latency_p95": 1.6835,
-      "latency_max": 4.514
+      "latency_p95": 3.1862,
+      "latency_max": 9.1004
     },
     "dermatology": {
       "notes": 133,
@@ -295,6 +338,15 @@
       "known_gap": 0,
       "new_failure": 0,
       "icd_top1": {
+        "value": 1.0,
+        "k": 310,
+        "n": 310,
+        "ci95": [
+          0.9878,
+          1.0
+        ]
+      },
+      "icd_top1_3char": {
         "value": 1.0,
         "k": 310,
         "n": 310,
@@ -376,8 +428,8 @@
           0.3816
         ]
       },
-      "latency_p95": 1.2725,
-      "latency_max": 2.1102
+      "latency_p95": 2.3802,
+      "latency_max": 4.7145
     },
     "emergency": {
       "notes": 133,
@@ -391,6 +443,15 @@
         "ci95": [
           0.7656,
           0.8506
+        ]
+      },
+      "icd_top1_3char": {
+        "value": 1.0,
+        "k": 324,
+        "n": 324,
+        "ci95": [
+          0.9883,
+          1.0
         ]
       },
       "severe_alert_recall": {
@@ -466,8 +527,8 @@
           0.6277
         ]
       },
-      "latency_p95": 1.7707,
-      "latency_max": 3.036
+      "latency_p95": 2.4101,
+      "latency_max": 6.6003
     },
     "endocrine": {
       "notes": 134,
@@ -475,6 +536,15 @@
       "known_gap": 0,
       "new_failure": 0,
       "icd_top1": {
+        "value": 0.862,
+        "k": 306,
+        "n": 355,
+        "ci95": [
+          0.8222,
+          0.894
+        ]
+      },
+      "icd_top1_3char": {
         "value": 0.862,
         "k": 306,
         "n": 355,
@@ -514,10 +584,10 @@
       "dx_abstention": {
         "value": 0.0052,
         "k": 2,
-        "n": 382,
+        "n": 383,
         "ci95": [
           0.0014,
-          0.0189
+          0.0188
         ]
       },
       "doc_review_or_hold": {
@@ -539,25 +609,25 @@
         ]
       },
       "flagged_line_rate": {
-        "value": 0.0782,
-        "k": 168,
+        "value": 0.0777,
+        "k": 167,
         "n": 2149,
         "ci95": [
-          0.0676,
-          0.0903
+          0.0671,
+          0.0898
         ]
       },
       "ignored_line_rate": {
-        "value": 0.3625,
-        "k": 779,
+        "value": 0.362,
+        "k": 778,
         "n": 2149,
         "ci95": [
-          0.3424,
-          0.383
+          0.342,
+          0.3826
         ]
       },
-      "latency_p95": 1.4127,
-      "latency_max": 1.5968
+      "latency_p95": 2.253,
+      "latency_max": 3.1996
     },
     "geriatrics": {
       "notes": 133,
@@ -571,6 +641,15 @@
         "ci95": [
           0.627,
           0.7229
+        ]
+      },
+      "icd_top1_3char": {
+        "value": 0.7928,
+        "k": 287,
+        "n": 362,
+        "ci95": [
+          0.7481,
+          0.8314
         ]
       },
       "severe_alert_recall": {
@@ -646,8 +725,8 @@
           0.385
         ]
       },
-      "latency_p95": 1.7797,
-      "latency_max": 3.778
+      "latency_p95": 3.2327,
+      "latency_max": 8.0048
     },
     "gi": {
       "notes": 134,
@@ -661,6 +740,15 @@
         "ci95": [
           0.612,
           0.7088
+        ]
+      },
+      "icd_top1_3char": {
+        "value": 0.956,
+        "k": 348,
+        "n": 364,
+        "ci95": [
+          0.9298,
+          0.9728
         ]
       },
       "severe_alert_recall": {
@@ -736,8 +824,8 @@
           0.5297
         ]
       },
-      "latency_p95": 2.3791,
-      "latency_max": 4.8798
+      "latency_p95": 3.5472,
+      "latency_max": 14.7664
     },
     "infection": {
       "notes": 133,
@@ -745,6 +833,15 @@
       "known_gap": 0,
       "new_failure": 0,
       "icd_top1": {
+        "value": 0.9592,
+        "k": 329,
+        "n": 343,
+        "ci95": [
+          0.9327,
+          0.9755
+        ]
+      },
+      "icd_top1_3char": {
         "value": 0.9592,
         "k": 329,
         "n": 343,
@@ -826,8 +923,8 @@
           0.3799
         ]
       },
-      "latency_p95": 1.3027,
-      "latency_max": 4.4323
+      "latency_p95": 2.1886,
+      "latency_max": 4.5724
     },
     "msk": {
       "notes": 133,
@@ -835,6 +932,15 @@
       "known_gap": 0,
       "new_failure": 0,
       "icd_top1": {
+        "value": 0.955,
+        "k": 297,
+        "n": 311,
+        "ci95": [
+          0.9259,
+          0.973
+        ]
+      },
+      "icd_top1_3char": {
         "value": 0.955,
         "k": 297,
         "n": 311,
@@ -916,8 +1022,8 @@
           0.3722
         ]
       },
-      "latency_p95": 1.5873,
-      "latency_max": 2.7767
+      "latency_p95": 2.7636,
+      "latency_max": 5.7458
     },
     "neuro": {
       "notes": 133,
@@ -931,6 +1037,15 @@
         "ci95": [
           0.8372,
           0.9086
+        ]
+      },
+      "icd_top1_3char": {
+        "value": 0.8988,
+        "k": 293,
+        "n": 326,
+        "ci95": [
+          0.8612,
+          0.927
         ]
       },
       "severe_alert_recall": {
@@ -1006,8 +1121,8 @@
           0.4006
         ]
       },
-      "latency_p95": 1.5154,
-      "latency_max": 3.096
+      "latency_p95": 2.8635,
+      "latency_max": 5.544
     },
     "obstetrics": {
       "notes": 133,
@@ -1021,6 +1136,15 @@
         "ci95": [
           0.698,
           0.793
+        ]
+      },
+      "icd_top1_3char": {
+        "value": 0.9403,
+        "k": 299,
+        "n": 318,
+        "ci95": [
+          0.9086,
+          0.9614
         ]
       },
       "severe_alert_recall": {
@@ -1096,8 +1220,8 @@
           0.3493
         ]
       },
-      "latency_p95": 1.7274,
-      "latency_max": 2.1889
+      "latency_p95": 3.0055,
+      "latency_max": 3.987
     },
     "oncology": {
       "notes": 133,
@@ -1111,6 +1235,15 @@
         "ci95": [
           0.1233,
           0.2054
+        ]
+      },
+      "icd_top1_3char": {
+        "value": 0.5948,
+        "k": 182,
+        "n": 306,
+        "ci95": [
+          0.5389,
+          0.6483
         ]
       },
       "severe_alert_recall": {
@@ -1186,8 +1319,8 @@
           0.5945
         ]
       },
-      "latency_p95": 2.1281,
-      "latency_max": 4.0306
+      "latency_p95": 3.2557,
+      "latency_max": 6.153
     },
     "paediatrics": {
       "notes": 133,
@@ -1195,6 +1328,15 @@
       "known_gap": 0,
       "new_failure": 0,
       "icd_top1": {
+        "value": 0.9051,
+        "k": 286,
+        "n": 316,
+        "ci95": [
+          0.8677,
+          0.9327
+        ]
+      },
+      "icd_top1_3char": {
         "value": 0.9051,
         "k": 286,
         "n": 316,
@@ -1276,8 +1418,8 @@
           0.3876
         ]
       },
-      "latency_p95": 1.6445,
-      "latency_max": 2.6308
+      "latency_p95": 2.7784,
+      "latency_max": 4.0101
     },
     "psych": {
       "notes": 133,
@@ -1285,6 +1427,15 @@
       "known_gap": 0,
       "new_failure": 0,
       "icd_top1": {
+        "value": 0.9217,
+        "k": 306,
+        "n": 332,
+        "ci95": [
+          0.8877,
+          0.946
+        ]
+      },
+      "icd_top1_3char": {
         "value": 0.9217,
         "k": 306,
         "n": 332,
@@ -1366,8 +1517,8 @@
           0.3605
         ]
       },
-      "latency_p95": 1.5756,
-      "latency_max": 2.8422
+      "latency_p95": 2.6005,
+      "latency_max": 4.6245
     },
     "renal": {
       "notes": 134,
@@ -1381,6 +1532,15 @@
         "ci95": [
           0.7394,
           0.8243
+        ]
+      },
+      "icd_top1_3char": {
+        "value": 0.9134,
+        "k": 327,
+        "n": 358,
+        "ci95": [
+          0.8797,
+          0.9383
         ]
       },
       "severe_alert_recall": {
@@ -1430,21 +1590,21 @@
         ]
       },
       "review_only_flagged_lines": {
-        "value": 0.0149,
-        "k": 2,
+        "value": 0.0075,
+        "k": 1,
         "n": 134,
         "ci95": [
-          0.0041,
-          0.0528
+          0.0013,
+          0.0411
         ]
       },
       "flagged_line_rate": {
-        "value": 0.0888,
-        "k": 189,
+        "value": 0.0883,
+        "k": 188,
         "n": 2128,
         "ci95": [
-          0.0775,
-          0.1017
+          0.077,
+          0.1012
         ]
       },
       "ignored_line_rate": {
@@ -1456,8 +1616,8 @@
           0.3573
         ]
       },
-      "latency_p95": 1.5256,
-      "latency_max": 2.6582
+      "latency_p95": 2.5866,
+      "latency_max": 4.6489
     },
     "respiratory": {
       "notes": 134,
@@ -1465,6 +1625,15 @@
       "known_gap": 0,
       "new_failure": 0,
       "icd_top1": {
+        "value": 0.8886,
+        "k": 335,
+        "n": 377,
+        "ci95": [
+          0.8528,
+          0.9165
+        ]
+      },
+      "icd_top1_3char": {
         "value": 0.8886,
         "k": 335,
         "n": 377,
@@ -1546,11 +1715,16 @@
           0.3766
         ]
       },
-      "latency_p95": 1.5973,
-      "latency_max": 2.3528
+      "latency_p95": 2.9226,
+      "latency_max": 4.0603
     }
   },
   "known_gaps": [],
   "stale_registry_entries": [],
-  "latency_violation": null
+  "latency_violation": null,
+  "label": {
+    "postfix": false,
+    "frozen": null,
+    "sample": null
+  }
 }

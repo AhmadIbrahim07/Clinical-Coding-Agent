@@ -45,7 +45,7 @@ FIXED_PHRASES = re.compile(
 
 # Two findings with an ICD-10-CM combination code (R11.2 "Nausea with vomiting"). Kept together only
 # when affirmed: right after a negation cue ("no nausea and vomiting") the line keeps the ordinary
-# split, so the second finding is flagged as an ambiguous scope instead of being silently negated.
+# split, and the cue covers both parts (list scope, flagged assertion_inherited_from_list; fixes-9).
 COMBINATION_PHRASES = re.compile(r"\bnausea\s+and\s+vomiting\b", re.IGNORECASE)
 _NEGATION_BEFORE = re.compile(r"(?:\b(?:no|not|denies|denied|without|negative\s+for|absence\s+of)|\bw/o)\s*$",
                               re.IGNORECASE)

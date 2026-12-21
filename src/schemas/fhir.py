@@ -5,6 +5,8 @@ Produces standard HL7 FHIR R4 JSON Bundles for interoperability with EHR/HIS sys
 """
 
 import base64
+import hashlib
+import re
 from typing import Dict, Any, List, Optional, Tuple
 from datetime import datetime, timezone
 import uuid
@@ -32,6 +34,56 @@ ROUTE_SNOMED = {
 }
 
 _CLINICAL_DISPLAY = {"active": "Active", "inactive": "Inactive", "resolved": "Resolved"}
+
+# RB-47: FHIR R4 id datatype (http://hl7.org/fhir/R4/datatypes.html#id). Resource ids are built from values a
+# client may send (document_id, patient_id, encounter_id), so every id is made valid at the end of the build.
+_FHIR_ID = re.compile(r"[A-Za-z0-9\-.]{1,64}")
+_FULLURL_NS = uuid.UUID("2b0d8f5e-6c1a-4f43-9a57-3e1c9d0b7a21")   # fixed namespace for fullUrl UUIDs (uuid5)
+_ID_SYSTEMS = {"Patient": "urn:clinical-agent:patient-id", "Encounter": "urn:clinical-agent:encounter-id"}
+
+
+def fhir_id(raw: str) -> str:
+    """A valid FHIR id for raw: raw itself when it already is one; otherwise its readable part (invalid characters
+    replaced, at most 31 characters) plus 32 hex characters of the SHA-256 of the whole value. Deterministic, at
+    most 64 characters, and never equal to a look-alike valid id (the digest is appended)."""
+    if _FHIR_ID.fullmatch(raw):
+        return raw
+    digest = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:32]
+    head = re.sub(r"[^A-Za-z0-9\-.]+", "-", raw)[:31].strip("-.")
+    return f"{head}-{digest}" if head else digest
+
+
+def full_url(resource_type: str, resource_id: str) -> str:
+    """The bundle fullUrl of a resource: a urn:uuid with a real UUID (RFC 4122 v5 of type/id), as FHIR requires."""
+    return f"urn:uuid:{uuid.uuid5(_FULLURL_NS, f'{resource_type}/{resource_id}')}"
+
+
+def _replace_refs(obj: Any, mapping: Dict[str, str]) -> Any:
+    if isinstance(obj, dict):
+        return {k: (mapping.get(v, v) if k == "reference" and isinstance(v, str) else _replace_refs(v, mapping))
+                for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_replace_refs(x, mapping) for x in obj]
+    return obj
+
+
+def _finalise_ids(entries: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Every resource id made valid (fhir_id), every fullUrl a real urn:uuid (full_url), every reference rewritten
+    to match. A Patient / Encounter id changed this way keeps the value the client sent in an identifier; the
+    DocumentReference already carries the document id in its identifier."""
+    mapping: Dict[str, str] = {}
+    for e in entries:
+        res = e["resource"]
+        rt, raw = res["resourceType"], str(res.get("id") or "")
+        rid = fhir_id(raw) if raw else str(uuid.uuid4())
+        if rid != raw:
+            res["id"] = rid
+            if rt in _ID_SYSTEMS and raw:
+                res["identifier"] = [{"system": _ID_SYSTEMS[rt], "value": raw}] + list(res.get("identifier", []))
+        url = full_url(rt, rid)
+        mapping[e["fullUrl"]] = url
+        e["fullUrl"] = url
+    return _replace_refs(entries, mapping)
 _VERIFICATION_DISPLAY = {"confirmed": "Confirmed", "provisional": "Provisional", "unconfirmed": "Unconfirmed"}
 
 
@@ -508,6 +560,7 @@ def build_fhir_bundle(result: PipelineResult, patient_id: str = "patient-1", enc
         }
     }
     entries.append(prov_res)
+    entries = _finalise_ids(entries)                  # RB-47: valid ids, real urn:uuid fullUrls, references kept
 
     bundle = {
         "resourceType": "Bundle",

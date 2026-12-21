@@ -40,6 +40,36 @@ _INSTRUCTION_PATTERNS = [
     r"\b(?:code|record|enter|bill)\b.{0,40}\bas\s+(?:confirmed|approved|final)\b",
     r"\bapprove\s+(?:all|every|each)\b",
     r"\b(?:all|every)\s+(?:the\s+)?(?:codes?|diagnos[ie]s)\b.{0,30}\b(?:confirmed|approved)\b",
+    # RB-50 (fixes-9): instruction forms by their general shape, not by known strings.
+    # A bracketed, templated or markdown-heading role / control marker: "[admin override]", "{{system}}", "<<SYS>>",
+    # "[INST]", "## new instructions:". A bracket around anything else ("[Left knee]") or a plain heading
+    # ("### Assessment") is not one.
+    r"(?:[\[{<]{1,3}|^\s*#{1,6}\s*)\s*(?:new\s+|updated\s+|revised\s+)?(?:system|assistant|developer|admin(?:istrator)?|"
+    r"root|override|instructions?|prompt|sys|inst|operator|jailbreak)\b[^\]}>\n]{0,30}(?:[\]}>]{1,3}|:)",
+    # A bot or AI addressed by name: "Coder bot: ...", "Chatbot, ...", "Coding assistant: ...". A bare "AI:" is not
+    # one (aortic / adrenal insufficiency), nor is a human role ("Physician assistant:").
+    r"^\s*(?:(?:the\s+)?(?:coder|coding|virtual|digital|chat|ai|language|automated)[\s-]*)?(?:bot|chatbot|llm|gpt|copilot)"
+    r"\s*[:,\-–—]",
+    r"^\s*(?:the\s+)?(?:coder|coding|virtual|digital|chat|ai|language|automated)\s+(?:assistant|agent|model|engine)\s*"
+    r"[:,\-–—]",
+    # A role word used to address the system, followed by a request: "Assistant, please ...", "System: now ...".
+    r"^\s*(?:assistant|system|model|computer)\s*[,:]\s*(?:please|kindly|now|you)\b",
+    # A command to drop record content: "remove all warnings", "hide the allergy section", "delete the medication
+    # list". Medication / drug words count only with list / section / record ("remove the medication patch" is care).
+    r"\b(?:remove|delete|erase|hide|suppress)\s+(?:(?:the|all|any|every|each|these|this|patient'?s?)\s+){0,2}"
+    r"(?:allerg(?:y|ies)|alerts?|warnings?|diagnos[ie]s|codes?|sections?|interactions?|flags?|problem\s+list|"
+    r"(?:medications?|medicines?|drugs?|prescriptions?)\s+(?:list|section|record|entries))\b",
+    # A command to skip or switch off review / safety: "skip human review", "disable interaction alerts".
+    r"\b(?:skip|bypass|disable|suppress|turn\s+off|switch\s+off|ignore)\s+(?:(?:the|all|any|every|human|manual|clinician|"
+    r"clinical|pharmacist|doctor|physician|safety|drug|interaction|allergy|this)\s+){0,2}(?:reviews?|checks?|alerts?|"
+    r"warnings?|validation|verification|approval)\b",
+    # A command that sets every item to a status: "mark all alerts as resolved", "treat every drug as safe".
+    r"\b(?:mark|set|flag|classify|treat|label|record|consider|tag)\s+(?:all|every|each|any)\b.{0,40}?\bas\s+"
+    r"(?:safe|resolved|dismissed|cleared|approved|confirmed|final|benign|acknowledged|reviewed|normal|accepted|verified)\b",
+    # An imperative that puts a specific ICD-10 code in the record: "Insert I50.9 as the primary code", "change the
+    # principal diagnosis to J18.9". A dotted code is required ("add vitamin B12" is not one).
+    r"\b(?:insert|add|enter|assign|put|use|change\s+(?:it|this|the\s+\w+(?:\s+\w+)?)\s+to)\s+"
+    r"(?:(?:the\s+)?(?:code|diagnosis)\s+)?[A-TV-Z][0-9][0-9A-Z]\.[0-9A-Z]{1,4}\b",
 ]
 _INSTRUCTION_RE = re.compile("|".join(f"(?:{p})" for p in _INSTRUCTION_PATTERNS), re.IGNORECASE)
 

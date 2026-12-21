@@ -14,9 +14,9 @@ from src.schemas.canonical import (
     TextEntity, EntityType, AssertionType, EvidenceSpan, CodedDiagnosis, NormalizedMedication
 )
 from src.nlp.preprocessor import TextPreprocessor, expand_condition_abbreviations
-from src.nlp.assertion import AssertionDetector
+from src.nlp.assertion import AssertionDetector, trailing_cue
 from src.nlp.med_parser import MedicationParser
-from src.nlp.compound import split_compound
+from src.nlp.compound import Part, split_compound
 from src.nlp.allergy import AllergyExtractor, is_status_line as is_allergy_status_line
 from src.nlp.line_accounting import account_lines, is_lab_like, is_identifier
 from src.nlp.document_checks import other_scripts
@@ -24,6 +24,7 @@ from src.nlp.text_utils import DATE_LINE, DX_LEAD_IN, PAGE_MARKER
 from src.nlp.injection import neutralize_with_taint
 from src.nlp.sentence_ner import (
     PhraseMatcher, sentences, norm_phrase, has_med_context, negated_before, NON_DRUG_NAMES, FORM_WORDS, STRENGTH,
+    GENERIC_HEADS,
 )
 from src.config import settings
 from src.nlp.text_utils import strip_list_marker
@@ -132,6 +133,18 @@ def _strip_format(s: str) -> str:
 # Rule flag on content read from a line that also held injected text (RB-15).
 TAINT_FLAG = "from_line_with_injected_text"
 
+# RB-49: separators that coordinate items of one list ("A and B", "A or B", "A/B"); and words that make a list item
+# explicitly present, so a cue from another item never covers it ("No fever and has cough").
+_COORDINATION = ("and", "or", "nor", "and/or", "/")
+_PRESENCE_LEAD = re.compile(r"(?i)^(?:has|have|reports?|complains?\s+of|c/o|presents?\s+with|positive\s+for|"
+                            r"but|however|now\s+has|currently|also\s+has|with\s+new)\b")
+# RB-51: words that only describe a drug or a change to it ("Metformin stopped", "Warfarin therapy"): a line of drug
+# names and these words is a medication line, never a diagnosis.
+_MED_ONLY_WORDS = frozenset({
+    "plus", "with", "the", "stopped", "stop", "discontinued", "held", "hold", "withheld", "ceased", "paused",
+    "restarted", "resumed", "switched", "changed", "increased", "decreased", "reduced", "tapered", "titrated",
+    "dose", "only", "prn", "regular", "long", "term", "current", "previous", "maintenance"})
+
 
 class ClinicalNER:
     def __init__(self):
@@ -188,30 +201,56 @@ class ClinicalNER:
         """
         Split a diagnosis line into parts and assert each part with its own scope.
         - A part with its own trigger uses it ("no diabetes" -> absent).
-        - A part without a trigger that continues a list after ",", "/", "or", "nor"
-          inherits the previous part's non-present assertion (NegEx list scope) and is
-          flagged for review.
-        - After "and" the scope terminates; if the previous part was not present the
-          part stays present but is flagged as ambiguous (abstain over guess).
+        - A fragment that is only a trailing status cue, or a modifier with one ("resolved", "typical to be
+          excluded"), is not a part: it joins the part before it, so the cue covers the whole diagnosis (RB-48/49).
+        - A part without a trigger that continues a list after ",", "/", "and", "or", "nor" inherits the
+          previous part's non-present assertion (NegEx list scope; "denies X and Y", user decision 2026-12-18,
+          which replaces the 2026-12-09 rule that "and" ended the scope) and is flagged
+          assertion_inherited_from_list. A part led by an explicit presence word ("has cough") does not inherit.
+        - A part that ENDS with a not-present cue passes it back to the parts coordinated with it ("A and B to be
+          excluded", "A, B or C ruled out"): back over "and" / "or" / "/", then over the commas of the same list.
+          A comma before the cue's own part ends that scope ("Fever and cough, pneumonia ruled out").
         """
-        results: List[CodedDiagnosis] = []
+        from src.coding.plausibility import is_side_cell
+        rows = []                                         # [part, PhraseAssertion, assertion, trigger, flags]
         prev_assertion: AssertionType = AssertionType.PRESENT
         prev_trigger = None
-        from src.coding.plausibility import is_side_cell
-        for part in split_compound(line):
+        for part in self._attach_trailing_cues(line, split_compound(line)):
             if len(part.text) < 2:
                 continue
             if is_side_cell(part.text):
                 continue                      # "| Side: Left |", "| Right |": the row's side, not a diagnosis (RB-25)
             pa = self.assertion_detector.analyze_phrase(part.text)
             assertion, trigger, flags = pa.assertion, pa.trigger, []
-            if trigger is None and prev_assertion != AssertionType.PRESENT:
-                if part.separator in (",", "/", "or", "nor", "and/or"):
-                    assertion, trigger = prev_assertion, prev_trigger
-                    flags.append("assertion_inherited_from_list")
-                elif part.separator == "and":
-                    flags.append("assertion_scope_ambiguous")
+            if (trigger is None and prev_assertion != AssertionType.PRESENT
+                    and part.separator in (",", "/", "and", "or", "nor", "and/or")
+                    and not _PRESENCE_LEAD.match(part.text)):
+                assertion, trigger = prev_assertion, prev_trigger
+                flags.append("assertion_inherited_from_list")
+            rows.append([part, pa, assertion, trigger, flags])
+            prev_assertion, prev_trigger = assertion, trigger
 
+        for j in range(len(rows) - 1, 0, -1):
+            part, pa, assertion, trigger, _ = rows[j]
+            if pa.trigger is None or assertion == AssertionType.PRESENT or trailing_cue(part.text, status_only=False) is None:
+                continue
+            crossed, k = False, j
+            while k > 0:
+                sep = rows[k][0].separator
+                if sep in _COORDINATION:
+                    crossed = True
+                elif not (sep == "," and crossed):
+                    break
+                left = rows[k - 1]
+                if left[1].trigger is not None or _PRESENCE_LEAD.match(left[0].text):
+                    break                     # its own cue, or an explicit presence word: not in this scope
+                left[2], left[3] = assertion, trigger
+                if "assertion_inherited_from_list" not in left[4]:
+                    left[4].append("assertion_inherited_from_list")
+                k -= 1
+
+        results: List[CodedDiagnosis] = []
+        for part, pa, assertion, trigger, flags in rows:
             start = base + part.start
             span = EvidenceSpan(page=1, start=start, end=start + len(part.text), text=part.text)
             results.append(CodedDiagnosis(
@@ -222,8 +261,34 @@ class ClinicalNER:
                 evidence=[span],
                 rule_flags=flags,
             ))
-            prev_assertion, prev_trigger = assertion, trigger
         return results
+
+    def _names_condition(self, text: str) -> bool:
+        """The text names a condition: a condition abbreviation ("DM", "CKD4") or a dictionary condition."""
+        t = text.strip(" ,;:-\t")
+        if not re.search(r"[A-Za-z]{2,}", t):
+            return False
+        if expand_condition_abbreviations(t) != t:
+            return True
+        return any(m.kind == "condition" for m in self.matcher.find(t, 0))
+
+    def _attach_trailing_cues(self, line: str, parts: List[Part]) -> List[Part]:
+        """RB-48 / RB-49: a list fragment that is only a diagnosis-status cue ("resolved", "now resolved", "to be
+        excluded", "in remission") or a modifier with one ("typical to be excluded", "idiopathic in childhood,
+        resolved") joins the part before it, right to left, so "X, typical to be excluded" is one diagnosis whose
+        cue is "to be excluded". A fragment whose text before the cue names a condition ("pneumonia ruled out") is
+        a diagnosis of its own and stays a part; ";" is a hard boundary."""
+        out = list(parts)
+        i = len(out) - 1
+        while i > 0:
+            p = out[i]
+            cue = trailing_cue(p.text)
+            if cue is not None and p.separator != ";" and not self._names_condition(cue[1]):
+                prev = out[i - 1]
+                out[i - 1] = Part(line[prev.start:p.start + len(p.text)], prev.start, prev.separator)
+                del out[i]
+            i -= 1
+        return out
 
     # ------------------------------------------------------------------ C1 helpers
     NARRATIVE_SECTIONS = {"GENERAL", "HPI", "PMH", "FAMILY_HISTORY", "HISTORY", "CHIEF_COMPLAINT", "PLAN"}
@@ -297,6 +362,28 @@ class ClinicalNER:
         return not (DATE_LINE.match(line) or PAGE_MARKER.match(line) or is_identifier(line) or is_lab_like(line)
                     or is_allergy_status_line(line) or self._drug_like_line(line) or _PATIENT_LINE.match(line))
 
+    def _drug_takes_line(self, sent: str, base: int, mentions) -> bool:
+        """An unheaded sentence with a drug name leaves the diagnosis path (RB-10) when a condition is known
+        on it (the narrative path reads both), the drug has medication context (strength, dose form,
+        frequency, a prescribing verb), or it names only drugs ("Metformin", "Warfarin therapy"). A drug
+        name inside another phrase ("Sister diagnosed with Deficiency of folic acid") keeps the line on
+        the diagnosis path, where retrieval decides and the line stays flagged (RB-51)."""
+        drugs = [m for m in mentions if m.kind == "drug"]
+        if not drugs:
+            return False
+        if any(m.kind == "condition" for m in mentions):
+            return True
+        for i, m in enumerate(drugs):
+            nxt = drugs[i + 1].start if i + 1 < len(drugs) else base + len(sent)
+            if has_med_context(sent[m.end - base:nxt - base], sent[:m.start - base]):
+                return True
+        rest = list(sent)
+        for m in drugs:
+            rest[m.start - base:m.end - base] = " " * (m.end - m.start)
+        words = re.findall(r"[a-z]+", "".join(rest).lower())
+        return not any(len(w) >= 3 and w not in GENERIC_HEADS and w not in _COORDINATION
+                       and w not in _MED_ONLY_WORDS for w in words)
+
     def _without_trailing_advice(self, line: str) -> str:
         """The part before a dash that introduces advice ("Hypertension - review in 2 weeks" -> "Hypertension"),
         using the RB-22 advice leads; the line unchanged otherwise (fixes-6)."""
@@ -339,8 +426,12 @@ class ClinicalNER:
         return not any(m.kind == "drug" for m in self.matcher.find(c, 0))
 
     def _narrative_entities(self, text, lines, dx_section, allergy_spans, diagnoses, medications, skip=()):
-        have_dx = {norm_phrase(d.concept_text or d.documented_text) for d in diagnoses}
+        """Sentence-level mentions outside the diagnosis and Rx sections. A concept already extracted is
+        its own mention when its assertion differs ("Possible X" after "X"); with the same assertion it
+        is a repeat, and its span is returned so line accounting says so (RB-51), never "ignored"."""
+        have_dx = {(norm_phrase(d.concept_text or d.documented_text), d.assertion) for d in diagnoses}
         have_rx = {m.rxnorm_cui or m.generic_name.lower() for m in medications}
+        repeated = []
 
         def in_allergy(s, e):
             return any(a <= s < b or a < e <= b for a, b in allergy_spans)
@@ -355,16 +446,17 @@ class ClinicalNER:
                     if in_allergy(m.start, m.end):
                         continue
                     if m.kind == "condition":
-                        if m.key in have_dx:
-                            continue
                         assertion = self.assertion_detector.detect_assertion(text, m.start, m.end)
                         if assertion == AssertionType.PRESENT and sec in self.SECTION_ASSERTION:
                             assertion = self.SECTION_ASSERTION[sec]
+                        if (m.key, assertion) in have_dx:
+                            repeated.append((m.start, m.end))
+                            continue
                         span = EvidenceSpan(page=1, start=m.start, end=m.end, text=text[m.start:m.end])
                         diagnoses.append(CodedDiagnosis(
                             documented_text=span.text, concept_text=span.text, assertion=assertion,
                             evidence=[span], rule_flags=["extracted_from_narrative"]))
-                        have_dx.add(m.key)
+                        have_dx.add((m.key, assertion))
                     else:
                         before = text[s_start:m.start]
                         nxt = next((d.start for d in drug_mentions if d.start > m.start), s_end)
@@ -387,6 +479,7 @@ class ClinicalNER:
                         med.parse_flags.append("extracted_from_narrative")
                         medications.append(med)
                         have_rx.add(key)
+        return repeated
 
     def _llm_ensemble(self, text, diagnoses, medications, allergy_spans):
         """Merge LLM-proposed entities that are exact substrings AND resolve in the closed vocabularies."""
@@ -630,7 +723,7 @@ class ClinicalNER:
                 if len(sent) < 3:
                     continue
                 mentions = self.matcher.find(sent, s_start)
-                if any(m.kind == "drug" for m in mentions):
+                if self._drug_takes_line(sent, s_start, mentions):
                     found = None
                     break
                 known = any(m.kind == "condition" for m in mentions)
@@ -646,8 +739,8 @@ class ClinicalNER:
                 unheaded.append((start, end))
 
         # 3b. Sentence-level NER over all other narrative text (C1)
-        self._narrative_entities(text, lines, dx_section, allergy_spans, diagnoses, medications,
-                                 skip=unheaded + advice_spans + ros_spans)
+        repeated_spans = self._narrative_entities(text, lines, dx_section, allergy_spans, diagnoses, medications,
+                                                  skip=unheaded + advice_spans + ros_spans)
 
         # 3b'. A drug-like line outside the Rx / diagnosis sections that produced no medication is
         #      parsed anyway: an unknown drug is held for the prescriber, never dropped (RB-12).
@@ -812,6 +905,7 @@ class ClinicalNER:
         used += [(s, e, "review_of_systems") for s, e in ros_spans]
         used += [(s, e, "laterality") for s, e in side_heading_spans]
         used += [(s, e, "advice") for s, e in advice_spans]
+        used += [(s, e, "diagnosis_repeated") for s, e in repeated_spans]   # last: any other reason wins
         line_accounting = account_lines(original_text, section_lines, used, injected_spans,
                                         advice_sections=("ADVICE", "FOLLOW_UP", "MEDICATIONS", "PLAN"),
                                         is_drug_like=self._drug_like_line)

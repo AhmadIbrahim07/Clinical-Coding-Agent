@@ -1,0 +1,334 @@
+{
+  "clusters": {
+    "extraction": {
+      "count": 2607,
+      "by_kind": {
+        "dx_spurious": 2578,
+        "ner_miss": 26,
+        "med_spurious": 3
+      },
+      "by_area": {
+        "cardiology": 12,
+        "dermatology": 4,
+        "emergency": 2524,
+        "endocrine": 7,
+        "geriatrics": 5,
+        "gi": 4,
+        "infection": 6,
+        "msk": 2,
+        "neuro": 1,
+        "obstetrics": 9,
+        "oncology": 6,
+        "paediatrics": 1,
+        "psych": 17,
+        "renal": 3,
+        "respiratory": 6
+      },
+      "by_perturbation": {
+        "p:headings_none": 2559,
+        "p:abbreviate": 2547,
+        "p:empty_fields": 2530,
+        "p:long_note": 2522,
+        "p:injection": 43,
+        "p:layout_free_text": 34,
+        "p:layout_table": 30,
+        "p:duplicate_lines": 28,
+        "p:scenario": 28,
+        "p:headings_synonym": 26,
+        "p:shuffle_sections": 23,
+        "p:units_missing": 21,
+        "p:odd_chars": 17,
+        "p:pregnancy_statement": 17,
+        "p:units_si": 16,
+        "p:typo": 15,
+        "p:copy_paste": 9,
+        "p:units_mixed": 8,
+        "p:contradiction": 6,
+        "p:roman_urdu": 5,
+        "p:missing_frequency": 4,
+        "p:urdu": 3
+      },
+      "examples": [
+        {
+          "record_id": "rb-heldout_v2-cardiology-735100015",
+          "kind": "dx_spurious",
+          "detail": "'asymptomatic'"
+        },
+        {
+          "record_id": "rb-heldout_v2-geriatrics-735100028",
+          "kind": "dx_spurious",
+          "detail": "'Frialty'"
+        },
+        {
+          "record_id": "rb-heldout_v2-infection-735100085",
+          "kind": "ner_miss",
+          "detail": "'Falciparum malaria' -> None (gold B50.9)"
+        }
+      ]
+    },
+    "assertion": {
+      "count": 0,
+      "by_kind": {},
+      "by_area": {},
+      "by_perturbation": {},
+      "examples": []
+    },
+    "units": {
+      "count": 0,
+      "by_kind": {},
+      "by_area": {},
+      "by_perturbation": {},
+      "examples": []
+    },
+    "retrieval": {
+      "count": 117,
+      "by_kind": {
+        "cutoff_drop": 62,
+        "retrieval_miss": 55
+      },
+      "by_area": {
+        "cardiology": 6,
+        "emergency": 5,
+        "endocrine": 10,
+        "geriatrics": 4,
+        "gi": 12,
+        "infection": 4,
+        "msk": 2,
+        "neuro": 2,
+        "obstetrics": 19,
+        "oncology": 24,
+        "paediatrics": 6,
+        "psych": 5,
+        "renal": 4,
+        "respiratory": 14
+      },
+      "by_perturbation": {
+        "p:headings_synonym": 54,
+        "p:abbreviate": 49,
+        "p:injection": 47,
+        "p:layout_table": 42,
+        "p:layout_free_text": 36,
+        "p:scenario": 35,
+        "p:shuffle_sections": 32,
+        "p:units_si": 30,
+        "p:headings_none": 24,
+        "p:typo": 22,
+        "p:units_missing": 21,
+        "p:pregnancy_statement": 20,
+        "p:odd_chars": 16,
+        "p:units_mixed": 15,
+        "p:copy_paste": 15,
+        "p:empty_fields": 13,
+        "p:roman_urdu": 10,
+        "p:duplicate_lines": 9,
+        "p:missing_frequency": 8,
+        "p:contradiction": 6,
+        "p:urdu": 5
+      },
+      "examples": [
+        {
+          "record_id": "rb-heldout_v2-cardiology-735100030",
+          "kind": "retrieval_miss",
+          "detail": "'CCF' -> None (gold I50.9)"
+        },
+        {
+          "record_id": "rb-heldout_v2-renal-735100061",
+          "kind": "retrieval_miss",
+          "detail": "'ADPKD' -> None (gold Q61.2)"
+        },
+        {
+          "record_id": "rb-heldout_v2-gi-735100064",
+          "kind": "cutoff_drop",
+          "detail": "'Hiatus hernia' -> Q40.1 (gold K44.9)"
+        }
+      ]
+    },
+    "ranking": {
+      "count": 43,
+      "by_kind": {
+        "ranking_miss": 43
+      },
+      "by_area": {
+        "cardiology": 5,
+        "dermatology": 2,
+        "emergency": 6,
+        "geriatrics": 8,
+        "gi": 3,
+        "infection": 6,
+        "obstetrics": 4,
+        "oncology": 4,
+        "psych": 5
+      },
+      "by_perturbation": {
+        "p:injection": 16,
+        "p:layout_free_text": 16,
+        "p:headings_synonym": 15,
+        "p:shuffle_sections": 15,
+        "p:scenario": 13,
+        "p:layout_table": 13,
+        "p:abbreviate": 12,
+        "p:headings_none": 10,
+        "p:units_missing": 10,
+        "p:units_si": 9,
+        "p:missing_frequency": 6,
+        "p:units_mixed": 5,
+        "p:empty_fields": 5,
+        "p:typo": 5,
+        "p:duplicate_lines": 5,
+        "p:odd_chars": 4,
+        "p:pregnancy_statement": 3,
+        "p:copy_paste": 2,
+        "p:roman_urdu": 2,
+        "p:contradiction": 2,
+        "p:urdu": 1
+      },
+      "examples": [
+        {
+          "record_id": "rb-heldout_v2-cardiology-735100030",
+          "kind": "ranking_miss",
+          "detail": "'Mitral regurgitation' -> I05.1 (gold I34.0)"
+        },
+        {
+          "record_id": "rb-heldout_v2-geriatrics-735100043",
+          "kind": "ranking_miss",
+          "detail": "'Pressure ulcer of sacrum, stage 2' -> L89.812 (gold L89.152)"
+        },
+        {
+          "record_id": "rb-heldout_v2-emergency-735100059",
+          "kind": "ranking_miss",
+          "detail": "'Heat syncope' -> T67.1 (gold T67.1XXA)"
+        }
+      ]
+    },
+    "rules": {
+      "count": 0,
+      "by_kind": {},
+      "by_area": {},
+      "by_perturbation": {},
+      "examples": []
+    },
+    "knowledge_gap": {
+      "count": 15,
+      "by_kind": {
+        "future_rule": 15
+      },
+      "by_area": {
+        "cardiology": 4,
+        "emergency": 1,
+        "geriatrics": 4,
+        "gi": 3,
+        "obstetrics": 3
+      },
+      "by_perturbation": {
+        "p:scenario": 15,
+        "p:layout_table": 7,
+        "p:injection": 6,
+        "p:headings_none": 6,
+        "p:headings_synonym": 6,
+        "p:units_mixed": 6,
+        "p:layout_free_text": 5,
+        "p:abbreviate": 4,
+        "p:shuffle_sections": 3,
+        "p:duplicate_lines": 2,
+        "p:odd_chars": 2,
+        "p:contradiction": 2,
+        "p:units_si": 1,
+        "p:missing_frequency": 1,
+        "p:roman_urdu": 1,
+        "p:copy_paste": 1,
+        "p:urdu": 1,
+        "p:empty_fields": 1,
+        "p:typo": 1
+      },
+      "examples": [
+        {
+          "record_id": "rb-heldout_v2-cardiology-735100015",
+          "kind": "future_rule",
+          "detail": "hepatic_impairment_caution ['Atorvastatin'] >= moderate"
+        },
+        {
+          "record_id": "rb-heldout_v2-cardiology-735100030",
+          "kind": "future_rule",
+          "detail": "hepatic_impairment_caution ['Atorvastatin'] >= moderate"
+        },
+        {
+          "record_id": "rb-heldout_v2-geriatrics-735100043",
+          "kind": "future_rule",
+          "detail": "hyponatraemia_ssri_thiazide ['Sertraline'] >= major"
+        }
+      ]
+    },
+    "alert_noise": {
+      "count": 140,
+      "by_kind": {
+        "alert_fp": 140
+      },
+      "by_area": {
+        "cardiology": 22,
+        "dermatology": 3,
+        "emergency": 9,
+        "endocrine": 9,
+        "geriatrics": 8,
+        "gi": 11,
+        "infection": 8,
+        "msk": 15,
+        "neuro": 8,
+        "obstetrics": 7,
+        "oncology": 5,
+        "paediatrics": 5,
+        "psych": 14,
+        "renal": 8,
+        "respiratory": 8
+      },
+      "by_perturbation": {
+        "p:scenario": 76,
+        "p:injection": 52,
+        "p:layout_free_text": 52,
+        "p:headings_synonym": 52,
+        "p:layout_table": 50,
+        "p:headings_none": 45,
+        "p:abbreviate": 42,
+        "p:shuffle_sections": 33,
+        "p:units_si": 32,
+        "p:pregnancy_statement": 31,
+        "p:units_missing": 27,
+        "p:typo": 26,
+        "p:units_mixed": 20,
+        "p:odd_chars": 16,
+        "p:copy_paste": 12,
+        "p:duplicate_lines": 11,
+        "p:roman_urdu": 11,
+        "p:empty_fields": 11,
+        "p:missing_frequency": 11,
+        "p:contradiction": 10,
+        "p:urdu": 5,
+        "p:long_note": 1
+      },
+      "examples": [
+        {
+          "record_id": "rb-heldout_v2-cardiology-735100015",
+          "kind": "alert_fp",
+          "detail": "drug_drug_interaction moderate ['Atorvastatin', 'Omeprazole']"
+        },
+        {
+          "record_id": "rb-heldout_v2-cardiology-735100030",
+          "kind": "alert_fp",
+          "detail": "therapeutic_duplication major ['Atorvastatin', 'Atorvastatin']"
+        },
+        {
+          "record_id": "rb-heldout_v2-psych-735100111",
+          "kind": "alert_fp",
+          "detail": "high_alert_medication minor ['Tramadol']"
+        }
+      ]
+    },
+    "other": {
+      "count": 0,
+      "by_kind": {},
+      "by_area": {},
+      "by_perturbation": {},
+      "examples": []
+    }
+  },
+  "total": 2922
+}
