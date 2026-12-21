@@ -463,6 +463,11 @@ the item and delete its registry entries in the PR that fixes it.
   not a hang, but it occupies a worker. Options (user decision; each changes behaviour or cost): a per-document
   retrieval time budget after which remaining candidates are left uncoded and flagged (abstain, review); a
   lower limit; a faster fuzzy channel with identical results (e.g. parallel scoring).
+- [ ] **RB-57 A client document id over 64 characters gives HTTP 500 on PostgreSQL (found by CI on fixes-9,
+  2026-12-21).** `documents.id` and the audit `document_id` are `String(64)`, but `POST /v1/documents` does not
+  check the length of `document_id`. SQLite does not enforce it, so only the PostgreSQL CI job saw it (a fixes-9 test
+  used an 80-character id; it now uses 64, the longest the database stores). This predates fixes-9. Fix: validate
+  `max_length=64` and answer 422 with a clear message.
 - [ ] **RB-33 Integer-only lab values without units are still read as findings.** The RB-26 rule
   needs a decimal or a unit, so that "CKD4" stays a diagnosis.
 

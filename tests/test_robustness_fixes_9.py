@@ -79,7 +79,9 @@ def _refs(obj):
             yield from _refs(x)
 
 
-@pytest.mark.parametrize("doc_id", ["MRN_12345", "x" * 80, "case 7/ü#1", "rb-heldout_v2-renal-1", "plain-id.1"])
+# "x" * 64: the longest id the database stores (documents.id / audit document_id are String(64)); with the
+# 18-character "documentreference-" prefix it is over the 64-character FHIR limit, so the hashing path runs.
+@pytest.mark.parametrize("doc_id", ["MRN_12345", "x" * 64, "case 7/ü#1", "rb-heldout_v2-renal-1", "plain-id.1"])
 def test_any_document_id_gives_a_valid_bundle(orch, doc_id):
     res = run(orch, RICH, doc_id)
     b = build_fhir_bundle(res, date_of_service=res.date_of_service)
