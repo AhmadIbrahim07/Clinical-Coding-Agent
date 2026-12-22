@@ -495,12 +495,20 @@ the item and delete its registry entries in the PR that fixes it.
     `max_length=64`, so a longer id gets 422 (`String should have at most 64 characters`, field `document_id`)
     and nothing is stored. Tested on SQLite (local) and PostgreSQL (CI job). `patient_id` / `encounter_id` are
     RB-58.
-- [ ] **RB-58 `patient_id` / `encounter_id` over 128 characters are not checked at the API (found 2026-12-21, on
+- [x] **RB-58 `patient_id` / `encounter_id` over 128 characters are not checked at the API (found 2026-12-21, on
   RB-57).** They are stored as `patient_ref` / `encounter_ref` `String(128)`, and `POST /v1/documents` does not
   check their length. PostgreSQL rejects an over-long VARCHAR, so this is presumably the same HTTP 500 as RB-57.
   Not reproduced: no local PostgreSQL on the T460s, and CI has no test for it yet. Fix as RB-57: `max_length=128`,
   422, test on both backends. Also check the same fields on upload (query parameters) and on `patient_ref` in
   `POST /v1/break-glass`.
+  - Fixed on `lab-safety`: 422 above 128 characters on submit, upload, break-glass and patient restriction.
+    An identifier inside an HL7 / FHIR message gets the same limit (`identifier_too_long`, nothing stored, the
+    identifier is not echoed); batch input is refused by the job. `tests/test_identifier_lengths.py` runs on
+    SQLite and, in CI, on PostgreSQL.
+- [ ] **RB-59 `jurisdiction`, `date_of_service` and `filename` lengths are not checked at the API (found
+  2026-12-22, on RB-58).** Stored as `String(16)`, `String(10)` and `String(255)`; an over-long value presumably
+  gives the same HTTP 500 on PostgreSQL. Not reproduced. Validate the date format and the jurisdiction values, not
+  only their lengths.
 - [ ] **RB-33 Integer-only lab values without units are still read as findings.** The RB-26 rule
   needs a decimal or a unit, so that "CKD4" stays a diagnosis.
 

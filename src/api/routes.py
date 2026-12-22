@@ -27,6 +27,7 @@ from src.auth.security import REVIEWER_ROLES, fernet
 from src.cds_hooks.service import CDSHookRequest, CDSHooksEngine
 from src.config import settings
 from src.feedback import audit_sampling
+from src.ingest.formats import PATIENT_REF_MAX, IngestError, convert, identifier_too_long
 from src.integration import fhir_push
 from src.security import break_glass, malware
 from src.feedback.store import FeedbackItem, get_feedback_store
@@ -99,13 +100,16 @@ def auth_me(p: Principal = Depends(current_principal)):
 # RB-57: documents.id and the audit document_id are String(64). A longer client id is refused here with 422;
 # PostgreSQL would otherwise reject the INSERT (HTTP 500) and SQLite would silently store it.
 DOCUMENT_ID_MAX = 64
+# RB-58: patient_ref / encounter_ref are String(128): the same failure for patient and encounter identifiers,
+# whether the caller sends them or they come from inside an HL7 / FHIR message (_check_message_identifiers).
+IDENTIFIER_MAX = PATIENT_REF_MAX
 
 
 class DocumentSubmissionRequest(BaseModel):
     text: str
     document_id: Optional[str] = Field(None, max_length=DOCUMENT_ID_MAX)
-    patient_id: Optional[str] = None
-    encounter_id: Optional[str] = None
+    patient_id: Optional[str] = Field(None, max_length=IDENTIFIER_MAX)
+    encounter_id: Optional[str] = Field(None, max_length=IDENTIFIER_MAX)
     date_of_service: Optional[str] = None
     jurisdiction: Optional[str] = None
 
@@ -130,10 +134,30 @@ def _scan_or_reject(data: bytes, kind: str, p: Principal) -> str:
     return f"{r['scanner']}:{r['result']}"
 
 
+def _check_message_identifiers(data: bytes, content_type: str, patient_id: Optional[str],
+                               encounter_id: Optional[str]) -> None:
+    """RB-58: an identifier inside an HL7 / FHIR message that is too long to store is refused before anything is
+    stored, so the caller can resubmit the message with its own identifier. The identifier is not echoed."""
+    if content_type not in ("hl7v2", "fhir"):
+        return
+    try:
+        md = convert(content_type, data).metadata
+    except IngestError:
+        return                                  # reported by the job, as before
+    field = identifier_too_long(md, patient_ref=patient_id, encounter_ref=encounter_id)
+    if field:
+        name = {"patient_ref": "patient_id", "encounter_ref": "encounter_id"}[field]
+        raise HTTPException(status_code=422, detail={
+            "status": "identifier_too_long", "field": name, "limit": IDENTIFIER_MAX,
+            "message": f"The message's {name} has more than {IDENTIFIER_MAX} characters. Nothing was stored: "
+                       f"resubmit it with a shorter {name}."})
+
+
 def _submit(data: bytes, p: Principal, *, content_type: str, filename: Optional[str] = None,
             document_id: Optional[str] = None, patient_id: Optional[str] = None, encounter_id: Optional[str] = None,
             date_of_service: Optional[str] = None, jurisdiction: Optional[str] = None):
     verdict = _scan_or_reject(data, content_type, p)             # F5: before anything is stored
+    _check_message_identifiers(data, content_type, patient_id, encounter_id)
     try:
         doc, created = documents.ingest(data, tenant_id=p.tenant_id, content_type=content_type,
                                         submitted_by=p.username, filename=filename, document_id=document_id,
@@ -237,13 +261,13 @@ def _owned(doc_id: str, p: Principal):
 # ------------------------------------------------------------------ break-glass (G5)
 class BreakGlassRequest(BaseModel):
     document_id: Optional[str] = Field(None, max_length=DOCUMENT_ID_MAX)
-    patient_ref: Optional[str] = None
+    patient_ref: Optional[str] = Field(None, max_length=IDENTIFIER_MAX)
     reason_code: break_glass.Reason
     justification: str
 
 
 class RestrictionRequest(BaseModel):
-    patient_ref: str
+    patient_ref: str = Field(..., max_length=IDENTIFIER_MAX)
     restricted: bool = True
 
 
@@ -560,14 +584,16 @@ OCR_NOT_PROCESSED = {
     "unsupported_fhir_resource": "Only FHIR DocumentReference, Composition or a Bundle holding one of them is accepted.",
     "unsupported_attachment_type": "Only inline text/plain FHIR attachments are accepted.",
     "attachment_not_inline": "FHIR attachments must be inline (base64 data); URLs are never fetched.",
+    "identifier_too_long": "The patient or encounter identifier in the message is too long; it was not processed.",
     "multiple_documents": "The bundle holds more than one document; submit one document per request.",
     "multiple_patients": "The bundle holds more than one patient; submit one patient per request.",
 }
 
 
 @router.post("/documents/upload")
-async def upload_document_endpoint(response: Response, file: UploadFile = File(...), patient_id: Optional[str] = None,
-                                   encounter_id: Optional[str] = None, date_of_service: Optional[str] = None,
+async def upload_document_endpoint(response: Response, file: UploadFile = File(...),
+                                   patient_id: Optional[str] = Query(None, max_length=IDENTIFIER_MAX),
+                                   encounter_id: Optional[str] = Query(None, max_length=IDENTIFIER_MAX), date_of_service: Optional[str] = None,
                                    p: Principal = Depends(require_roles(*CLINICAL))):
     """
     UTF-8 text, PNG/JPEG/TIFF/PDF, HL7 v2, FHIR R4 JSON or DOCX (type by content; others 415;

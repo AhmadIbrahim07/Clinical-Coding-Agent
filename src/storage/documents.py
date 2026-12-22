@@ -25,7 +25,7 @@ from sqlalchemy import select, update
 
 from src.config import settings
 from src.api.observability import METRICS
-from src.ingest.formats import STRUCTURED_KINDS, IngestError, convert
+from src.ingest.formats import STRUCTURED_KINDS, IngestError, convert, identifier_too_long
 from src.schemas.canonical import PipelineResult
 from src.storage.db import Document, Job, ResultHistory, Review, session, utcnow
 from src.storage.raw_store import RawStore
@@ -193,6 +193,8 @@ class DocumentService:
         from src.ocr.processor import DocumentIntakeResult
         conv = convert(doc.content_type, data)
         md = conv.metadata
+        if identifier_too_long(md, patient_ref=doc.patient_ref, encounter_ref=doc.encounter_ref):
+            raise IngestError("identifier_too_long")     # RB-58: inputs that do not pass the API (batch)
         fill = {k: md.get(src) for k, src in (("patient_ref", "patient_ref"), ("encounter_ref", "encounter_ref"),
                                                ("date_of_service", "date_of_service"))
                 if md.get(src) and not getattr(doc, k)}
