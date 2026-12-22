@@ -131,7 +131,13 @@ The report shows where each ICD error starts: NER, assertion, retrieval (recall@
 LLM latency reference (Groq free tier, 2026-12-08): P95 9.4 s per document excluding rate-limit waits, 13.3 s wall-clock. Details and caveats: `docs/adr/0004-llm-rewrite-selector.md`.
 **Robustness harness (ADR 0006).** `python scripts/robustness_run.py` generates 2,000 perturbed synthetic notes (seed 4101; resumable, ~1 h on a CPU laptop), checks 14 safety invariants and writes `reports/robustness_report.md` and `reports/failure_triage.md`. Known gaps live in `data/eval/robustness_known_gaps.json`, each linked to a BACKLOG item; any other violation fails `tests/test_robustness_properties.py` (hypothesis, 200 examples in CI; `HYPOTHESIS_PROFILE=full` for 2,000+).
 
-**Phase 2, lab-aware safety** (2026-12-22, synthetic, before -> after): on a new 2,000-note lab corpus, severe-alert recall 0.480 -> 1.000 and alert precision 0.402 -> 0.681 (0.600 without folding ISMP flags); the 0.70 target is missed. Flagged lines on dev fell from 2,655 to 417, with ICD accuracy unchanged. Details: ADR 0006, "Phase 2 result".
+**Phase 2, lab-aware safety** (2026-12-22, 2,000 synthetic notes per corpus; full table in ADR 0006, "Phase 2 result"):
+- **The alert precision target (0.70) is missed:** 0.681 on the new lab corpus (0.402 before) and 0.598 on dev (0.577 before).
+- Severe-alert recall is 1.000 on both (0.480 before on the lab corpus). ICD accuracy is unchanged.
+- **Flagged lines on dev fell from 2,655 to 417, partly because missing units are inferred.** If units are never inferred, 928 lines are flagged.
+- **All lab rules await pharmacist review.** Guideline cut-offs are marked "source not read directly" until checked against the original documents.
+- **The lab corpus was written by the same author as the rules**, so it does not show that the rules are clinically right.
+- Secondary note: dev precision is 0.706 if its 110 planned lab alerts count as expected, because its expected alerts were written before the lab rules existed. This is not the official figure.
 
 **Results across corpora** (all synthetic and engineer-labelled; not evidence of clinical performance). Dev is the tuning corpus (fixes-9, the same figures as fixes-8). Held-out v2 is a sealed set written after all fixes and run once with frozen code (2026-12-14). It is now spent: its flags-off result (0.710 full-code top-1, 1,500 notes) is the official independent number, and any later run on it with changed code is labelled "post-fix, not independent" (ADR 0006). Its LLM column is **interim**: Groq's free tier stopped the run at 80 of 1,500 notes. It will be replaced by the result on a pre-registered random sample of 300 notes (seed 20261218), run on the same frozen code over the next days. LLM on = ADR 0004's configuration.
 

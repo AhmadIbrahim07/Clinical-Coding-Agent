@@ -520,6 +520,15 @@ the item and delete its registry entries in the PR that fixes it.
   haemoglobin and platelets need LOINC codes reviewed by a terminologist. They are in `PipelineResult.labs`.
 - [ ] **RB-62 Shorten the grouped alert card.** A grouped alert prints the sources of all its findings in one block and
   again in the "One override covers" list. Correct, but long (seen in the UI check of the 71F note).
+- [ ] **RB-63 Remove the CI exception for CVE-2026-137940 (added 2026-12-22).** Pillow <= 13.0.0: ImageMath integer
+  division can crash the process. No fixed release exists yet. `tests/test_pillow_imagemath_unreachable.py` shows that
+  the upload and OCR path never imports `PIL.ImageMath`. When a fixed Pillow is released: raise the pin in
+  `requirements.txt`, remove `--ignore-vuln CVE-2026-137940` from `.github/workflows/ci.yml`, and delete that test.
+- [ ] **RB-64 Check every guideline cut-off in `lab_rules.json` against the original document.** They were read only
+  through search summaries: UKKA (potassium bands), European hyponatraemia guideline (sodium bands), WHO 2024
+  (haemoglobin), NHLBI (platelets), ADA 2026 and NIDDK (glucose, HbA1c). Until then each is marked "source not read
+  directly", also in the alert's citation. After checking one: correct the number if needed, add the page or table, and
+  remove its `access` mark.
 
 ## Pharmacist decisions pending
 

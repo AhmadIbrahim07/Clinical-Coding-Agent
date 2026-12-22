@@ -67,7 +67,8 @@ def cite(s: Dict[str, Any]) -> str:
     out = s["document"]
     if s.get("set_id"):
         out += f" (DailyMed set id {s['set_id']}" + (f", {s['label_date']}" if s.get("label_date") else "") + ")"
-    return out + (f", {s['section']}" if s.get("section") else "")
+    out += f", {s['section']}" if s.get("section") else ""
+    return out + (f" [{s['access']}]" if s.get("access") else "")      # "source not read directly" (RB-64)
 
 
 def citations(sources: Sequence[Dict[str, Any]]) -> str:

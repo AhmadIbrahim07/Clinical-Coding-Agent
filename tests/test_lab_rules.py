@@ -86,6 +86,8 @@ def test_every_rule_has_a_source_or_says_it_is_unsourced():
                     assert v.get("document"), path
                     if v["document"].startswith("US label"):
                         assert v.get("set_id"), path
+                    elif v["document"] != "unsourced":      # guidelines: only search summaries were read (RB-64)
+                        assert v.get("access") == "source not read directly", path
                 walk(v, f"{path}/{k}")
         elif isinstance(x, list):
             for i, v in enumerate(x):
@@ -93,6 +95,11 @@ def test_every_rule_has_a_source_or_says_it_is_unsourced():
     walk(data)
     rows = data["hyperkalaemia"]["drugs"] + data["hyponatraemia"]["drugs"] + data["liver"]["drugs"] + data["queries"]
     assert all("source" in r for r in rows) and all("source" in b for bs in data["renal"].values() for b in bs)
+
+
+def test_alert_says_when_its_guideline_was_not_read_directly():
+    a = one("K+ 6.1", "Spironolactone")
+    assert "UK Kidney Association" in a.source_reference and "[source not read directly]" in a.source_reference
 
 
 # ------------------------------------------------------------------ INR (D3)

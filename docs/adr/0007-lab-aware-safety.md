@@ -64,7 +64,8 @@ openFDA on 2026-12-22 (one current label per drug). The file is ignored in `phar
 | Drugs marked in `bleeding_groups.not_in_label_table`; Slow-K and Septran brand mappings | Unsourced |
 
 UKKA (potassium bands), the European hyponatraemia guideline, WHO haemoglobin, NIDDK, ADA and NHLBI cut-offs were read
-through search summaries, not the full documents.
+only through search summaries, not the original documents. Each is marked "source not read directly" in `lab_rules.json`
+and in the citation of any alert that uses it, until it is checked (RB-64).
 
 ## Left out
 - **QTc.** No usable drug list: CredibleMeds needs a commercial licence. QTc lines stay flagged.
@@ -73,4 +74,13 @@ through search summaries, not the full documents.
 - FHIR Observations for the new analytes: LOINC codes need terminologist review.
 
 ## Result
-See ADR 0006, "Phase 2 result". Severe recall 1.000 on both corpora; the 0.70 precision target is missed (0.681 and 0.598).
+Full table: ADR 0006, "Phase 2 result". All notes are synthetic.
+- **The alert precision target (0.70) is missed:** 0.681 on the lab corpus and 0.598 on dev.
+  - Secondary note: dev is 0.706 if its 110 planned lab alerts count as expected. Dev's expected alerts were written
+    before the lab rules existed, so those alerts otherwise count as false. This is not the official figure.
+- Severe-alert recall is 1.000 on both corpora.
+- **The drop in flagged lines depends partly on inferring missing units (D1).** On dev, 2,655 lines were flagged before;
+  417 are flagged now, and 928 if units are never inferred.
+- **All lab rules await pharmacist review.**
+- **The lab corpus was written by the same author as the rules.** It shows that the rules do what was decided, not that
+  they are clinically right.

@@ -13,7 +13,7 @@
   "source": {
    "document": "UK Kidney Association, Clinical Practice Guidelines: Treatment of Acute Hyperkalaemia in Adults (2023)",
    "section": "severity bands: mild 5.5-5.9, moderate 6.0-6.4, severe >= 6.5 mmol/L",
-   "access": "read through a search summary, not the full text"
+   "access": "source not read directly"
   },
   "decision": "User decision D2 (2026-12-22): 5.1-5.4 is severe with two or more potassium-raising drugs, a potassium supplement or potassium-sparing diuretic, or eGFR <= 50; otherwise moderate. 5.5 or more with any such drug is severe.",
   "supporting_source": {
@@ -375,7 +375,7 @@
   "source": {
    "document": "European Clinical Practice Guideline on hyponatraemia (2014)",
    "section": "mild 130-135, moderate 125-129, profound < 125 mmol/L",
-   "access": "read through a search summary, not the full text"
+   "access": "source not read directly"
   },
   "severity_note": "The guideline grades by symptoms; the severity given to each band is unsourced.",
   "drugs": [
@@ -988,7 +988,7 @@
    "source": {
     "document": "European Clinical Practice Guideline on hyponatraemia (2014)",
     "section": "mild 130-135, moderate 125-129, profound < 125 mmol/L",
-    "access": "read through a search summary, not the full text"
+    "access": "source not read directly"
    }
   },
   {
@@ -1015,7 +1015,7 @@
    "source": {
     "document": "WHO guideline on haemoglobin cutoffs to define anaemia (2024)",
     "section": "men < 130 g/L, women < 120 g/L; pregnancy 110 / 105 / 110 g/L by trimester",
-    "access": "read through a search summary",
+    "access": "source not read directly",
     "note": "under 15 years: the lowest childhood cut-off (6-23 months, 105 g/L) is used for every age"
    },
    "sex": "child"
@@ -1031,7 +1031,7 @@
    "source": {
     "document": "WHO guideline on haemoglobin cutoffs to define anaemia (2024)",
     "section": "men < 130 g/L, women < 120 g/L; pregnancy 110 / 105 / 110 g/L by trimester",
-    "access": "read through a search summary"
+    "access": "source not read directly"
    },
    "sex": "male"
   },
@@ -1046,7 +1046,7 @@
    "source": {
     "document": "WHO guideline on haemoglobin cutoffs to define anaemia (2024)",
     "section": "men < 130 g/L, women < 120 g/L; pregnancy 110 / 105 / 110 g/L by trimester",
-    "access": "read through a search summary"
+    "access": "source not read directly"
    },
    "sex": "female"
   },
@@ -1061,7 +1061,7 @@
    "source": {
     "document": "WHO guideline on haemoglobin cutoffs to define anaemia (2024)",
     "section": "men < 130 g/L, women < 120 g/L; pregnancy 110 / 105 / 110 g/L by trimester",
-    "access": "read through a search summary",
+    "access": "source not read directly",
     "note": "trimester is not read; the first and third trimester cut-off is used"
    },
    "sex": "pregnant"
@@ -1077,7 +1077,7 @@
    "source": {
     "document": "WHO guideline on haemoglobin cutoffs to define anaemia (2024)",
     "section": "men < 130 g/L, women < 120 g/L; pregnancy 110 / 105 / 110 g/L by trimester",
-    "access": "read through a search summary"
+    "access": "source not read directly"
    },
    "sex": "unknown"
   },
@@ -1091,7 +1091,7 @@
    ],
    "source": {
     "document": "NHLBI (NIH), Thrombocytopenia: below 150,000 platelets per microlitre",
-    "access": "read through a search summary"
+    "access": "source not read directly"
    }
   },
   {
@@ -1111,7 +1111,7 @@
    ],
    "source": {
     "document": "American Diabetes Association, Standards of Care 2026, section 2",
-    "access": "read through a search summary"
+    "access": "source not read directly"
    },
    "context": [
     "random",
@@ -1136,7 +1136,7 @@
    ],
    "source": {
     "document": "NIDDK (NIH), diabetes tests and diagnosis",
-    "access": "read through a search summary"
+    "access": "source not read directly"
    },
    "context": [
     "fasting"
@@ -1152,7 +1152,7 @@
    ],
    "source": {
     "document": "American Diabetes Association, Standards of Care 2026, section 6: level 1 hypoglycaemia < 70 mg/dL",
-    "access": "read through a search summary"
+    "access": "source not read directly"
    }
   },
   {
@@ -1172,7 +1172,7 @@
    ],
    "source": {
     "document": "NIDDK (NIH), diabetes tests and diagnosis",
-    "access": "read through a search summary"
+    "access": "source not read directly"
    }
   },
   {
