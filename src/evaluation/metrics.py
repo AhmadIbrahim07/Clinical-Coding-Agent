@@ -117,6 +117,8 @@ def prediction_from_result(result, raw_search: Optional[Callable[[str], List[str
                      "is_prn": m.is_prn})
     alerts = [{"alert_type": a.alert_type.value, "severity": a.severity.value, "drugs": list(a.implicated_drugs),
                "title": a.title, "source_reference": a.source_reference, "action_required": a.action_required,
+               **({"issue": a.issue} if getattr(a, "issue", None) else {}),
+               **({"covers": [_cover(c) for c in a.covers]} if getattr(a, "covers", None) else {}),
                **({"checker": checker_of.get(a.id, "unknown")} if checker_of is not None else {})}
               for a in result.safety_alerts]
     return {"diagnoses": diags, "medications": meds, "alerts": alerts, "suggestions": suggestions,
@@ -170,6 +172,29 @@ def _eq(attr: str, g, p) -> bool:
     return str(g).strip().lower() == str(p).strip().lower()
 
 
+def _cover(c) -> Dict[str, Any]:
+    return {"kind": c.kind, "alert_type": c.alert_type.value, "severity": c.severity.value, "drugs": list(c.drugs),
+            "action_required": c.action_required}
+
+
+def alert_hit(gold, pred, check_severity: bool) -> bool:
+    """The displayed alert, or one of the alerts it covers (ADR 0007: one alert per issue lists every rule it folds),
+    is the expected one. A covered alert keeps its own type, severity and drugs, so folding can neither hide a missed
+    alert nor credit one that no rule raised."""
+    return _alert_matches(gold, pred, check_severity) or any(_alert_matches(gold, c, check_severity)
+                                                             for c in pred.get("covers", []))
+
+
+def unfold(pred, issues: bool) -> List[Dict[str, Any]]:
+    """The alerts a displayed alert stands for. issues=False: only the ISMP high-alert flags folded into it are taken
+    out again (precision without the D4 fold). issues=True: every folded alert on its own, which is the scoring used
+    before Phase 2."""
+    covers = pred.get("covers", [])
+    high = [c for c in covers if c["kind"] == "high_alert"]
+    parts = [c for c in covers if c["kind"] == "issue"]
+    return (parts if issues and parts else [pred]) + high
+
+
 def _alert_matches(gold, pred, check_severity: bool) -> bool:
     if gold.alert_type != pred["alert_type"]:
         return False
@@ -215,6 +240,7 @@ def evaluate(pairs: Sequence[Tuple[Any, Dict]], latencies: Optional[Dict[str, Li
     all_alerts = all_alerts_ok = 0          # every displayed alert, INFO included (pre-fixes-6 definition)
     info_alerts = info_ok = 0
     pred_mod = pred_mod_ok = 0
+    alt_precision = {"without_high_alert_fold": [0, 0], "unfolded": [0, 0]}
     probs, labels = [], []
     buckets = {b: 0 for b in ATTRIBUTION_BUCKETS}
     rec10 = [0, 0]
@@ -318,9 +344,15 @@ def evaluate(pairs: Sequence[Tuple[Any, Dict]], latencies: Optional[Dict[str, Li
         for ga in gold.expected_alerts:
             if ga.min_severity in SEVERE:
                 sev_n += 1
-                sev_found += any(_alert_matches(ga, pa, True) for pa in pred["alerts"])
+                sev_found += any(alert_hit(ga, pa, True) for pa in pred["alerts"])
         for pa in pred["alerts"]:
-            hit = any(_alert_matches(ga, pa, False) for ga in gold.expected_alerts)
+            hit = any(alert_hit(ga, pa, False) for ga in gold.expected_alerts)
+            for how, issues in (("without_high_alert_fold", False), ("unfolded", True)):
+                for u in unfold(pa, issues):
+                    if u["severity"] != "info":
+                        alt_precision[how][1] += 1
+                        alt_precision[how][0] += any((alert_hit if u is pa else _alert_matches)(ga, u, False)
+                                                     for ga in gold.expected_alerts)
             all_alerts += 1
             all_alerts_ok += hit
             if pa["severity"] == "info":            # informational, not actionable: reported separately
@@ -356,6 +388,12 @@ def evaluate(pairs: Sequence[Tuple[Any, Dict]], latencies: Optional[Dict[str, Li
         "alert_precision": dict(_prop(pred_alerts_ok, pred_alerts),
                                 scope="actionable alerts: every displayed alert except INFO (severity not graded), "
                                       "minor flags included (fixes-6)"),
+        "alert_precision_without_high_alert_fold": dict(
+            _prop(*alt_precision["without_high_alert_fold"]), scope="as alert_precision, with ISMP high-alert flags "
+            "shown inside another alert counted as alerts of their own (ADR 0007, D4)"),
+        "alert_precision_unfolded": dict(
+            _prop(*alt_precision["unfolded"]), scope="every rule alert counted on its own, whatever alert it is shown "
+            "in: the scoring before Phase 2"),
         "alert_precision_all_displayed": dict(_prop(all_alerts_ok, all_alerts),
                                               scope="every displayed alert, INFO included (definition before fixes-6)"),
         "info_alerts": {"count": info_alerts, "matching_gold": info_ok,

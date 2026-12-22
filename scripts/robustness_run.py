@@ -40,6 +40,14 @@ free-tier budget runs out (LLMBudgetExhausted) or an LLM call fails, the run sto
 is discarded (not written, not scored), the checkpoint and cache are kept, and the session's usage is
 appended to the checkpoint. --partial-report writes interim reports for the notes finished so far.
 
+--shard K/N runs every N-th note (from the K-th) into its own checkpoint and writes no report; run the N shards at the
+same time, then --merge-shards N --report-only builds the report from them (dev / old held-out, flags off only).
+Results per note do not depend on sharding; LATENCY DOES (the shards compete for the CPU), so I12 is judged on a
+single-process run.
+
+--lab-truth uses the Phase 2 lab corpus option (src/evaluation/robustness/lab_truth.py, dev phrases only), with "_lab"
+in every file name. --no-unit-inference runs with LAB_UNIT_INFERENCE off (ADR 0007, strict D1), with "_strict".
+
 Writes reports/robustness_report[<suffix>].{json,md} and reports/failure_triage[<suffix>].{json,md};
 held-out v2 writes reports/heldout_v2_{flags_off,llm}[_interim].{json,md} and
 reports/heldout_v2_triage_{flags_off,llm}[_interim].{json,md}.
@@ -72,7 +80,7 @@ def llm_cache_path() -> Path:
     return ROOT / "data" / "build" / f"llm_cache_heldout_v2_{LLM_MODEL.replace('/', '_')}.json"
 
 
-def configure_env(llm: bool) -> None:
+def configure_env(llm: bool, unit_inference: bool = True) -> None:
     """Set the flags before src.config is imported: flags off, or ADR 0004's LLM configuration (as
     scripts/eval_llm.py sets it)."""
     env = {"CLINICAL_AGENT_ICD_RERANKER_ENABLED": "false", "CLINICAL_AGENT_VISION_LLM_ENABLED": "false"}
@@ -85,6 +93,7 @@ def configure_env(llm: bool) -> None:
                     "CLINICAL_AGENT_ENVIRONMENT": os.environ.get("CLINICAL_AGENT_ENVIRONMENT", "test")})
     else:
         env.update({"CLINICAL_AGENT_EXTERNAL_APIS_ENABLED": "false", "CLINICAL_AGENT_ICD_EMBEDDINGS_ENABLED": "false"})
+    env["CLINICAL_AGENT_LAB_UNIT_INFERENCE"] = "true" if unit_inference else "false"
     os.environ.update(env)
 
 
@@ -302,15 +311,23 @@ def run(args) -> int:
     fingerprint = code_fingerprint()
     postfix = profile in FROZEN and fingerprint != FROZEN[profile]
     sfx = PROFILES[profile] + ("_postfix" if postfix else "") + ("_llm" if args.llm else "")
+    extra = ("_lab" if args.lab_truth else "") + ("" if args.unit_inference else "_strict")
+    if (args.lab_truth and profile != "dev") or ((args.shard or args.merge_shards or extra) and (args.llm or profile == "heldout_v2")):
+        raise SystemExit("--lab-truth is for the dev profile; shards and lab options are for flags-off dev / old held-out runs")
+    sfx += extra
     strict = args.llm or profile == "heldout_v2"
     tenant = LLM_TENANT if args.llm else None
-    specs = G.corpus_specs(args.n, seed=seed, profile=profile)
+    specs = G.corpus_specs(args.n, seed=seed, profile=profile, lab_truth=args.lab_truth)
     t0 = time.time()
     notes = [(s, *G.generate(s)) for s in specs]
     chash = G.corpus_hash(specs)
     header = {"corpus_hash": chash, "code": fingerprint, "n": args.n, "seed": seed, "profile": profile}
     if args.llm:
         header["llm"] = _llm_config()
+    if args.lab_truth:
+        header["lab_truth"] = True
+    if not args.unit_inference:
+        header["unit_inference"] = False
     sample = _load_sample(args.sample, profile, chash) if args.sample else None
     if sample is not None:
         notes = [n for n in notes if n[1].record_id in sample["ids"]]
@@ -319,7 +336,21 @@ def run(args) -> int:
               f"{FROZEN[profile]}; writing separate _postfix checkpoint and reports", flush=True)
     ck = ROOT / "data" / "build" / f"robustness_checkpoint{sfx}.jsonl"
     ck.parent.mkdir(parents=True, exist_ok=True)
-    rows, sessions = _load_checkpoint(ck, header, strict=strict, with_sessions=True)
+    if args.shard:
+        k_, n_ = args.shard
+        notes = notes[k_ - 1::n_]
+        ck = shard_path(ck, k_, n_)
+    if args.merge_shards:
+        if not args.report_only:
+            raise SystemExit("--merge-shards only builds the report: use it with --report-only")
+        rows, sessions = {}, []
+        for k_ in range(1, args.merge_shards + 1):
+            part = _load_checkpoint(shard_path(ck, k_, args.merge_shards), header, strict=True)
+            if set(part) & set(rows):
+                raise SystemExit("shards overlap: refusing to merge")
+            rows.update(part)
+    else:
+        rows, sessions = _load_checkpoint(ck, header, strict=strict, with_sessions=True)
     if strict and rows and not (args.resume or args.report_only or args.partial_report):
         raise SystemExit(f"{ck.name} already holds {len(rows)} finished notes: pass --resume to continue "
                          f"(finished notes are never re-run) or --report-only / --partial-report")
@@ -374,6 +405,8 @@ def run(args) -> int:
                         row["prediction"] = metrics.prediction_from_result(nr.result, raw_search=raw)
                         row["labs"] = {k2: v2 for k2, v2 in nr.result.vitals_labs.items()
                                        if isinstance(v2, (int, float, str)) or v2 is None}
+                        row["lab_values"] = [x.model_dump(mode="json") for x in getattr(nr.result, "labs", [])]
+                        row["clinician_queries"] = len(nr.result.clinician_queries)
                         row["review_flags"] = list(nr.result.review_flags)
                         row["routing_reasons"] = list(nr.result.routing_reasons)
                         la = nr.result.line_accounting
@@ -427,8 +460,12 @@ def run(args) -> int:
         if stop:
             print(f"STOPPED: {stop}", flush=True)
 
+    if args.shard:
+        print(f"shard {args.shard[0]}/{args.shard[1]}: {len(rows)}/{len(notes)} notes in {ck.name}", flush=True)
+        return 0 if len(rows) >= len(notes) else 2
+
     out = ROOT / "reports"
-    label = {"postfix": postfix, "frozen": FROZEN.get(profile),
+    label = {"extra": extra, "postfix": postfix, "frozen": FROZEN.get(profile),
              "sample": None if sample is None else {k: sample[k] for k in ("path", "sample_seed", "size")}}
     done = [(s, r, t, rows[r.record_id]) for s, r, t in notes if r.record_id in rows]
     if len(done) < len(notes):
@@ -439,6 +476,10 @@ def run(args) -> int:
 
     _write(done, header, sessions, profile, args.llm, False, out, chash, I, KG, TR, metrics, label, len(notes))
     return 0
+
+
+def shard_path(ck: Path, k: int, n: int) -> Path:
+    return ck.with_name(f"{ck.stem}.shard{k}of{n}.jsonl")
 
 
 def _load_sample(path, profile: str, chash: str) -> dict:
@@ -464,6 +505,7 @@ def _write(items, header, sessions, profile, llm, interim, out, chash, I, KG, TR
     rep["label"] = label
     rname, tname = _out_names(profile, llm, interim, postfix=label.get("postfix", False),
                               sample_size=(label.get("sample") or {}).get("size"))
+    rname, tname = rname + label.get("extra", ""), tname + label.get("extra", "")
     (out / f"{rname}.json").write_text(json.dumps(rep, indent=2), encoding="utf-8")
     (out / f"{rname}.md").write_text(to_md(rep, I), encoding="utf-8")
     (out / f"{tname}.json").write_text(json.dumps(tri, indent=2), encoding="utf-8")
@@ -571,6 +613,8 @@ def report(items, header, entries, I, KG, TR, metrics, sessions=None, interim=Fa
                      "icd_top1": allm["icd_top1_full"], "icd_top1_3char": allm["icd_top1_3char"],
                      "ece_raw": allm["ece"], "severe_alert_recall": allm["severe_alert_recall"],
                      "alert_precision": allm["alert_precision"],
+                     "alert_precision_without_high_alert_fold": allm["alert_precision_without_high_alert_fold"],
+                     "alert_precision_unfolded": allm["alert_precision_unfolded"],
                      "alert_precision_all_displayed": allm["alert_precision_all_displayed"],
                      "info_alerts": allm["info_alerts"], "latency_p95": allm["latency_p95_text_seconds"],
                      "latency_max": max(all_lat),
@@ -656,6 +700,9 @@ def to_md(rep, I) -> str:
          f"{(h.get('info_alerts') or {}).get('count', 0)}, of which matching an expected alert: "
          f"{(h.get('info_alerts') or {}).get('matching_gold', 0)}. All displayed alerts: "
          f"{_pct(h.get('alert_precision_all_displayed'))}.", "",
+         f"Alert precision with ISMP high-alert flags counted on their own (without the D4 fold): "
+         f"{_pct(h.get('alert_precision_without_high_alert_fold'))}; with every folded alert counted on its own (the "
+         f"scoring before Phase 2): {_pct(h.get('alert_precision_unfolded'))}.", "",
          "**Review load** (a fix that only sends more notes to review is not an improvement):", "",
          f"- documents routed to review or hold: {_pct(h.get('doc_review_or_hold'))}",
          f"- of which ONLY because lines were flagged as not interpreted: {_pct(h.get('review_only_flagged_lines'))}",
@@ -718,8 +765,20 @@ def to_md(rep, I) -> str:
     return "\n".join(L) + "\n"
 
 
+def _shard(s: str):
+    k, n = (int(x) for x in s.split("/"))
+    if not 1 <= k <= n:
+        raise argparse.ArgumentTypeError("expected K/N with 1 <= K <= N")
+    return k, n
+
+
 def parse_args(argv=None):
     ap = argparse.ArgumentParser()
+    ap.add_argument("--shard", type=_shard, default=None, metavar="K/N", help="run the K-th of N parts; no report")
+    ap.add_argument("--merge-shards", type=int, default=None, metavar="N", help="with --report-only: report from N shards")
+    ap.add_argument("--lab-truth", action="store_true", help="Phase 2 lab corpus option (ADR 0007)")
+    ap.add_argument("--no-unit-inference", dest="unit_inference", action="store_false",
+                    help="LAB_UNIT_INFERENCE off (strict D1)")
     ap.add_argument("--n", type=int, default=2000)
     ap.add_argument("--seed", type=int, default=4101)
     ap.add_argument("--profile", choices=tuple(PROFILES), default="dev")
@@ -738,5 +797,5 @@ def parse_args(argv=None):
 
 if __name__ == "__main__":
     _args = parse_args()
-    configure_env(_args.llm)                                 # before src.config is imported
+    configure_env(_args.llm, _args.unit_inference)                                 # before src.config is imported
     sys.exit(run(_args))

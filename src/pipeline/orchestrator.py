@@ -24,12 +24,12 @@ from src.coding import calibration, plausibility
 from src.coding.rule_engine import ICDRuleEngine
 from src.safety.indication_checker import IndicationChecker
 from src.safety.ddi_checker import DDIChecker
-from src.safety.interaction_sources import SEVERITY_RANK
-from src.safety.merge import alerts_needing_override, merge_duplicate_alerts
+from src.safety.merge import alerts_needing_override, finalize_alerts
 from src.safety.allergy_checker import AllergyChecker
 from src.safety.dose_checker import DoseAndContraindicationChecker
 from src.safety.guideline_rag import GuidelineRAGEngine
 from src.safety.clinical_checks import ClinicalChecks
+from src.safety.lab_checks import LabChecks
 from src.knowledge import runtime as kb_runtime
 from src.nlp.service_date import extract_service_date
 from src.terminology.crosswalk import Crosswalk
@@ -288,6 +288,7 @@ class ClinicalPipelineOrchestrator:
         self.dose_checker = DoseAndContraindicationChecker()
         self.guideline_rag = GuidelineRAGEngine()
         self.clinical_checks = ClinicalChecks()
+        self.lab_checks = LabChecks()
         self.crosswalk = Crosswalk()
         self.audit_logger = get_audit_logger()
 
@@ -353,6 +354,7 @@ class ClinicalPipelineOrchestrator:
         investigations = entities["investigations"]
         advice = entities["advice"]
         vitals_labs = entities["vitals_labs"]
+        labs = entities["labs"]
 
         # 2. ICD Coding - Candidate Retrieval
         # No edition in force -> abstain from coding entirely (flagged above).
@@ -445,16 +447,18 @@ class ClinicalPipelineOrchestrator:
         all_safety_alerts.extend(self.ddi_checker.check_interactions(medications))
         all_safety_alerts.extend(self.allergy_checker.check_allergies(medications, allergies))
         all_safety_alerts.extend(self.dose_checker.check_all(medications, diagnoses, vitals_labs))
+        lab_alerts, lab_queries, lab_flags = self.lab_checks.run(medications, diagnoses, vitals_labs, labs)   # ADR 0007
+        all_safety_alerts.extend(lab_alerts)
+        clinician_queries = clinician_queries + lab_queries
+        review_flags.extend(lab_flags)
         c4_alerts, c4_flags = self.clinical_checks.run(medications, diagnoses, vitals_labs, all_safety_alerts)
         all_safety_alerts.extend(c4_alerts)
         review_flags.extend(f for f in c4_flags if f not in review_flags)
         # Phase I: in pharmacist_reviewed mode, unsigned curated files and drugs without a completed
         # pharmacist review are flagged (client decision 2026-11-26: flag + pharmacist review).
         review_flags.extend(f for f in kb_runtime.document_flags(medications) if f not in review_flags)
-        # One alert per (type, drug set) per document, keeping the highest severity (KG-005, I8).
-        all_safety_alerts = merge_duplicate_alerts(all_safety_alerts, medications)
-        # Most severe first, so reviewers see contraindicated/major alerts at the top (stable sort).
-        all_safety_alerts.sort(key=lambda a: -SEVERITY_RANK[a.severity])
+        # Duplicates merged (KG-005, I8), one alert per clinical issue and most severe first (ADR 0007).
+        all_safety_alerts = finalize_alerts(all_safety_alerts, medications)
 
         # 7. Guideline Concordance & Treatment Plan Assembly
         treatment_plan = self.guideline_rag.evaluate_treatment_concordance(
@@ -487,6 +491,7 @@ class ClinicalPipelineOrchestrator:
             allergy_records=allergy_records,
             allergy_status=allergy_status,
             vitals_labs=vitals_labs,
+            labs=labs,
             treatment=treatment_plan,
             safety_alerts=all_safety_alerts,
             clinician_queries=clinician_queries,

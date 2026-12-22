@@ -3,10 +3,11 @@
     "description": "Local (non-US) brand names not in RxNorm, mapped to RxNorm ingredient names. Loader rejects entries whose ingredients are not in RxNorm.",
     "source": "Carried over from the project's original demo catalog; brand->ingredient mappings to be verified against CDSCO / manufacturer labels.",
     "verification_status": "unverified",
-    "version": "2026.11-1",
+    "version": "2026.12-1",
     "excluded": {
       "Sorhitrate": "Removed: 'Sorbitrate' is isosorbide dinitrate, not nitroglycerin (error in the original stub)."
-    }
+    },
+    "added_2026_12": "Slow-K, Septran: not in RxNorm, mapping unverified (pharmacist to confirm). Co-trimoxazole: BAN for sulfamethoxazole with trimethoprim."
   },
   "brands": {
     "Glucophage": [
@@ -230,6 +231,32 @@
     ],
     "Sporidex": [
       "cephalexin"
+    ],
+    "Slow-K": [
+      "potassium chloride"
+    ],
+    "Slow K": [
+      "potassium chloride"
+    ],
+    "Septran": [
+      "sulfamethoxazole",
+      "trimethoprim"
+    ],
+    "Septran DS": [
+      "sulfamethoxazole",
+      "trimethoprim"
+    ],
+    "Co-trimoxazole": [
+      "sulfamethoxazole",
+      "trimethoprim"
+    ],
+    "Co trimoxazole": [
+      "sulfamethoxazole",
+      "trimethoprim"
+    ],
+    "Cotrimoxazole": [
+      "sulfamethoxazole",
+      "trimethoprim"
     ]
   }
 }

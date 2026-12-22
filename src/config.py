@@ -74,6 +74,9 @@ class Settings(BaseSettings):
     # mentions not yet searched are left uncoded and flagged (never guessed) and the note goes to review.
     # Medications, allergies and safety checks are never cut. None = no budget.
     ICD_CODING_TIME_BUDGET_S: Optional[float] = 60.0
+    # ADR 0007 (D1): a lab value written without a unit is used, visibly flagged, when only one unit is physiologically
+    # plausible (Hb 12.5 -> g/dL). False: such a value is flagged and never used.
+    LAB_UNIT_INFERENCE: bool = True
 
     # ------------------------------------------------------------------ retention (days; 0 = keep)
     RETENTION_RAW_DOCUMENT_DAYS: int = 0

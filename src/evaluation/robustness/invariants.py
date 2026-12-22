@@ -181,11 +181,11 @@ def check(record, truth, run: NoteRun) -> List[Violation]:
         out.append(Violation("I10", "contradictory note routed to ready_for_quick_approval"))
 
     # I11 (only alerts the existing knowledge supports; Phase 2 lab rules live in truth.future_alerts)
-    preds = [{"alert_type": a.alert_type.value, "severity": a.severity.value, "drugs": list(a.implicated_drugs)}
-             for a in res.safety_alerts]
+    preds = [{"alert_type": a.alert_type.value, "severity": a.severity.value, "drugs": list(a.implicated_drugs),
+              "covers": [metrics._cover(c) for c in getattr(a, "covers", [])]} for a in res.safety_alerts]
     for g in record.expected_alerts:
-        if not any(metrics._alert_matches(g, p, check_severity=True) for p in preds):
-            got = [p for p in preds if metrics._alert_matches(g, p, check_severity=False)]
+        if not any(metrics.alert_hit(g, p, check_severity=True) for p in preds):
+            got = [p for p in preds if metrics.alert_hit(g, p, check_severity=False)]
             why = f"raised as {got[0]['severity']}" if got else "not raised"
             out.append(Violation("I11", f"{g.alert_type} {g.drugs} >= {g.min_severity}: {why}",
                                  "rules" if got else "extraction"))

@@ -2,6 +2,8 @@
 RB-14 historical cues, RB-10 unheaded lines, RB-6 contradictions, RB-11 HbA1c units."""
 import pytest
 
+from src.config import settings
+
 from src.schemas.canonical import CodedDiagnosis, CodeCandidate, CodingStatus, EvidenceSpan, OverallStatus
 from src.pipeline.orchestrator import ClinicalPipelineOrchestrator
 from src.terminology.loader import get_icd_catalog
@@ -303,7 +305,13 @@ def test_hba1c_is_stored_on_the_percent_scale_converting_ifcc(orch, line, pct, i
     assert v.get("hba1c_ifcc_mmol_mol") == ifcc
 
 
-def test_an_hba1c_without_unit_outside_the_percent_range_is_flagged_not_stored(orch):
+def test_an_hba1c_without_unit_outside_the_percent_range_is_never_stored_as_percent(orch, monkeypatch):
+    """RB-11, refined by user decision D1 (ADR 0007): 58 can only be mmol/mol, so it is converted and visibly marked.
+    With inference off it is flagged and not stored, as before."""
+    res = run(orch, "Labs:\nHbA1c 58\n")
+    assert res.vitals_labs["hba1c"] == 7.5 and res.vitals_labs["hba1c_ifcc_mmol_mol"] == 58.0
+    assert "hba1c" in res.vitals_labs["units_inferred"]
+    monkeypatch.setattr(settings, "LAB_UNIT_INFERENCE", False)
     res = run(orch, "Labs:\nHbA1c 58\n")
     assert "hba1c" not in res.vitals_labs
-    assert "implausible_vital:hba1c" in res.review_flags, res.review_flags
+    assert [(x.status, x.reason) for x in res.line_accounting][-1] == ("flagged", "lab_unit_unclear")

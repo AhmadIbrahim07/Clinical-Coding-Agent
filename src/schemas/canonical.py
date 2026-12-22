@@ -63,6 +63,7 @@ class AlertType(str, Enum):
     PREGNANCY_LACTATION = "pregnancy_lactation_risk"
     HIGH_ALERT = "high_alert_medication"
     LASA = "look_alike_sound_alike"
+    LAB_DRUG = "drug_lab_risk"               # an abnormal lab value with a drug that matters for it (ADR 0007)
 
 
 class IndicationStatus(str, Enum):
@@ -168,11 +169,43 @@ class LineDisposition(BaseModel):
     reason: str
 
 
+class LabValue(BaseModel):
+    """One laboratory result as written in the note (src/nlp/labs.py, ADR 0007). `value` is in `unit`; it is None when
+    the result could not be read safely, and `flags` says why. Never the source of a diagnosis code."""
+    analyte: str
+    display: str
+    raw_value: str
+    value: Optional[float] = None
+    unit: Optional[str] = None               # canonical unit of `value`
+    unit_read_as: Optional[str] = None       # the unit the written number was read in
+    unit_source: str = "documented"          # documented | inferred | not_needed | not_recognised | missing
+    comparator: Optional[str] = None         # "<" or ">" when the result was written as a limit
+    ref_low: Optional[float] = None          # reference range written next to the result
+    ref_high: Optional[float] = None
+    context: Optional[str] = None            # glucose: random | fasting | after_meal
+    used: bool = False                       # usable by the safety checks
+    flags: List[str] = []                    # unit_inferred, unit_unclear, implausible, conflicting_values, previous ...
+    evidence: EvidenceSpan
+
+
 class AllergyRecord(BaseModel):
     substance: str
     reaction: Optional[str] = None
     severity: Optional[str] = None   # mild | moderate | severe (as documented; never inferred)
     evidence: Optional[EvidenceSpan] = None
+
+
+class CoveredAlert(BaseModel):
+    """A finding shown inside another alert (ADR 0007, D4 and D5). It keeps its own rule, severity and source."""
+    kind: str = "issue"                 # issue: same clinical issue | high_alert: the drug's ISMP flag
+    rule_id: Optional[str] = None
+    alert_type: AlertType
+    severity: AlertSeverity
+    title: str
+    message: str = ""
+    drugs: List[str] = []
+    source_reference: str = ""
+    action_required: bool = True
 
 
 class SafetyAlert(BaseModel):
@@ -189,6 +222,14 @@ class SafetyAlert(BaseModel):
     override_reason: Optional[str] = None
     evidence: List[EvidenceSpan] = []   # source quotes of the implicated medication lines (KG-005: merged)
     rule_id: Optional[str] = None       # the source rule (e.g. DDI-C05, allergy:direct:penicillin); BRU-4 merge guard
+    issue: Optional[str] = None         # the named clinical issue (hyperkalaemia, bleeding, renal:<drug> ...), ADR 0007
+    lab_evidence: List[EvidenceSpan] = []   # source quotes of the lab values the alert rests on
+    covers: List[CoveredAlert] = []     # every finding this alert stands for, when it stands for more than itself
+
+    def covered_text(self) -> str:
+        """The covered findings as one line of text (FHIR, CDS cards); empty when the alert stands only for itself."""
+        return "" if not self.covers else " Covered findings: " + "; ".join(
+            f"{c.title} [{c.alert_type.value}, {c.severity.value}, {c.source_reference}]" for c in self.covers) + "."
 
 
 class NormalizedMedication(BaseModel):
@@ -282,6 +323,7 @@ class PipelineResult(BaseModel):
     allergy_records: List[AllergyRecord] = []
     allergy_status: str = "not_documented"    # documented | nkda | not_documented
     vitals_labs: Dict[str, Any] = {}
+    labs: List[LabValue] = []                 # every lab value found, usable or not, with its flags (ADR 0007)
     treatment: TreatmentPlan = Field(default_factory=TreatmentPlan)
     safety_alerts: List[SafetyAlert] = []
     clinician_queries: List[str] = []

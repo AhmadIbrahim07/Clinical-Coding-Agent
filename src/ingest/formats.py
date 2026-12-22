@@ -34,6 +34,7 @@ from typing import Dict, List, Optional
 
 MAX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024          # DOCX zip-bomb guard
 STRUCTURED_KINDS = ("hl7v2", "fhir", "docx")
+PATIENT_REF_MAX = 128              # documents.patient_ref / encounter_ref are String(128) (RB-58)
 
 
 class IngestError(ValueError):
@@ -48,6 +49,15 @@ class IngestError(ValueError):
 class ConvertedDocument:
     text: str
     metadata: Dict[str, Optional[str]] = field(default_factory=dict)
+
+
+def identifier_too_long(metadata: Dict[str, Optional[str]], **given: Optional[str]) -> Optional[str]:
+    """The first of patient_ref / encounter_ref in a message that is too long to store and that the submitter did
+    not give (the submitter's value replaces it), or None. Refused, never truncated."""
+    for k in ("patient_ref", "encounter_ref"):
+        if not given.get(k) and len(metadata.get(k) or "") > PATIENT_REF_MAX:
+            return k
+    return None
 
 
 # ------------------------------------------------------------------ detection

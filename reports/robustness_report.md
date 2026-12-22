@@ -1,6 +1,6 @@
 # Robustness report
 
-Corpus `c268887d1d56` (dev, seed 4101, 2000 notes), pipeline/knowledge fingerprint `93e512a9ea18e4fc`. Flags off (no embeddings, reranker or LLM), FY2027 store.
+Corpus `c268887d1d56` (dev, seed 4101, 2000 notes), pipeline/knowledge fingerprint `cacec501ec7cc4ff`. Flags off (no embeddings, reranker or LLM), FY2027 store.
 Synthetic notes with engineer-written labels (src/evaluation/robustness); not clinical gold.
 
 **Known gaps are failures.** They are registered in data/eval/robustness_known_gaps.json, each linked to a BACKLOG item, and are shown next to passes so they never read as successes.
@@ -9,17 +9,19 @@ Synthetic notes with engineer-written labels (src/evaluation/robustness); not cl
 |---:|---:|---:|---:|---:|
 | 2000 | 2000 | **0** | **0** | 100.0% |
 
-ICD top-1 80.8% (n=5029); severe alert recall 100.0% (n=471); alert precision 57.7% (n=937) (actionable alerts); latency P95 2.88s, max 14.77s.
+ICD top-1 80.8% (n=5029); severe alert recall 100.0% (n=471); alert precision 59.8% (n=882) (actionable alerts); latency P95 0.90s, max 7.40s.
 
 ICD top-1 3-character 89.9% (n=5029); ECE (raw confidences) 0.1103 (n=4826).
 
-Informational alerts (listed, severity not graded; not in alert precision): 683, of which matching an expected alert: 0. All displayed alerts: 33.4% (n=1620).
+Informational alerts (listed, severity not graded; not in alert precision): 683, of which matching an expected alert: 0. All displayed alerts: 33.7% (n=1565).
+
+Alert precision with ISMP high-alert flags counted on their own (without the D4 fold): 55.1% (n=956); with every folded alert counted on its own (the scoring before Phase 2): 51.6% (n=1048).
 
 **Review load** (a fix that only sends more notes to review is not an improvement):
 
-- documents routed to review or hold: 96.6% (n=2000)
-- of which ONLY because lines were flagged as not interpreted: 4.9% (n=2000)
-- lines flagged: 3.4% (n=77655); lines ignored with a reason: 50.3% (n=77655)
+- documents routed to review or hold: 92.2% (n=2000)
+- of which ONLY because lines were flagged as not interpreted: 0.5% (n=2000)
+- lines flagged: 0.5% (n=77655); lines ignored with a reason: 50.3% (n=77655)
 - routing invariants passing ONLY because of flagged lines (masked, not fixed): none
 
 ## Invariants (notes)
@@ -45,21 +47,21 @@ Informational alerts (listed, severity not graded; not in alert precision): 683,
 
 | Area | Notes | Clean | **Known gap** | **New failure** | ICD top-1 | Severe alert recall | Alert precision | Dx abstention | Doc review/hold | Review only (flagged lines) | Lines flagged | Lines ignored | P95 s |
 |---|---:|---:|---:|---:|---|---|---|---|---|---|---|---|---:|
-| cardiology | 134 | 134 | **0** | **0** | 88.4% (n=327) | 100.0% (n=51) | 46.8% (n=109) | 9.4% (n=340) | 98.5% (n=134) | 2.2% (n=134) | 9.4% (n=2229) | 35.8% (n=2229) | 3.19 |
-| dermatology | 133 | 133 | **0** | **0** | 100.0% (n=310) | 100.0% (n=51) | 87.9% (n=58) | 1.2% (n=329) | 95.5% (n=133) | 4.5% (n=133) | 8.0% (n=2087) | 36.1% (n=2087) | 2.38 |
-| emergency | 133 | 133 | **0** | **0** | 81.2% (n=324) | 100.0% (n=28) | 30.4% (n=92) | 0.3% (n=347) | 97.7% (n=133) | 8.3% (n=133) | 1.2% (n=15930) | 62.0% (n=15930) | 2.41 |
-| endocrine | 134 | 134 | **0** | **0** | 86.2% (n=355) | 100.0% (n=25) | 55.8% (n=77) | 0.5% (n=383) | 94.0% (n=134) | 4.5% (n=134) | 7.8% (n=2149) | 36.2% (n=2149) | 2.25 |
-| geriatrics | 133 | 133 | **0** | **0** | 67.7% (n=362) | - | 61.7% (n=47) | 6.1% (n=377) | 99.2% (n=133) | 1.5% (n=133) | 9.0% (n=2042) | 36.4% (n=2042) | 3.23 |
-| gi | 134 | 134 | **0** | **0** | 66.2% (n=364) | 100.0% (n=14) | 68.2% (n=44) | 0.5% (n=386) | 98.5% (n=134) | 2.2% (n=134) | 0.9% (n=18177) | 52.2% (n=18177) | 3.55 |
-| infection | 133 | 133 | **0** | **0** | 95.9% (n=343) | 100.0% (n=31) | 60.8% (n=51) | 3.5% (n=368) | 82.0% (n=133) | 27.8% (n=133) | 8.0% (n=2143) | 35.9% (n=2143) | 2.19 |
-| msk | 133 | 133 | **0** | **0** | 95.5% (n=311) | 100.0% (n=57) | 51.8% (n=110) | 5.2% (n=343) | 99.2% (n=133) | 1.5% (n=133) | 8.3% (n=2160) | 35.2% (n=2160) | 2.76 |
-| neuro | 133 | 133 | **0** | **0** | 87.7% (n=326) | - | 0.0% (n=9) | 8.8% (n=340) | 100.0% (n=133) | 3.8% (n=133) | 8.6% (n=2048) | 37.9% (n=2048) | 2.86 |
-| obstetrics | 133 | 133 | **0** | **0** | 74.8% (n=318) | 100.0% (n=31) | 43.7% (n=71) | 0.6% (n=336) | 99.2% (n=133) | 4.5% (n=133) | 8.1% (n=2136) | 32.9% (n=2136) | 3.01 |
-| oncology | 133 | 133 | **0** | **0** | 16.0% (n=306) | - | 0.0% (n=11) | 0.6% (n=321) | 92.5% (n=133) | 6.0% (n=133) | 0.9% (n=18147) | 58.7% (n=18147) | 3.26 |
-| paediatrics | 133 | 133 | **0** | **0** | 90.5% (n=316) | 100.0% (n=46) | 100.0% (n=46) | 6.1% (n=330) | 100.0% (n=133) | 0.8% (n=133) | 8.4% (n=2052) | 36.6% (n=2052) | 2.78 |
-| psych | 133 | 133 | **0** | **0** | 92.2% (n=332) | 100.0% (n=37) | 50.7% (n=73) | 2.3% (n=350) | 100.0% (n=133) | 0.8% (n=133) | 9.1% (n=2106) | 34.0% (n=2106) | 2.60 |
-| renal | 134 | 134 | **0** | **0** | 78.5% (n=358) | 100.0% (n=50) | 68.7% (n=83) | 6.3% (n=364) | 99.2% (n=134) | 0.8% (n=134) | 8.8% (n=2128) | 33.7% (n=2128) | 2.59 |
-| respiratory | 134 | 134 | **0** | **0** | 88.9% (n=377) | 100.0% (n=50) | 89.3% (n=56) | 1.0% (n=405) | 93.3% (n=134) | 4.5% (n=134) | 7.8% (n=2121) | 35.6% (n=2121) | 2.92 |
+| cardiology | 134 | 134 | **0** | **0** | 88.4% (n=327) | 100.0% (n=51) | 48.9% (n=88) | 9.4% (n=340) | 96.3% (n=134) | 0.0% (n=134) | 2.0% (n=2229) | 35.8% (n=2229) | 0.91 |
+| dermatology | 133 | 133 | **0** | **0** | 100.0% (n=310) | 100.0% (n=51) | 87.9% (n=58) | 1.2% (n=329) | 90.2% (n=133) | 0.0% (n=133) | 0.9% (n=2087) | 36.1% (n=2087) | 0.77 |
+| emergency | 133 | 133 | **0** | **0** | 81.2% (n=324) | 100.0% (n=28) | 30.4% (n=92) | 0.3% (n=344) | 90.2% (n=133) | 0.8% (n=133) | 0.1% (n=15930) | 62.0% (n=15930) | 1.12 |
+| endocrine | 134 | 134 | **0** | **0** | 86.2% (n=355) | 100.0% (n=25) | 82.7% (n=52) | 0.5% (n=383) | 89.5% (n=134) | 0.0% (n=134) | 1.2% (n=2149) | 36.2% (n=2149) | 0.90 |
+| geriatrics | 133 | 133 | **0** | **0** | 67.7% (n=362) | - | 40.8% (n=71) | 6.1% (n=377) | 97.7% (n=133) | 0.0% (n=133) | 1.1% (n=2042) | 36.4% (n=2042) | 1.09 |
+| gi | 134 | 134 | **0** | **0** | 66.2% (n=364) | 100.0% (n=14) | 49.2% (n=61) | 0.5% (n=386) | 96.3% (n=134) | 0.8% (n=134) | 0.1% (n=18177) | 52.2% (n=18177) | 1.36 |
+| infection | 133 | 133 | **0** | **0** | 95.9% (n=343) | 100.0% (n=31) | 60.8% (n=51) | 3.5% (n=368) | 56.4% (n=133) | 2.3% (n=133) | 1.2% (n=2143) | 35.9% (n=2143) | 0.66 |
+| msk | 133 | 133 | **0** | **0** | 95.5% (n=311) | 100.0% (n=57) | 64.8% (n=88) | 5.2% (n=343) | 97.7% (n=133) | 0.0% (n=133) | 1.3% (n=2160) | 35.2% (n=2160) | 0.88 |
+| neuro | 133 | 133 | **0** | **0** | 87.7% (n=326) | - | 0.0% (n=9) | 8.8% (n=340) | 96.2% (n=133) | 0.0% (n=133) | 1.5% (n=2048) | 37.9% (n=2048) | 0.86 |
+| obstetrics | 133 | 133 | **0** | **0** | 74.8% (n=318) | 100.0% (n=31) | 67.4% (n=46) | 0.6% (n=335) | 96.2% (n=133) | 1.5% (n=133) | 1.3% (n=2136) | 32.9% (n=2136) | 0.83 |
+| oncology | 133 | 133 | **0** | **0** | 16.0% (n=306) | - | 0.0% (n=11) | 0.6% (n=321) | 88.0% (n=133) | 1.5% (n=133) | 0.1% (n=18147) | 58.7% (n=18147) | 1.32 |
+| paediatrics | 133 | 133 | **0** | **0** | 90.5% (n=316) | 100.0% (n=46) | 100.0% (n=46) | 6.1% (n=330) | 100.0% (n=133) | 0.8% (n=133) | 2.1% (n=2052) | 36.6% (n=2052) | 0.89 |
+| psych | 133 | 133 | **0** | **0** | 92.2% (n=332) | 100.0% (n=37) | 41.6% (n=89) | 2.3% (n=350) | 100.0% (n=133) | 0.0% (n=133) | 1.5% (n=2106) | 34.0% (n=2106) | 0.82 |
+| renal | 134 | 134 | **0** | **0** | 78.5% (n=358) | 100.0% (n=50) | 79.7% (n=64) | 6.3% (n=364) | 98.5% (n=134) | 0.0% (n=134) | 1.4% (n=2128) | 33.7% (n=2128) | 0.84 |
+| respiratory | 134 | 134 | **0** | **0** | 88.9% (n=377) | 100.0% (n=50) | 89.3% (n=56) | 1.0% (n=405) | 88.8% (n=134) | 0.8% (n=134) | 1.1% (n=2121) | 35.6% (n=2121) | 0.87 |
 
 ## ICD error buckets (present gold codes; first stage that lost the code)
 

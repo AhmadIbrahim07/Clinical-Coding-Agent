@@ -148,7 +148,7 @@
     ],
     "max_daily_dose_mg": 100,
     "renal_contraindication_egfr": null,
-    "renal_warning_egfr": 30
+    "renal_warning_egfr": null
   },
   {
     "generic_name": "Amlodipine",

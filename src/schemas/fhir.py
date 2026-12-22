@@ -157,7 +157,8 @@ def build_observations(vitals: Dict[str, Any], patient_ref: str, encounter_ref: 
     for key in ("heart_rate", "respiratory_rate", "temperature_c", "spo2", "weight_kg", "height_cm", "hba1c"):
         if vitals.get(key) is not None:
             items.append((key, spec[key], {"valueQuantity": _quantity(vitals[key], spec[key])}))
-    if vitals.get("creatinine") is not None:
+    inferred = vitals.get("units_inferred", [])
+    if vitals.get("creatinine") is not None and "creatinine" not in inferred:
         unit = str(vitals.get("creatinine_unit", "")).replace("µ", "u").replace("μ", "u")
         key = "creatinine_umol_l" if "mol" in unit else "creatinine_mg_dl" if "mg" in unit else None
         if key:                                  # a creatinine without a unit is not exported as a quantity
@@ -182,6 +183,8 @@ def build_observations(vitals: Dict[str, Any], patient_ref: str, encounter_ref: 
             res["effectiveDateTime"] = date_of_service
         if key == "egfr" and vitals.get("egfr_source") == "calculated_ckd_epi_2021":
             res["note"] = [{"text": "Calculated by the system from creatinine, age and sex (CKD-EPI 2021)."}]
+        if key in inferred:
+            res.setdefault("note", []).append({"text": "Unit not written; inferred because only one unit is plausible."})
         if key == "temperature_c" and vitals.get("temperature_unit_assumed"):
             res.setdefault("note", []).append({"text": f"Unit not written; read as {vitals['temperature_unit_assumed']}."})
         out.append({"fullUrl": f"urn:uuid:{oid}", "resource": res})
@@ -430,7 +433,7 @@ def build_fhir_bundle(result: PipelineResult, patient_id: str = "patient-1", enc
                 },
                 "severity": severity_map.get(alert.severity.value, "moderate"),
                 "detail": (f"{NOT_GRADED_LABEL} (informational, no action required). " if alert.severity.value == "info" else "")
-                          + f"{alert.message}. Clinical Rationale: {alert.clinical_rationale} (Source: {alert.source_reference})",
+                          + f"{alert.message}. Clinical Rationale: {alert.clinical_rationale} (Source: {alert.source_reference})" + alert.covered_text(),
                 "identifiedDateTime": timestamp
             }
         }

@@ -7,6 +7,7 @@ Extracts diagnoses, medications, allergies, symptoms, vitals, labs, investigatio
 import json
 import re
 import unicodedata
+from bisect import bisect_right
 from functools import lru_cache
 from pathlib import Path
 from typing import List, Dict, Any, Tuple
@@ -18,7 +19,8 @@ from src.nlp.assertion import AssertionDetector, trailing_cue
 from src.nlp.med_parser import MedicationParser
 from src.nlp.compound import Part, split_compound
 from src.nlp.allergy import AllergyExtractor, is_status_line as is_allergy_status_line
-from src.nlp.line_accounting import account_lines, is_lab_like, is_identifier
+from src.nlp.labs import extract_labs, lab_only_lines, labs_to_vitals, unread_fragments
+from src.nlp.line_accounting import account_lines, is_lab_like, is_identifier, lab_line_reason
 from src.nlp.document_checks import other_scripts
 from src.nlp.text_utils import DATE_LINE, DX_LEAD_IN, PAGE_MARKER
 from src.nlp.injection import neutralize_with_taint
@@ -611,6 +613,18 @@ class ClinicalNER:
                   and not any(a < e and s < b for a, b in allergy_spans) else sec, s, e, c)
                  for sec, s, e, c in lines]
 
+        # 1c. Laboratory values (Phase 2, ADR 0007). A line that is nothing but results is never read as a diagnosis or
+        #     a prescription, whatever section it is in ("ALT 320" under Complaints, "Sodium 124" after the Rx lines).
+        labs = extract_labs(text)
+        lab_lines = lab_only_lines(text, labs)
+        if lab_lines:
+            starts = [s for s, _ in lab_lines]
+
+            def only_labs(s, e):
+                k = bisect_right(starts, s) - 1
+                return k >= 0 and s < lab_lines[k][1] and e <= lab_lines[k][1] + 1
+            lines = [("LAB_VALUES" if only_labs(s, e) else sec, s, e, c) for sec, s, e, c in lines]
+
         # 2. Diagnosis-section lines (compound splitting + per-part assertion, A1)
         dx_section = "DIAGNOSIS" if any(l[0] == "DIAGNOSIS" for l in lines) else "CHIEF_COMPLAINT"
 
@@ -746,7 +760,7 @@ class ClinicalNER:
         #      parsed anyway: an unknown drug is held for the prescriber, never dropped (RB-12).
         med_spans = [(m.evidence[0].start, m.evidence[0].end) for m in medications if m.evidence]
         for sec, start, end, content in lines:
-            if sec in ("MEDICATIONS", dx_section, "ALLERGIES"):
+            if sec in ("MEDICATIONS", dx_section, "ALLERGIES", "LAB_VALUES"):
                 continue
             if any(a < end and start < b for a, b in med_spans + allergy_spans):
                 continue
@@ -782,17 +796,6 @@ class ClinicalNER:
                     advice.append(c)
 
         # 6. Parse Vitals / Labs
-        # Look for eGFR, creatinine, BP, HbA1c, etc.
-        egfr_match = re.search(r"(?i)\b(?:egfr|gfr)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(?:ml/min(?:/1\.73m2)?)?\b", text)
-        if egfr_match:
-            vitals_labs["egfr"] = float(egfr_match.group(1))
-
-        cr_match = re.search(r"(?i)\b(?:serum\s+creatinine|creatinine|s\.?\s*cr|cr)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(mg\s*/\s*dl|[uµμ]mol\s*/\s*l)?", text)
-        if cr_match:
-            vitals_labs["creatinine"] = float(cr_match.group(1))
-            if cr_match.group(2):
-                vitals_labs["creatinine_unit"] = cr_match.group(2).replace(" ", "").lower()
-
         wt = re.search(r"(?i)\b(?:weight|wt|body\s+weight)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(kg|kgs|lb|lbs)?\b", text)
         if wt:
             w = float(wt.group(1))
@@ -809,30 +812,19 @@ class ClinicalNER:
                 not re.search(r"(?i)\bnot\s+(breast[-\s]?feeding|lactating)\b", text):
             vitals_labs["lactation_status"] = "lactating"
 
-        # HbA1c is stored on the NGSP % scale only (RB-11). IFCC mmol/mol is converted with the
-        # IFCC-NGSP master equation (NGSP % = 0.09148 x IFCC + 2.152); a value without a unit that is
-        # not a plausible percentage is flagged (implausible_vital:hba1c), never stored as %.
-        hba1c_match = re.search(r"(?i)\b(?:hba1c|a1c)\s*[:=]?\s*(\d+(?:\.\d+)?)\s*(%|mmol\s*/\s*mol)?", text)
-        hba1c_bad = False
-        if hba1c_match:
-            val, unit = float(hba1c_match.group(1)), (hba1c_match.group(2) or "").replace(" ", "").lower()
-            if unit == "mmol/mol":
-                vitals_labs["hba1c_ifcc_mmol_mol"] = val
-                val = round(0.09148 * val + 2.152, 1)
-            if 3.0 <= val <= 20.0:
-                vitals_labs["hba1c"] = val
-            else:
-                hba1c_bad = True
+        # Laboratory values (Phase 2, ADR 0007): the value each analyte's rules use. HbA1c is stored on the NGSP %
+        # scale only (RB-11); creatinine keeps the number and unit it was written in (CKD-EPI and FHIR convert it).
+        labs_to_vitals(labs, vitals_labs)
 
         bp_match = re.search(r"(?i)\b(?:bp|blood\s+pressure)\s*[:=]?\s*(\d{2,3})\s*/\s*(\d{2,3})\s*(?:mmhg)?\b", text)
         if bp_match:
             vitals_labs["bp_systolic"] = int(bp_match.group(1))
             vitals_labs["bp_diastolic"] = int(bp_match.group(2))
 
-        self._more_vitals(text, vitals_labs, {"bp": bp_match, "weight_kg": wt, "hba1c": None if hba1c_bad else hba1c_match,
-                                              "creatinine": cr_match, "egfr": egfr_match})
-        if hba1c_bad:
-            vitals_labs["implausible_values"] = sorted(set(vitals_labs.get("implausible_values", []) + ["hba1c"]))
+        self._more_vitals(text, vitals_labs, {"bp": bp_match, "weight_kg": wt})
+        bad_labs = {x.analyte for x in labs if "implausible" in x.flags}
+        if bad_labs:
+            vitals_labs["implausible_values"] = sorted(set(vitals_labs.get("implausible_values", [])) | bad_labs)
 
         # Age: "Age: 4 years", "18 months old", "62 yo", "Female, 30 years" (durations like
         # "for 3 days" are not ages). age_years is fractional for infants.
@@ -846,7 +838,15 @@ class ClinicalNER:
             # follow on the line, so "2 y history of cough" or "x 5y" are not ages.
             r"(?im)^[^\S\n]*(\d{1,3})[^\S\n]*(y)\b(?![^\S\n]*[A-Za-z]{2})",
         ]
-        accounted: List[Tuple[int, int, str]] = []        # spans read into fields (line accounting)
+        # Spans read into fields (line accounting). A lab value counts as used only when a safety or query rule reads
+        # that analyte; any other lab value on a line keeps the line flagged, whatever else the line gave.
+        from src.safety.lab_checks import analytes_read
+        read = analytes_read()
+        accounted: List[Tuple[int, int, str]] = [(x.evidence.start, x.evidence.end, "lab_value") for x in labs
+                                                 if x.used and x.analyte in read]
+        unread = [(x.evidence.start, x.evidence.end, lab_line_reason(x.flags)) for x in labs
+                  if not (x.used and x.analyte in read)]
+        unread += [(s, e, "lab_value_not_interpreted") for s, e in unread_fragments(text, labs)]
         for pat in age_patterns:
             am = re.search(pat, text)
             if am:
@@ -908,7 +908,7 @@ class ClinicalNER:
         used += [(s, e, "diagnosis_repeated") for s, e in repeated_spans]   # last: any other reason wins
         line_accounting = account_lines(original_text, section_lines, used, injected_spans,
                                         advice_sections=("ADVICE", "FOLLOW_UP", "MEDICATIONS", "PLAN"),
-                                        is_drug_like=self._drug_like_line)
+                                        is_drug_like=self._drug_like_line, unread_labs=unread)
 
         return {
             "line_accounting": line_accounting,
@@ -922,5 +922,6 @@ class ClinicalNER:
             "excluded_spans": excluded_spans,
             "investigations": investigations,
             "advice": advice,
-            "vitals_labs": vitals_labs
+            "vitals_labs": vitals_labs,
+            "labs": labs
         }

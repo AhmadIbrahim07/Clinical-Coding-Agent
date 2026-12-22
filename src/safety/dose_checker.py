@@ -13,6 +13,7 @@ from src.config import settings
 from src.terminology.loader import get_rxnorm_catalog
 from src.nlp.text_utils import has_term, drug_matches
 from src.nlp.units import convert
+from src.safety.lab_checks import PHASE, citations, has_renal_rules, renal_finding
 
 # Subset of AGS Beers Criteria (2023 update) strong-anticholinergic / benzodiazepine entries.
 BEERS_DRUGS = ["diphenhydramine", "diazepam", "lorazepam", "alprazolam", "amitriptyline"]
@@ -48,10 +49,17 @@ class DoseAndContraindicationChecker:
         # 1. Max daily dose (unit-aware, BR-023) and 2. renal thresholds - independent checks
         for med in medications:
             drug_entry = self.rx_catalog.get_drug_by_generic(med.generic_name) if med.rxnorm_cui else None
+            # Label-cited renal rules (ADR 0007) replace the unverified catalogue thresholds of the same drug. A
+            # pharmacist-reviewed threshold wins over both.
+            reviewed = any((drug_entry or {}).get(k) for k in ("renal_source", "renal_warning_source"))
+            by_label = bool(med.rxnorm_cui) and not reviewed and has_renal_rules(med.generic_name)
+            if by_label:
+                self._check_renal_rules(med, vitals_labs, alerts)
             if not drug_entry:
                 continue  # unresolved drugs are routed to hold_verify_prescriber
             self._check_max_dose(med, drug_entry, alerts)
-            self._check_renal(med, drug_entry, patient_egfr, alerts)
+            if not by_label:
+                self._check_renal(med, drug_entry, patient_egfr, alerts)
 
         # 3. Check Drug-Disease Contraindications
         # Conditions relevant to contraindication screening: present, possible and
@@ -101,6 +109,7 @@ class DoseAndContraindicationChecker:
                     implicated_conditions=[matched_cond_name],
                     clinical_rationale=ci["clinical_rationale"],
                     source_reference=ci["source_reference"],
+                    rule_id=f"CI:{ci['drug']}:{ci.get('title', '')}",
                     action_required=True
                 )
                 alerts.append(alert)
@@ -197,6 +206,28 @@ class DoseAndContraindicationChecker:
                 source_reference=drug_entry.get("max_dose_source", "FDA Approved Dosing / Lexicomp"),
                 action_required=True
             ), alerts)
+
+    def _check_renal_rules(self, med: NormalizedMedication, vitals: Dict[str, Any], alerts: List[SafetyAlert]):
+        """Applies data/knowledge/lab_rules.json `renal`."""
+        f = renal_finding(med.generic_name, vitals)
+        if f is None:
+            return
+        name = {"egfr": "eGFR", "crcl": "CrCl"}
+        value = f"{name[f['used']]} {f['comparator']}{f['value']:g} mL/min"
+        notes = [f["text"], PHASE[f["phase"]]]
+        if f["used"] != f["measure"]:
+            notes.append(f"The label uses {name[f['measure']]}; {name[f['used']]} is used in place of it here.")
+        if vitals.get(f"{f['used']}_source", "").startswith("calculated"):
+            notes.append(f"{name[f['used']]} was calculated from creatinine"
+                         + (", with actual body weight." if f["used"] == "crcl" else "."))
+        severe = f["severity"] != "moderate"
+        self._add(med, SafetyAlert(
+            alert_type=AlertType.RENAL_DOSE, severity=AlertSeverity(f["severity"]),
+            title=(f"Renal Contraindication: {med.generic_name} ({value})" if severe
+                   else f"Renal Dose Adjustment Recommended: {med.generic_name} ({value})"),
+            message=f"{value}. " + " ".join(notes), implicated_drugs=[med.generic_name],
+            clinical_rationale=f"{value} is {'at or ' if f['inclusive'] else ''}below the label threshold of {f['limit']} mL/min.",
+            source_reference=citations([f["source"]]), action_required=severe, rule_id=f"RENAL:{f['drug']}"), alerts)
 
     def _check_renal(self, med: NormalizedMedication, drug_entry: Dict[str, Any],
                      patient_egfr: Optional[float], alerts: List[SafetyAlert]):

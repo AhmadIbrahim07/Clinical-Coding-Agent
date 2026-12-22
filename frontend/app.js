@@ -467,6 +467,14 @@ function renderChips(result) {
   if (st === "nkda") chip("Allergies", "none known (NKDA)");
   else if (allergies.length) chip("Allergies", allergies.join(", "));
   else chip("Allergies", st ? humanize(st) : NOT_WRITTEN, true);
+  (result.labs || []).filter(x => x.used).forEach(x => {
+    const notes = [];
+    if (x.flags.includes("unit_inferred")) notes.push("unit inferred");
+    if (x.flags.includes("conflicting_values")) notes.push("different values documented");
+    if (x.flags.includes("previous") || x.flags.includes("trend_first")) notes.push("earlier value");
+    const value = x.analyte === "pregnancy_test" ? x.raw_value : `${x.comparator || ""}${x.value} ${x.unit || ""}`.trim();
+    chip(x.display, value + (notes.length ? ` (${notes.join("; ")})` : ""), notes.length > 0);
+  });
 }
 
 // Diagnoses: one card each; alternatives and coding notes are collapsed.
@@ -603,9 +611,14 @@ function overrideControls(alert) {
       el("label", { for: justId, text: "Justification" }), just));
 }
 
+// A finding shown inside another alert keeps its own severity, text and source (ADR 0007).
+function coveredLine(c) {
+  return el("div", { class: "alert-ref", text: `${severityLabel(c)[0]}: ${c.title}. ${c.message} Source: ${c.source_reference}` });
+}
+
 function renderAlerts(result) {
   const list = clear($("alertsList"));
-  const alerts = result.safety_alerts.slice().sort((a, b) => (SEV_RANK[a.severity] ?? 9) - (SEV_RANK[b.severity] ?? 9));
+  const alerts = result.safety_alerts;         // server order: a severe potassium alert first, then by severity (ADR 0007)
   const severe = alerts.filter(a => SEVERE.includes(a.severity)).length;
   setCount("alertsCount", alerts.length ? `${alerts.length}${severe ? ` · ${severe} severe` : ""}` : "0");
   if (!alerts.length) { list.appendChild(el("p", { class: "muted", text: "No safety alerts from the deterministic checks." })); return; }
@@ -619,8 +632,12 @@ function renderAlerts(result) {
         el("span", { class: "alert-drugs", text: drugs || a.title })),
       drugs ? el("div", { class: "alert-title", text: a.title }) : null,
       el("div", { class: "alert-body", text: a.message }),
+      (a.lab_evidence || []).length ? el("div", { class: "evidence-line",
+        text: `Lab evidence: ${a.lab_evidence.map(e => `"${e.text}"`).join(", ")}` }) : null,
       a.clinical_rationale ? el("div", { class: "alert-body", text: a.clinical_rationale }) : null,
-      el("div", { class: "alert-ref", text: `Source: ${a.source_reference}` }));
+      el("div", { class: "alert-ref", text: `Source: ${a.source_reference}` }),
+      fold("One override covers", (a.covers || []).filter(c => c.kind === "issue").map(coveredLine)),
+      fold("Also flagged", (a.covers || []).filter(c => c.kind !== "issue").map(coveredLine)));
     if (SEVERE.includes(a.severity)) card.appendChild(overrideControls(a));
     list.appendChild(card);
   });

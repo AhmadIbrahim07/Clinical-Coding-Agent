@@ -1,0 +1,1256 @@
+{
+ "_meta": {
+  "version": "2026.12-1",
+  "verification_status": "pending_pharmacist_review",
+  "description": "Lab-aware safety rules (src/safety/lab_checks.py, docs/adr/0007-lab-aware-safety.md). Deterministic. Labels were read through openFDA on 2026-12-22, one current label per drug; every quote is verbatim from that label version. A source of 'unsourced' is an engineering default a pharmacist must confirm.",
+  "no_rule": "QTc: no usable drug list (CredibleMeds needs a commercial licence). QTc values stay flagged as not interpreted."
+ },
+ "hyperkalaemia": {
+  "analyte": "potassium",
+  "above": 5.0,
+  "severe_at": 5.5,
+  "egfr_severe_at_or_below": 50,
+  "source": {
+   "document": "UK Kidney Association, Clinical Practice Guidelines: Treatment of Acute Hyperkalaemia in Adults (2023)",
+   "section": "severity bands: mild 5.5-5.9, moderate 6.0-6.4, severe >= 6.5 mmol/L",
+   "access": "source not read directly"
+  },
+  "decision": "User decision D2 (2026-12-22): 5.1-5.4 is severe with two or more potassium-raising drugs, a potassium supplement or potassium-sparing diuretic, or eGFR <= 50; otherwise moderate. 5.5 or more with any such drug is severe.",
+  "supporting_source": {
+   "document": "US label: spironolactone",
+   "set_id": "0347c155-4164-46bb-a554-2d5b96489b6f",
+   "label_date": "2026-12-10",
+   "section": "dosage and administration",
+   "quote": "In patients with serum potassium ≤5.0 mEq/L and eGFR >50 mL/min/1.73 m², initiate treatment at 25 mg once daily."
+  },
+  "drugs": [
+   {
+    "name": "potassium chloride",
+    "group": "supplement",
+    "source": {
+     "document": "US label: potassium chloride",
+     "set_id": "b17d54ca-5885-48d3-96e9-b29ad14f8d76",
+     "label_date": "2026-12-14",
+     "section": "drug interactions",
+     "quote": "Use with potassium-sparing diuretics can produce severe hyperkalemia. Avoid concomitant use."
+    }
+   },
+   {
+    "name": "potassium citrate",
+    "group": "supplement",
+    "source": {
+     "document": "US label: potassium citrate",
+     "set_id": "b32fe71a-4a58-04a1-64d3-bc3cc4a895bf",
+     "label_date": "2026-12-03",
+     "section": "contraindications",
+     "quote": "In patients with hyperkalemia (or who have conditions pre-disposing them to hyperkalemia), as a further rise in serum potassium concentration may produce cardiac arrest."
+    },
+    "contraindicated": {
+     "limit": 5.5,
+     "above_only": false
+    }
+   },
+   {
+    "name": "potassium bicarbonate",
+    "group": "supplement",
+    "source": {
+     "document": "US label: potassium bicarbonate",
+     "set_id": "8869554b-ff0b-4f0e-8a09-61e7be3b496e",
+     "label_date": "2019-12-18",
+     "section": "contraindications",
+     "quote": "Potassium supplements are contraindicated in patients with hyperkalemia since a further increase in serum potassium concentration in such patients can produce cardiac arrest."
+    },
+    "contraindicated": {
+     "limit": 5.5,
+     "above_only": false
+    }
+   },
+   {
+    "name": "spironolactone",
+    "group": "sparing",
+    "source": {
+     "document": "US label: spironolactone",
+     "set_id": "0347c155-4164-46bb-a554-2d5b96489b6f",
+     "label_date": "2026-12-10",
+     "section": "contraindications",
+     "quote": "Spironolactone tablets are contraindicated in the patients with: Hyperkalemia"
+    },
+    "contraindicated": {
+     "limit": 5.5,
+     "above_only": false
+    }
+   },
+   {
+    "name": "eplerenone",
+    "group": "sparing",
+    "source": {
+     "document": "US label: eplerenone",
+     "set_id": "3a3047f2-0155-4a07-955f-839a312cf879",
+     "label_date": "2026-08-28",
+     "section": "contraindications",
+     "quote": "Serum potassium >5.5 mEq/L at initiation"
+    },
+    "contraindicated": {
+     "limit": 5.5,
+     "above_only": true
+    }
+   },
+   {
+    "name": "amiloride",
+    "group": "sparing",
+    "source": {
+     "document": "US label: amiloride",
+     "set_id": "5eedadbd-9be9-b920-e063-6394a90afa68",
+     "label_date": "2026-11-11",
+     "section": "contraindications",
+     "quote": "Amiloride HCl should not be used in the presence of elevated serum potassium levels (greater than 5.5 mEq per liter)."
+    },
+    "contraindicated": {
+     "limit": 5.5,
+     "above_only": true
+    }
+   },
+   {
+    "name": "triamterene",
+    "group": "sparing",
+    "source": {
+     "document": "US label: triamterene",
+     "set_id": "11380f30-9c0f-4397-b5a7-2ed66611be73",
+     "label_date": "2026-11-02",
+     "section": "contraindications",
+     "quote": "Triamterene Capsules should not be used in patients with pre-existing elevated serum potassium"
+    },
+    "contraindicated": {
+     "limit": 5.5,
+     "above_only": false
+    }
+   },
+   {
+    "name": "lisinopril",
+    "group": "ace_inhibitor",
+    "source": {
+     "document": "US label: lisinopril",
+     "set_id": "4aa518e1-d989-1fde-e054-00144ff88e88",
+     "label_date": "2026-12-08",
+     "section": "warnings and cautions",
+     "quote": "Drugs that inhibit the renin angiotensin system can cause hyperkalemia."
+    }
+   },
+   {
+    "name": "enalapril",
+    "group": "ace_inhibitor",
+    "source": {
+     "document": "US label: enalapril",
+     "set_id": "b1df1832-dce4-443f-87fc-e4177d069035",
+     "label_date": "2026-12-09",
+     "section": "precautions",
+     "quote": "Elevated serum potassium (greater than 5.7 mEq/L) was observed in approximately one percent of hypertensive patients in clinical trials."
+    }
+   },
+   {
+    "name": "ramipril",
+    "group": "ace_inhibitor",
+    "source": {
+     "document": "US label: ramipril",
+     "set_id": "3806abdc-6aec-4252-bd79-e2c115b849aa",
+     "label_date": "2026-12-03",
+     "section": "warnings and cautions",
+     "quote": "Hypotension and hyperkalemia ( 5.5 , 5.8 )"
+    }
+   },
+   {
+    "name": "captopril",
+    "group": "ace_inhibitor",
+    "source": {
+     "document": "US label: captopril",
+     "set_id": "1a91ac7f-b75d-d111-e063-6394a90a2a93",
+     "label_date": "2026-12-13",
+     "section": "precautions",
+     "quote": "Elevations in serum potassium have been observed in some patients treated with ACE inhibitors, including captopril."
+    }
+   },
+   {
+    "name": "perindopril",
+    "group": "ace_inhibitor",
+    "source": {
+     "document": "US label: perindopril",
+     "set_id": "87768fbf-7c63-47da-8925-0316f343d6ef",
+     "label_date": "2024-03-13",
+     "section": "warnings and cautions",
+     "quote": "Elevations of serum potassium have been observed in some patients treated with ACE inhibitors, including perindopril erbumine."
+    }
+   },
+   {
+    "name": "benazepril",
+    "group": "ace_inhibitor",
+    "source": {
+     "document": "US label: amlodipine and benazepril",
+     "set_id": "7c75fa72-9b0f-44bf-a745-dfa647ed1e78",
+     "label_date": "2026-12-14",
+     "section": "warnings and cautions",
+     "quote": "Drugs that affect the RAS can cause hyperkalemia."
+    }
+   },
+   {
+    "name": "losartan",
+    "group": "arb",
+    "source": {
+     "document": "US label: losartan",
+     "set_id": "35856cd6-3fc7-2c03-e063-6294a90a2f69",
+     "label_date": "2026-12-07",
+     "section": "drug interactions",
+     "quote": "Coadministration of losartan with other drugs that raise serum potassium levels may result in hyperkalemia."
+    }
+   },
+   {
+    "name": "valsartan",
+    "group": "arb",
+    "source": {
+     "document": "US label: valsartan",
+     "set_id": "506ab3dd-c5eb-4755-ad10-bc116f4443c7",
+     "label_date": "2026-12-03",
+     "section": "warnings and cautions",
+     "quote": "5.4 Hyperkalemia Some patients with heart failure have developed increases in potassium."
+    }
+   },
+   {
+    "name": "candesartan",
+    "group": "arb",
+    "source": {
+     "document": "US label: candesartan",
+     "set_id": "7eb297cb-ef1b-44e0-a49d-03727100579e",
+     "label_date": "2026-02-05",
+     "section": "warnings and cautions",
+     "quote": "Drugs that inhibit the renin-angiotensin system can cause hyperkalemia."
+    }
+   },
+   {
+    "name": "irbesartan",
+    "group": "arb",
+    "source": {
+     "document": "US label: irbesartan",
+     "set_id": "bc07bbf5-b1c6-4854-b6af-e06520c20728",
+     "label_date": "2026-11-09",
+     "section": "drug interactions",
+     "quote": "Coadministration of irbesartan tablets with other drugs that raise serum potassium levels may result in hyperkalemia, sometimes severe."
+    }
+   },
+   {
+    "name": "telmisartan",
+    "group": "arb",
+    "source": {
+     "document": "US label: telmisartan",
+     "set_id": "623837fa-c63b-a492-e063-6394a90a0723",
+     "label_date": "2026-12-09",
+     "section": "warnings and cautions",
+     "quote": "Hyperkalemia may occur in patients on ARBs, particularly in patients with advanced renal impairment, heart failure, on renal replacement therapy, or on potassium supplements, potassium-sparing diuretics, potassium-containing salt substitutes or other drugs that increase potassium levels."
+    }
+   },
+   {
+    "name": "olmesartan",
+    "group": "arb",
+    "source": {
+     "document": "US label: olmesartan medoxomil",
+     "set_id": "05a807bf-5175-43a2-a676-215bba2645a8",
+     "label_date": "2026-11-20",
+     "section": "warnings and cautions",
+     "quote": "Drugs that inhibit the renin angiotensin system can cause hyperkalemia."
+    }
+   },
+   {
+    "name": "trimethoprim",
+    "group": "trimethoprim",
+    "source": {
+     "document": "US label: sulfamethoxazole / trimethoprim",
+     "set_id": "7f82e5e0-b627-a3f3-e053-2991aa0abaa5",
+     "label_date": "2026-12-04",
+     "section": "precautions",
+     "quote": "Even treatment with recommended doses may cause hyperkalemia when trimethoprim is administered to patients with underlying disorders of potassium metabolism, with renal insufficiency, or if drugs known to induce hyperkalemia are given concomitantly."
+    }
+   }
+  ]
+ },
+ "inr": {
+  "warfarin_above": 4.0,
+  "source": {
+   "document": "US label: warfarin",
+   "set_id": "3f1c3083-91d1-488c-ad07-b198fda21da6",
+   "label_date": "2026-12-10",
+   "section": "dosage and administration",
+   "quote": "An INR of greater than 4 appears to provide no additional therapeutic benefit in most patients and is associated with a higher risk of bleeding."
+  },
+  "doac_note_at": 2.0,
+  "doacs": [
+   {
+    "name": "apixaban",
+    "source": {
+     "document": "US label: apixaban",
+     "set_id": "7be1f4c1-bb2f-4ded-ae9a-515d2a22f93e",
+     "label_date": "2026-12-04",
+     "section": "dosage and administration",
+     "quote": "ELIQUIS affects INR, so that initial INR measurements during the transition to warfarin may not be useful for determining the appropriate dose of warfarin."
+    }
+   },
+   {
+    "name": "rivaroxaban",
+    "source": {
+     "document": "US label: rivaroxaban",
+     "set_id": "d0e105f6-28f3-45ee-83bd-7d458835242b",
+     "label_date": "2026-12-04",
+     "section": "dosage and administration",
+     "quote": "XARELTO affects INR, so INR measurements made during coadministration with warfarin may not be useful for determining the appropriate dose of warfarin."
+    }
+   },
+   {
+    "name": "dabigatran",
+    "source": {
+     "document": "US label: dabigatran",
+     "set_id": "ba74e3cd-b06f-4145-b284-5fd6b84ff3c9",
+     "label_date": "2025-06-25",
+     "section": "dosage and administration",
+     "quote": "When necessary, use aPTT or ECT, and not INR, to assess for anticoagulant activity in adult patients on PRADAXA Capsules"
+    }
+   }
+  ],
+  "doac_decision": "User decision D3 (2026-12-22): no INR-based bleeding alert for a DOAC; a moderate note that INR does not measure its effect. The INR value that triggers the note (2.0) is unsourced.",
+  "nsaid_at": 2.0,
+  "nsaid_source": {
+   "document": "unsourced",
+   "note": "no INR threshold in the ibuprofen label"
+  }
+ },
+ "bleeding_groups": {
+  "source": {
+   "document": "US label: warfarin",
+   "set_id": "3f1c3083-91d1-488c-ad07-b198fda21da6",
+   "label_date": "2026-12-10",
+   "section": "drug interactions",
+   "quote": "Drug Class Specific Drugs Anticoagulants argatroban, dabigatran, bivalirudin, desirudin, heparin, lepirudin"
+  },
+  "note": "Used to name contributing drugs and to group alerts. Members marked * are not in the label's table and are unsourced.",
+  "anticoagulant": [
+   "warfarin",
+   "heparin",
+   "dabigatran",
+   "argatroban",
+   "apixaban",
+   "rivaroxaban",
+   "edoxaban",
+   "enoxaparin"
+  ],
+  "antiplatelet": [
+   "aspirin",
+   "clopidogrel",
+   "prasugrel",
+   "dipyridamole",
+   "cilostazol",
+   "ticagrelor"
+  ],
+  "nsaid": [
+   "ibuprofen",
+   "naproxen",
+   "diclofenac",
+   "celecoxib",
+   "indomethacin",
+   "ketoprofen",
+   "ketorolac",
+   "mefenamic acid",
+   "piroxicam",
+   "sulindac",
+   "meloxicam"
+  ],
+  "not_in_label_table": [
+   "apixaban",
+   "rivaroxaban",
+   "edoxaban",
+   "enoxaparin",
+   "ticagrelor",
+   "meloxicam"
+  ]
+ },
+ "hyponatraemia": {
+  "analyte": "sodium",
+  "severe_below": 125,
+  "moderate_below": 130,
+  "source": {
+   "document": "European Clinical Practice Guideline on hyponatraemia (2014)",
+   "section": "mild 130-135, moderate 125-129, profound < 125 mmol/L",
+   "access": "source not read directly"
+  },
+  "severity_note": "The guideline grades by symptoms; the severity given to each band is unsourced.",
+  "drugs": [
+   {
+    "name": "sertraline",
+    "source": {
+     "document": "US label: sertraline",
+     "set_id": "c9e89324-0834-4434-8168-b4f2fa1e0a08",
+     "label_date": "2026-12-09",
+     "section": "warnings and cautions",
+     "quote": "Hyponatremia may occur as a result of treatment with SNRIs and SSRIs, including sertraline hydrochloride tablets."
+    }
+   },
+   {
+    "name": "escitalopram",
+    "source": {
+     "document": "US label: escitalopram",
+     "set_id": "4a1d5ca0-4098-4588-a45e-cddc81fcd840",
+     "label_date": "2026-12-09",
+     "section": "warnings and cautions",
+     "quote": "Hyponatremia may occur as a result of treatment with SSRIs, including escitalopram oxalate."
+    }
+   },
+   {
+    "name": "fluoxetine",
+    "source": {
+     "document": "US label: fluoxetine",
+     "set_id": "b8666383-462d-4a21-8f49-1d572da386d1",
+     "label_date": "2026-12-10",
+     "section": "warnings and cautions",
+     "quote": "Hyponatremia has been reported during treatment with SNRIs and SSRIs, including fluoxetine."
+    }
+   },
+   {
+    "name": "paroxetine",
+    "source": {
+     "document": "US label: paroxetine",
+     "set_id": "84417b25-3ee5-4ea8-97bc-8e3dbf5c1aa1",
+     "label_date": "2026-12-10",
+     "section": "warnings and cautions",
+     "quote": "Hyponatremia may occur as a result of treatment with SSRIs, including paroxetine."
+    }
+   },
+   {
+    "name": "citalopram",
+    "source": {
+     "document": "US label: citalopram",
+     "set_id": "75f6db65-e4ed-470a-9e56-12791f22ee9b",
+     "label_date": "2026-11-05",
+     "section": "warnings and cautions",
+     "quote": "Hyponatremia may occur as a result of treatment with SSRIs, including citalopram hydrobromide."
+    }
+   },
+   {
+    "name": "fluvoxamine",
+    "source": {
+     "document": "US label: fluvoxamine",
+     "set_id": "4239fc32-e5cb-4393-b90c-742db42b5d07",
+     "label_date": "2026-12-15",
+     "section": "warnings and cautions",
+     "quote": "Hyponatremia may occur as a result of treatment with SSRIs and SNRIs, including fluvoxamine maleate tablets."
+    }
+   },
+   {
+    "name": "hydrochlorothiazide",
+    "source": {
+     "document": "US label: hydrochlorothiazide",
+     "set_id": "f4b10352-a923-4713-9d33-8f3636941b2e",
+     "label_date": "2026-12-02",
+     "section": "precautions",
+     "quote": "All patients receiving diuretic therapy should be observed for evidence of fluid or electrolyte imbalance: namely, hyponatremia, hypochloremic alkalosis, and hypokalemia."
+    }
+   },
+   {
+    "name": "indapamide",
+    "source": {
+     "document": "US label: indapamide",
+     "set_id": "59cd3331-7afe-432a-8b50-39533fd5f392",
+     "label_date": "2026-05-13",
+     "section": "warnings",
+     "quote": "Severe cases of hyponatremia, accompanied by hypokalemia have been reported with recommended doses of indapamide."
+    }
+   },
+   {
+    "name": "metolazone",
+    "source": {
+     "document": "US label: metolazone",
+     "set_id": "51300edb-2b0f-427c-aeed-bc74a12f52ce",
+     "label_date": "2026-12-11",
+     "section": "warnings",
+     "quote": "Rarely, the rapid onset of severe hyponatremia and/or hypokalemia has been reported following initial doses of thiazide and nonthiazide diuretics."
+    }
+   }
+  ],
+  "left_out": "chlorthalidone: only dilutional hyponatraemia in edematous patients was found in its label; bendroflumethiazide: label not read"
+ },
+ "liver": {
+  "default_uln": {
+   "alt": 40,
+   "ast": 40
+  },
+  "default_uln_source": {
+   "document": "unsourced",
+   "note": "used only when the note gives no reference range; laboratories differ"
+  },
+  "drugs": [
+   {
+    "name": "isoniazid",
+    "times_uln": 3,
+    "at_least": false,
+    "severity": "major",
+    "text": "Discontinuation should be strongly considered when liver tests exceed three to five times the upper limit of normal.",
+    "source": {
+     "document": "US label: isoniazid",
+     "set_id": "312cd403-b211-64ef-e063-6394a90aab88",
+     "label_date": "2026-11-06",
+     "section": "boxed warning",
+     "quote": "If abnormalities of liver function exceed three to five times the upper limit of normal, discontinuation of isoniazid should be strongly considered."
+    }
+   },
+   {
+    "name": "amiodarone",
+    "times_uln": 3,
+    "at_least": false,
+    "severity": "major",
+    "text": "Reduce the dose or discontinue when transaminases exceed three times normal.",
+    "source": {
+     "document": "US label: amiodarone",
+     "set_id": "51a88e8e-da02-4b97-9e7e-442fbffd908d",
+     "label_date": "2026-11-18",
+     "section": "warnings and cautions",
+     "quote": "If transaminases exceed three times normal, or doubles in a patient with an elevated baseline, discontinue or reduce dose of amiodarone hydrochloride"
+    }
+   },
+   {
+    "name": "ketoconazole",
+    "times_uln": 1,
+    "at_least": false,
+    "severity": "moderate",
+    "text": "Interrupt treatment and repeat the liver tests when ALT rises above the upper limit of normal.",
+    "source": {
+     "document": "US label: ketoconazole",
+     "set_id": "1d598696-c6f3-4b7c-ad73-949d2089df35",
+     "label_date": "2026-08-10",
+     "section": "warnings",
+     "quote": "If ALT values increase to a level above the upper limit of normal or 30 percent above baseline, or if the patient develops symptoms, ketoconazole treatment should be interrupted"
+    }
+   },
+   {
+    "name": "atorvastatin",
+    "times_uln": 3,
+    "at_least": true,
+    "severity": "moderate",
+    "text": "Raised liver enzymes with a potentially hepatotoxic drug: review the need for it, the dose and monitoring.",
+    "source": {
+     "document": "unsourced",
+     "note": "no numeric ALT/AST threshold was found in the atorvastatin label sections read; 3 x ULN is an engineering default"
+    }
+   },
+   {
+    "name": "simvastatin",
+    "times_uln": 3,
+    "at_least": true,
+    "severity": "moderate",
+    "text": "Raised liver enzymes with a potentially hepatotoxic drug: review the need for it, the dose and monitoring.",
+    "source": {
+     "document": "unsourced",
+     "note": "no numeric ALT/AST threshold was found in the simvastatin label sections read; 3 x ULN is an engineering default"
+    }
+   },
+   {
+    "name": "rosuvastatin",
+    "times_uln": 3,
+    "at_least": true,
+    "severity": "moderate",
+    "text": "Raised liver enzymes with a potentially hepatotoxic drug: review the need for it, the dose and monitoring.",
+    "source": {
+     "document": "unsourced",
+     "note": "no numeric ALT/AST threshold was found in the rosuvastatin label sections read; 3 x ULN is an engineering default"
+    }
+   },
+   {
+    "name": "pravastatin",
+    "times_uln": 3,
+    "at_least": true,
+    "severity": "moderate",
+    "text": "Raised liver enzymes with a potentially hepatotoxic drug: review the need for it, the dose and monitoring.",
+    "source": {
+     "document": "unsourced",
+     "note": "no numeric ALT/AST threshold was found in the pravastatin label sections read; 3 x ULN is an engineering default"
+    }
+   },
+   {
+    "name": "valproate",
+    "times_uln": 3,
+    "at_least": true,
+    "severity": "moderate",
+    "text": "Raised liver enzymes with a potentially hepatotoxic drug: review the need for it, the dose and monitoring.",
+    "source": {
+     "document": "unsourced",
+     "note": "no numeric ALT/AST threshold was found in the valproate label sections read; 3 x ULN is an engineering default"
+    }
+   },
+   {
+    "name": "methotrexate",
+    "times_uln": 3,
+    "at_least": true,
+    "severity": "moderate",
+    "text": "Raised liver enzymes with a potentially hepatotoxic drug: review the need for it, the dose and monitoring.",
+    "source": {
+     "document": "unsourced",
+     "note": "no numeric ALT/AST threshold was found in the methotrexate label sections read; 3 x ULN is an engineering default"
+    }
+   },
+   {
+    "name": "acetaminophen",
+    "times_uln": 3,
+    "at_least": true,
+    "severity": "moderate",
+    "text": "Raised liver enzymes with a potentially hepatotoxic drug: review the need for it, the dose and monitoring.",
+    "source": {
+     "document": "unsourced",
+     "note": "no numeric ALT/AST threshold was found in the acetaminophen label sections read; 3 x ULN is an engineering default"
+    }
+   },
+   {
+    "name": "valproic acid",
+    "times_uln": 3,
+    "at_least": true,
+    "severity": "moderate",
+    "text": "Raised liver enzymes with a potentially hepatotoxic drug: review the need for it, the dose and monitoring.",
+    "source": {
+     "document": "unsourced",
+     "note": "no numeric ALT/AST threshold was found in the valproate label sections read; 3 x ULN is an engineering default"
+    }
+   }
+  ]
+ },
+ "renal": {
+  "metformin": [
+   {
+    "measure": "egfr",
+    "limit": 30,
+    "inclusive": false,
+    "severity": "contraindicated",
+    "phase": "any",
+    "text": "Contraindicated below 30: risk of lactic acidosis.",
+    "source": {
+     "document": "US label: metformin",
+     "set_id": "5ba1c159-5e1d-68ab-e063-6294a90a9139",
+     "label_date": "2026-12-10",
+     "section": "contraindications",
+     "quote": "Severe renal impairment (eGFR below 30 mL/min/1.73 m 2 )"
+    }
+   },
+   {
+    "measure": "egfr",
+    "limit": 45,
+    "inclusive": false,
+    "severity": "moderate",
+    "phase": "any",
+    "text": "Starting metformin is not recommended between 30 and 45. If the patient already takes it, reassess the benefit and risk of continuing.",
+    "source": {
+     "document": "US label: metformin",
+     "set_id": "5ba1c159-5e1d-68ab-e063-6294a90a9139",
+     "label_date": "2026-12-10",
+     "section": "dosage and administration",
+     "quote": "Initiation is not recommended in patients with eGFR between 30 to 45 mL/minute/1.73 m 2 (2.3) Assess risk/benefit of continuing if eGFR falls below 45 mL/minute/1.73 m 2"
+    }
+   }
+  ],
+  "spironolactone": [
+   {
+    "measure": "egfr",
+    "limit": 30,
+    "inclusive": false,
+    "severity": "contraindicated",
+    "phase": "any",
+    "text": "High risk of hyperkalaemia with severe renal impairment. The severity is the project's earlier decision: the current label contraindicates hyperkalaemia, not an eGFR below 30.",
+    "source": {
+     "document": "US label: spironolactone",
+     "set_id": "0347c155-4164-46bb-a554-2d5b96489b6f",
+     "label_date": "2026-12-10",
+     "section": "warnings and cautions",
+     "quote": "More frequent monitoring may be needed when spironolactone is given with other drugs that cause hyperkalemia or in patients with impaired renal function.",
+     "note": "severity not supported by the current label; kept until a pharmacist decides"
+    }
+   },
+   {
+    "measure": "egfr",
+    "limit": 50,
+    "inclusive": true,
+    "severity": "moderate",
+    "phase": "initial",
+    "text": "For heart failure, consider starting at 25 mg every other day because of the risk of hyperkalaemia.",
+    "source": {
+     "document": "US label: spironolactone",
+     "set_id": "0347c155-4164-46bb-a554-2d5b96489b6f",
+     "label_date": "2026-12-10",
+     "section": "dosage and administration",
+     "quote": "In patients with an eGFR between 30 and 50 mL/min/1.73 m 2 , consider initiating therapy at 25 mg every other day because of the risk of hyperkalemia"
+    }
+   }
+  ],
+  "eplerenone": [
+   {
+    "measure": "crcl",
+    "limit": 30,
+    "inclusive": true,
+    "severity": "contraindicated",
+    "phase": "any",
+    "text": "Contraindicated at a creatinine clearance of 30 mL/min or less.",
+    "source": {
+     "document": "US label: eplerenone",
+     "set_id": "3a3047f2-0155-4a07-955f-839a312cf879",
+     "label_date": "2026-08-28",
+     "section": "contraindications",
+     "quote": "Creatinine clearance ≤30 mL/min"
+    }
+   }
+  ],
+  "lisinopril": [
+   {
+    "measure": "crcl",
+    "limit": 30,
+    "inclusive": true,
+    "severity": "moderate",
+    "phase": "initial",
+    "text": "Halve the usual starting dose. The label does not reduce the maintenance dose of a patient already established on it.",
+    "source": {
+     "document": "US label: lisinopril",
+     "set_id": "4aa518e1-d989-1fde-e054-00144ff88e88",
+     "label_date": "2026-12-08",
+     "section": "dosage and administration",
+     "quote": "For patients with creatinine clearance ≥ 10 mL/min and ≤ 30 mL/min, halve usual initial dose."
+    }
+   }
+  ],
+  "enalapril": [
+   {
+    "measure": "crcl",
+    "limit": 30,
+    "inclusive": true,
+    "severity": "moderate",
+    "phase": "initial",
+    "text": "The first dose is 2.5 mg once daily; titrate upward after that.",
+    "source": {
+     "document": "US label: enalapril",
+     "set_id": "b1df1832-dce4-443f-87fc-e4177d069035",
+     "label_date": "2026-12-09",
+     "section": "dosage and administration",
+     "quote": "For patients with creatinine clearance less than or equal to 30 mL/min (serum creatinine more than or equal to 3 mg/dL), the first dose is 2.5 mg once daily."
+    }
+   }
+  ],
+  "sulfamethoxazole / trimethoprim": [
+   {
+    "measure": "crcl",
+    "limit": 15,
+    "inclusive": false,
+    "severity": "major",
+    "phase": "any",
+    "text": "Use is not recommended below 15 mL/min.",
+    "source": {
+     "document": "US label: sulfamethoxazole / trimethoprim",
+     "set_id": "7f82e5e0-b627-a3f3-e053-2991aa0abaa5",
+     "label_date": "2026-12-04",
+     "section": "dosage and administration",
+     "quote": "Above 30 15–30 Below 15 Usual standard regimen ½ the usual regimen Use not recommended"
+    }
+   },
+   {
+    "measure": "crcl",
+    "limit": 30,
+    "inclusive": true,
+    "severity": "moderate",
+    "phase": "maintenance",
+    "text": "Give half the usual regimen between 15 and 30 mL/min.",
+    "source": {
+     "document": "US label: sulfamethoxazole / trimethoprim",
+     "set_id": "7f82e5e0-b627-a3f3-e053-2991aa0abaa5",
+     "label_date": "2026-12-04",
+     "section": "dosage and administration",
+     "quote": "Above 30 15–30 Below 15 Usual standard regimen ½ the usual regimen Use not recommended"
+    }
+   }
+  ],
+  "simvastatin": [
+   {
+    "measure": "crcl",
+    "limit": 30,
+    "inclusive": false,
+    "severity": "moderate",
+    "phase": "initial",
+    "text": "The recommended starting dose is 5 mg once daily in severe renal impairment.",
+    "source": {
+     "document": "US label: simvastatin",
+     "set_id": "871251c0-36a1-4a32-9eab-ff6c1e925ca9",
+     "label_date": "2026-12-04",
+     "section": "dosage and administration",
+     "quote": "For patients with severe renal impairment [creatinine clearance (CL cr ) 15 to 29 mL/min], the recommended starting dosage of simvastatin is 5 mg once daily"
+    }
+   }
+  ],
+  "tramadol": [
+   {
+    "measure": "crcl",
+    "limit": 30,
+    "inclusive": false,
+    "severity": "moderate",
+    "phase": "maintenance",
+    "text": "Increase the dosing interval to 12 hours; maximum 200 mg a day.",
+    "source": {
+     "document": "US label: tramadol",
+     "set_id": "007bf37f-0e46-426a-ac8c-be63d4b7414c",
+     "label_date": "2026-12-16",
+     "section": "dosage and administration",
+     "quote": "In all patients with creatinine clearance less than 30 mL/min, it is recommended that the dosing interval of tramadol hydrochloride tablets be increased to 12 hours, with a maximum daily dose of 200 mg."
+    }
+   }
+  ],
+  "amoxicillin": [
+   {
+    "measure": "egfr",
+    "limit": 30,
+    "inclusive": false,
+    "severity": "moderate",
+    "phase": "maintenance",
+    "text": "Do not use the 875 mg dose; follow the severe renal impairment regimen.",
+    "source": {
+     "document": "US label: amoxicillin",
+     "set_id": "992d7829-34d1-4c88-8a5c-1a92d001d194",
+     "label_date": "2026-12-16",
+     "section": "dosage and administration",
+     "quote": "Renal impairment patients with a glomerular filtration rate of less than 30 mL/min should NOT receive the 875 mg dose."
+    }
+   }
+  ],
+  "amoxicillin / clavulanate": [
+   {
+    "measure": "egfr",
+    "limit": 30,
+    "inclusive": false,
+    "severity": "moderate",
+    "phase": "maintenance",
+    "text": "Do not use the 875 mg dose; follow the severe renal impairment regimen.",
+    "source": {
+     "document": "US label: amoxicillin / clavulanate",
+     "set_id": "8ea86ac2-174b-4da0-963f-6a051dccbe36",
+     "label_date": "2026-12-15",
+     "section": "dosage and administration",
+     "quote": "Renal impairment patients with a glomerular filtration rate (GFR) of less than 30 mL/min should NOT receive the 875 mg dose"
+    }
+   }
+  ],
+  "cephalexin": [
+   {
+    "measure": "crcl",
+    "limit": 30,
+    "inclusive": false,
+    "severity": "moderate",
+    "phase": "maintenance",
+    "text": "Dose adjustment is required in severe renal impairment.",
+    "source": {
+     "document": "US label: cephalexin",
+     "set_id": "6be20569-df34-04d9-e053-2991aa0a94fd",
+     "label_date": "2026-12-08",
+     "section": "dosage and administration",
+     "quote": "Dosage adjustment is required in patients with severe and end stage renal disease (ESRD) defined as creatinine clearance below 30 mL/min."
+    }
+   }
+  ],
+  "ciprofloxacin": [
+   {
+    "measure": "crcl",
+    "limit": 30,
+    "inclusive": false,
+    "severity": "moderate",
+    "phase": "maintenance",
+    "text": "250-500 mg every 18 hours at a creatinine clearance of 5-29 mL/min.",
+    "source": {
+     "document": "US label: ciprofloxacin",
+     "set_id": "5bb4a02e-d5ce-7132-e063-6394a90a3010",
+     "label_date": "2026-12-09",
+     "section": "dosage and administration",
+     "quote": "Adults with creatinine clearance 5–29 mL/min 250–500 mg q 18 h"
+    }
+   }
+  ],
+  "clarithromycin": [
+   {
+    "measure": "crcl",
+    "limit": 30,
+    "inclusive": false,
+    "severity": "moderate",
+    "phase": "maintenance",
+    "text": "Reduce the dose by 50% in severe renal impairment.",
+    "source": {
+     "document": "US label: clarithromycin",
+     "set_id": "dea5bd78-7f93-4bc4-a2e4-1b021f5fe098",
+     "label_date": "2026-12-09",
+     "section": "dosage and administration",
+     "quote": "Patients with severe renal impairment (CL crof <30 mL/min) Reduce the dosage of clarithromycin by 50%"
+    }
+   }
+  ],
+  "naproxen": [
+   {
+    "measure": "crcl",
+    "limit": 30,
+    "inclusive": false,
+    "severity": "contraindicated",
+    "phase": "any",
+    "text": "Not recommended below 30 mL/min. The severity is the project's earlier decision: the label says \"not recommended\", not \"contraindicated\".",
+    "source": {
+     "document": "US label: naproxen",
+     "set_id": "6c5bb008-e66f-4ef0-bf84-aca7eb5983e9",
+     "label_date": "2026-12-03",
+     "section": "use in specific populations",
+     "quote": "Naproxen-containing products are not recommended for use in patients with moderate to severe and severe renal impairment (creatinine clearance <30 mL/min)",
+     "note": "severity higher than the label's wording; kept until a pharmacist decides"
+    }
+   },
+   {
+    "measure": "egfr",
+    "limit": 60,
+    "inclusive": false,
+    "severity": "moderate",
+    "phase": "any",
+    "text": "Monitor renal function; NSAIDs can worsen renal impairment.",
+    "source": {
+     "document": "US label: naproxen",
+     "set_id": "6c5bb008-e66f-4ef0-bf84-aca7eb5983e9",
+     "label_date": "2026-12-03",
+     "section": "warnings and cautions",
+     "quote": "Monitor renal function in patients with renal or hepatic impairment",
+     "note": "the 60 mL/min threshold is carried over from the original demo catalogue; the label gives no number"
+    }
+   }
+  ],
+  "ibuprofen": [
+   {
+    "measure": "crcl",
+    "limit": 30,
+    "inclusive": false,
+    "severity": "contraindicated",
+    "phase": "any",
+    "text": "Not recommended in advanced renal disease. The severity and the 30 mL/min threshold are the project's earlier decision: the label says \"not recommended\" and gives no number.",
+    "source": {
+     "document": "US label: ibuprofen",
+     "set_id": "446e50f4-c662-4ce3-b976-033f68692689",
+     "label_date": "2026-12-10",
+     "section": "warnings",
+     "quote": "Therefore, treatment with Ibuprofen tablets is not recommended in these patients with advanced renal disease.",
+     "note": "severity higher than the label's wording, threshold unsourced; kept until a pharmacist decides"
+    }
+   },
+   {
+    "measure": "egfr",
+    "limit": 60,
+    "inclusive": false,
+    "severity": "moderate",
+    "phase": "any",
+    "text": "Monitor renal function; NSAIDs can worsen renal impairment.",
+    "source": {
+     "document": "unsourced",
+     "note": "the 60 mL/min threshold is carried over from the original demo catalogue; the label gives no number"
+    }
+   }
+  ]
+ },
+ "queries": [
+  {
+   "analyte": "potassium",
+   "when": "above",
+   "limit": 5.0,
+   "already_documented": [
+    "hyperkalemia",
+    "hyperkalaemia"
+   ],
+   "source": {
+    "document": "US label: triamterene",
+    "set_id": "11380f30-9c0f-4397-b5a7-2ed66611be73",
+    "section": "normal serum potassium 3.5-5.0 mEq/L"
+   }
+  },
+  {
+   "analyte": "potassium",
+   "when": "below",
+   "limit": 3.5,
+   "already_documented": [
+    "hypokalemia",
+    "hypokalaemia"
+   ],
+   "source": {
+    "document": "US label: triamterene",
+    "set_id": "11380f30-9c0f-4397-b5a7-2ed66611be73",
+    "section": "normal serum potassium 3.5-5.0 mEq/L"
+   }
+  },
+  {
+   "analyte": "sodium",
+   "when": "below",
+   "limit": 135,
+   "already_documented": [
+    "hyponatremia",
+    "hyponatraemia",
+    "siadh"
+   ],
+   "source": {
+    "document": "European Clinical Practice Guideline on hyponatraemia (2014)",
+    "section": "mild 130-135, moderate 125-129, profound < 125 mmol/L",
+    "access": "source not read directly"
+   }
+  },
+  {
+   "analyte": "sodium",
+   "when": "above",
+   "limit": 145,
+   "already_documented": [
+    "hypernatremia",
+    "hypernatraemia"
+   ],
+   "source": {
+    "document": "unsourced",
+    "note": "upper limit of the usual reference range"
+   }
+  },
+  {
+   "analyte": "hemoglobin",
+   "when": "below",
+   "limit": 10.5,
+   "already_documented": [
+    "anemia",
+    "anaemia"
+   ],
+   "source": {
+    "document": "WHO guideline on haemoglobin cutoffs to define anaemia (2024)",
+    "section": "men < 130 g/L, women < 120 g/L; pregnancy 110 / 105 / 110 g/L by trimester",
+    "access": "source not read directly",
+    "note": "under 15 years: the lowest childhood cut-off (6-23 months, 105 g/L) is used for every age"
+   },
+   "sex": "child"
+  },
+  {
+   "analyte": "hemoglobin",
+   "when": "below",
+   "limit": 13.0,
+   "already_documented": [
+    "anemia",
+    "anaemia"
+   ],
+   "source": {
+    "document": "WHO guideline on haemoglobin cutoffs to define anaemia (2024)",
+    "section": "men < 130 g/L, women < 120 g/L; pregnancy 110 / 105 / 110 g/L by trimester",
+    "access": "source not read directly"
+   },
+   "sex": "male"
+  },
+  {
+   "analyte": "hemoglobin",
+   "when": "below",
+   "limit": 12.0,
+   "already_documented": [
+    "anemia",
+    "anaemia"
+   ],
+   "source": {
+    "document": "WHO guideline on haemoglobin cutoffs to define anaemia (2024)",
+    "section": "men < 130 g/L, women < 120 g/L; pregnancy 110 / 105 / 110 g/L by trimester",
+    "access": "source not read directly"
+   },
+   "sex": "female"
+  },
+  {
+   "analyte": "hemoglobin",
+   "when": "below",
+   "limit": 11.0,
+   "already_documented": [
+    "anemia",
+    "anaemia"
+   ],
+   "source": {
+    "document": "WHO guideline on haemoglobin cutoffs to define anaemia (2024)",
+    "section": "men < 130 g/L, women < 120 g/L; pregnancy 110 / 105 / 110 g/L by trimester",
+    "access": "source not read directly",
+    "note": "trimester is not read; the first and third trimester cut-off is used"
+   },
+   "sex": "pregnant"
+  },
+  {
+   "analyte": "hemoglobin",
+   "when": "below",
+   "limit": 12.0,
+   "already_documented": [
+    "anemia",
+    "anaemia"
+   ],
+   "source": {
+    "document": "WHO guideline on haemoglobin cutoffs to define anaemia (2024)",
+    "section": "men < 130 g/L, women < 120 g/L; pregnancy 110 / 105 / 110 g/L by trimester",
+    "access": "source not read directly"
+   },
+   "sex": "unknown"
+  },
+  {
+   "analyte": "platelets",
+   "when": "below",
+   "limit": 150,
+   "already_documented": [
+    "thrombocytopenia",
+    "itp"
+   ],
+   "source": {
+    "document": "NHLBI (NIH), Thrombocytopenia: below 150,000 platelets per microlitre",
+    "access": "source not read directly"
+   }
+  },
+  {
+   "analyte": "glucose",
+   "when": "at_least",
+   "limit": 200,
+   "already_documented": [
+    "diabetes",
+    "diabetic",
+    "dm",
+    "t2dm",
+    "t1dm",
+    "dka",
+    "hyperglycemia",
+    "hyperglycaemia",
+    "prediabetes"
+   ],
+   "source": {
+    "document": "American Diabetes Association, Standards of Care 2026, section 2",
+    "access": "source not read directly"
+   },
+   "context": [
+    "random",
+    null,
+    "after_meal"
+   ]
+  },
+  {
+   "analyte": "glucose",
+   "when": "at_least",
+   "limit": 126,
+   "already_documented": [
+    "diabetes",
+    "diabetic",
+    "dm",
+    "t2dm",
+    "t1dm",
+    "dka",
+    "hyperglycemia",
+    "hyperglycaemia",
+    "prediabetes"
+   ],
+   "source": {
+    "document": "NIDDK (NIH), diabetes tests and diagnosis",
+    "access": "source not read directly"
+   },
+   "context": [
+    "fasting"
+   ]
+  },
+  {
+   "analyte": "glucose",
+   "when": "below",
+   "limit": 70,
+   "already_documented": [
+    "hypoglycemia",
+    "hypoglycaemia"
+   ],
+   "source": {
+    "document": "American Diabetes Association, Standards of Care 2026, section 6: level 1 hypoglycaemia < 70 mg/dL",
+    "access": "source not read directly"
+   }
+  },
+  {
+   "analyte": "hba1c",
+   "when": "at_least",
+   "limit": 6.5,
+   "already_documented": [
+    "diabetes",
+    "diabetic",
+    "dm",
+    "t2dm",
+    "t1dm",
+    "dka",
+    "hyperglycemia",
+    "hyperglycaemia",
+    "prediabetes"
+   ],
+   "source": {
+    "document": "NIDDK (NIH), diabetes tests and diagnosis",
+    "access": "source not read directly"
+   }
+  },
+  {
+   "analyte": "inr",
+   "when": "above",
+   "limit": 3.0,
+   "already_documented": [
+    "coagulopathy",
+    "supratherapeutic inr"
+   ],
+   "source": {
+    "document": "US label: warfarin",
+    "set_id": "3f1c3083-91d1-488c-ad07-b198fda21da6",
+    "label_date": "2026-12-10",
+    "section": "dosage and administration",
+    "quote": "An INR of greater than 4 appears to provide no additional therapeutic benefit in most patients and is associated with a higher risk of bleeding."
+   }
+  },
+  {
+   "analyte": "alt",
+   "when": "above_uln",
+   "limit": 3,
+   "already_documented": [
+    "hepatitis",
+    "liver",
+    "hepatic",
+    "cirrhosis",
+    "transaminitis",
+    "transaminases",
+    "liver enzymes"
+   ],
+   "source": {
+    "document": "unsourced",
+    "note": "3 x ULN, engineering default"
+   }
+  },
+  {
+   "analyte": "ast",
+   "when": "above_uln",
+   "limit": 3,
+   "already_documented": [
+    "hepatitis",
+    "liver",
+    "hepatic",
+    "cirrhosis",
+    "transaminitis",
+    "transaminases",
+    "liver enzymes"
+   ],
+   "source": {
+    "document": "unsourced",
+    "note": "3 x ULN, engineering default"
+   }
+  },
+  {
+   "analyte": "egfr",
+   "when": "below",
+   "limit": 60,
+   "already_documented": [
+    "ckd",
+    "kidney",
+    "renal",
+    "nephropathy",
+    "aki",
+    "esrd"
+   ],
+   "source": {
+    "document": "unsourced",
+    "note": "eGFR below 60 with no kidney condition documented; KDIGO was not read for this release"
+   }
+  }
+ ],
+ "pregnancy_test_query": {
+  "already_documented": [
+   "pregnancy",
+   "pregnant",
+   "gravid",
+   "gestation"
+  ]
+ }
+}

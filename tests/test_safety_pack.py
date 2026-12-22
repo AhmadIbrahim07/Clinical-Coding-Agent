@@ -33,6 +33,15 @@ def evaluate(orch, case):
     if "forbid_alert_types" in exp:
         hits = [a for a in r.safety_alerts if a.alert_type.value in exp["forbid_alert_types"]]
         return not hits, r, None
+    if "forbid_issues" in exp:                   # Phase 2 (ADR 0007): negative lab controls
+        ok = not any(a.issue in exp["forbid_issues"] for a in r.safety_alerts)
+        return ok and exp.get("line_reason") in [None] + [x.reason for x in r.line_accounting], r, None
+    if "issue" in exp:                           # exactly one alert for the issue, naming the drugs and the value
+        got = [a for a in r.safety_alerts if a.issue == exp["issue"]]
+        ok = (len(got) == 1 and got[0].severity.value == exp["severity"] and sorted(got[0].implicated_drugs) == sorted(exp["drugs"])
+              and exp["title_contains"] in got[0].title and exp.get("message_contains", "") in got[0].message
+              and (not exp.get("first") or r.safety_alerts[0] is got[0]))
+        return ok, r, got[0] if got else None
     if "review_flag" in exp:
         return exp["review_flag"] in r.review_flags, r, None
     need = SEVERITY_RANK[AlertSeverity(exp["min_severity"])]
@@ -66,7 +75,7 @@ def test_pack_ids_unique_and_referenced():
 
 
 def test_pack_recall_report(orch, tmp_path):
-    severe = [c for c in PACK["cases"] if c["expect"].get("min_severity") in ("contraindicated", "major")
+    severe = [c for c in PACK["cases"] if (c["expect"].get("min_severity") or c["expect"].get("severity")) in ("contraindicated", "major")
               and (c["requires"] == "any" or STORE)]
     caught, missed, undergraded = [], [], []
     for c in severe:

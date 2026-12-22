@@ -1,42 +1,178 @@
 {
   "_meta": {
     "description": "Knowledge for C4 clinical checks. Every section cites its source. Entries are keyed by RxNorm ingredient name.",
-    "version": "2026.11-1",
+    "version": "2026.12-1",
     "verification_status": "pending_pharmacist_review"
   },
   "paediatric_dosing": {
     "source_reference": "WHO Model Formulary for Children 2010 (paracetamol: 15 mg/kg per dose, maximum 4 doses / 60 mg/kg in 24 hours)",
     "paediatric_age_below_years": 18,
     "drugs": {
-      "acetaminophen": {"max_mg_per_kg_dose": 15, "max_mg_per_kg_day": 60}
+      "acetaminophen": {
+        "max_mg_per_kg_dose": 15,
+        "max_mg_per_kg_day": 60
+      }
     },
     "note": "Drugs not listed have no paediatric weight-based limit in this knowledge base; they are flagged for review instead."
   },
   "pregnancy": {
-    "source_reference": "US Prescribing Information: lisinopril and losartan (Boxed Warning: fetal toxicity - discontinue when pregnancy is detected); warfarin (Contraindicated in pregnancy except women with mechanical heart valves)",
-    "childbearing_age_years": [12, 55],
+    "source_reference": "US Prescribing Information; each drug cites its own label (read through openFDA 2026-12-22)",
+    "childbearing_age_years": [
+      12,
+      55
+    ],
     "drugs": {
-      "lisinopril": {"severity": "major", "text": "Boxed warning: drugs acting on the renin-angiotensin system cause fetal toxicity; discontinue as soon as pregnancy is detected."},
-      "losartan": {"severity": "major", "text": "Boxed warning: drugs acting on the renin-angiotensin system cause fetal toxicity; discontinue as soon as pregnancy is detected."},
-      "warfarin": {"severity": "contraindicated", "text": "Contraindicated in pregnancy except in women with mechanical heart valves at high risk of thromboembolism."}
+      "lisinopril": {
+        "severity": "major",
+        "text": "Boxed warning: drugs acting on the renin-angiotensin system can injure or kill the developing fetus; discontinue as soon as pregnancy is detected.",
+        "source_reference": "US label: lisinopril (DailyMed set id 4aa518e1-d989-1fde-e054-00144ff88e88, 2026-12-08), boxed warning: \"Drugs that act directly on the renin-angiotensin system can cause injury and death to the developing fetus\""
+      },
+      "enalapril": {
+        "severity": "major",
+        "text": "Boxed warning: drugs acting on the renin-angiotensin system can injure or kill the developing fetus; discontinue as soon as pregnancy is detected.",
+        "source_reference": "US label: enalapril (DailyMed set id b1df1832-dce4-443f-87fc-e4177d069035, 2026-12-09), warnings: \"Use of drugs that act on the renin-angiotensin system during the second and third trimesters of pregnancy reduces fetal renal function and increases fetal and neonatal morbidity and death.\""
+      },
+      "ramipril": {
+        "severity": "major",
+        "text": "Boxed warning: drugs acting on the renin-angiotensin system can injure or kill the developing fetus; discontinue as soon as pregnancy is detected.",
+        "source_reference": "US label: ramipril (DailyMed set id 3806abdc-6aec-4252-bd79-e2c115b849aa, 2026-12-03), boxed warning: \"Drugs that act directly on the renin-angiotensin system can cause injury and death to the developing fetus\""
+      },
+      "captopril": {
+        "severity": "major",
+        "text": "Boxed warning: drugs acting on the renin-angiotensin system can injure or kill the developing fetus; discontinue as soon as pregnancy is detected.",
+        "source_reference": "US label: captopril (DailyMed set id 1a91ac7f-b75d-d111-e063-6394a90a2a93, 2026-12-13), boxed warning: \"Drugs that act directly on the renin-angiotensin system can cause injury and death to the developing fetus\""
+      },
+      "perindopril": {
+        "severity": "major",
+        "text": "Boxed warning: drugs acting on the renin-angiotensin system can injure or kill the developing fetus; discontinue as soon as pregnancy is detected.",
+        "source_reference": "US label: perindopril (DailyMed set id 87768fbf-7c63-47da-8925-0316f343d6ef, 2024-03-13), boxed warning: \"Drugs that act directly on the renin-angiotensin system can cause injury and death to the developing fetus\""
+      },
+      "quinapril": {
+        "severity": "major",
+        "text": "Boxed warning: drugs acting on the renin-angiotensin system can injure or kill the developing fetus; discontinue as soon as pregnancy is detected.",
+        "source_reference": "US label: quinapril (DailyMed set id da562e3b-4411-e750-e053-2a95a90ad7e5, 2026-01-01), boxed warning: \"Drugs that act directly on the renin-angiotensin system can cause injury and death to the developing fetus\""
+      },
+      "benazepril": {
+        "severity": "major",
+        "text": "Boxed warning: drugs acting on the renin-angiotensin system can injure or kill the developing fetus; discontinue as soon as pregnancy is detected.",
+        "source_reference": "US label: amlodipine and benazepril (DailyMed set id 7c75fa72-9b0f-44bf-a745-dfa647ed1e78, 2026-12-14), warnings and cautions: \"Amlodipine and benazepril hydrochloride can cause fetal harm when administered to a pregnant woman.\""
+      },
+      "losartan": {
+        "severity": "major",
+        "text": "Boxed warning: drugs acting on the renin-angiotensin system can injure or kill the developing fetus; discontinue as soon as pregnancy is detected.",
+        "source_reference": "US label: losartan (DailyMed set id 35856cd6-3fc7-2c03-e063-6294a90a2f69, 2026-12-07), boxed warning: \"Drugs that act directly on the renin-angiotensin system can cause injury and death to the developing fetus\""
+      },
+      "valsartan": {
+        "severity": "major",
+        "text": "Boxed warning: drugs acting on the renin-angiotensin system can injure or kill the developing fetus; discontinue as soon as pregnancy is detected.",
+        "source_reference": "US label: valsartan (DailyMed set id 506ab3dd-c5eb-4755-ad10-bc116f4443c7, 2026-12-03), boxed warning: \"Drugs that act directly on the renin-angiotensin system can cause injury and death to the developing fetus\""
+      },
+      "candesartan": {
+        "severity": "major",
+        "text": "Boxed warning: drugs acting on the renin-angiotensin system can injure or kill the developing fetus; discontinue as soon as pregnancy is detected.",
+        "source_reference": "US label: candesartan (DailyMed set id 7eb297cb-ef1b-44e0-a49d-03727100579e, 2026-02-05), boxed warning: \"Drugs that act directly on the renin-angiotensin system can cause injury and death to the developing fetus\""
+      },
+      "irbesartan": {
+        "severity": "major",
+        "text": "Boxed warning: drugs acting on the renin-angiotensin system can injure or kill the developing fetus; discontinue as soon as pregnancy is detected.",
+        "source_reference": "US label: irbesartan (DailyMed set id bc07bbf5-b1c6-4854-b6af-e06520c20728, 2026-11-09), boxed warning: \"Drugs that act directly on the renin-angiotensin system can cause injury and death to the developing fetus\""
+      },
+      "telmisartan": {
+        "severity": "major",
+        "text": "Boxed warning: drugs acting on the renin-angiotensin system can injure or kill the developing fetus; discontinue as soon as pregnancy is detected.",
+        "source_reference": "US label: telmisartan (DailyMed set id 623837fa-c63b-a492-e063-6394a90a0723, 2026-12-09), boxed warning: \"Drugs that act directly on the renin-angiotensin system can cause injury and death to the developing fetus\""
+      },
+      "olmesartan": {
+        "severity": "major",
+        "text": "Boxed warning: drugs acting on the renin-angiotensin system can injure or kill the developing fetus; discontinue as soon as pregnancy is detected.",
+        "source_reference": "US label: olmesartan medoxomil (DailyMed set id 05a807bf-5175-43a2-a676-215bba2645a8, 2026-11-20), boxed warning: \"Drugs that act directly on the renin-angiotensin system can cause injury and death to the developing fetus\""
+      },
+      "warfarin": {
+        "severity": "contraindicated",
+        "text": "Contraindicated in pregnancy except in women with mechanical heart valves at high risk of thromboembolism.",
+        "source_reference": "US label: warfarin (DailyMed set id 3f1c3083-91d1-488c-ad07-b198fda21da6, 2026-12-10), contraindications: \"Warfarin sodium is contraindicated in women who are pregnant except in pregnant women with mechanical heart valves, who are at high risk of thromboembolism\""
+      },
+      "isotretinoin": {
+        "severity": "contraindicated",
+        "text": "Contraindicated in pregnancy: extremely high risk of life-threatening birth defects.",
+        "source_reference": "US label: isotretinoin (DailyMed set id 9f1c8971-c6dc-4708-848b-5cee50b6c32a, 2026-11-04), boxed warning: \"Isotretinoin can cause life-threatening birth defects and is contraindicated in pregnancy.\""
+      },
+      "methotrexate": {
+        "severity": "contraindicated",
+        "text": "Causes embryo-fetal toxicity, including fetal death. Contraindicated in pregnancy for non-neoplastic diseases.",
+        "source_reference": "US label: methotrexate (DailyMed set id 80bf0ef0-819d-478d-a846-cfa689a575bc, 2026-12-09), boxed warning: \"For non-neoplastic diseases, methotrexate injection is contraindicated in pregnancy.\""
+      },
+      "valproate": {
+        "severity": "major",
+        "text": "Causes major congenital malformations. Contraindicated in pregnancy for migraine; for epilepsy or bipolar disorder only when other drugs have failed or are unacceptable.",
+        "source_reference": "US label: divalproex (DailyMed set id 1004e77e-b572-4d39-8ddd-5325612dad7b, 2026-12-10), boxed warning: \"Valproate should not be used to treat women with epilepsy or bipolar disorder who are pregnant or who plan to become pregnant unless other medications have failed to provide adequate symptom control or are otherwise unacceptable.\""
+      },
+      "simvastatin": {
+        "severity": "moderate",
+        "text": "Discontinue when pregnancy is recognised, or consider the ongoing therapeutic needs of the individual patient.",
+        "source_reference": "US label: simvastatin (DailyMed set id 871251c0-36a1-4a32-9eab-ff6c1e925ca9, 2026-12-04), use in specific populations: \"Discontinue simvastatin tablets when pregnancy is recognized\""
+      },
+      "atorvastatin": {
+        "severity": "moderate",
+        "text": "Discontinue when pregnancy is recognised, or consider the ongoing therapeutic needs of the individual patient.",
+        "source_reference": "US label: atorvastatin (DailyMed set id 694a6a7f-9d46-46b0-9329-ad8c2bd5e403, 2026-12-11), use in specific populations: \"Discontinue atorvastatin calcium when pregnancy is recognized\""
+      },
+      "rosuvastatin": {
+        "severity": "moderate",
+        "text": "Discontinue when pregnancy is recognised, or consider the ongoing therapeutic needs of the individual patient.",
+        "source_reference": "US label: rosuvastatin (DailyMed set id 3ffe0294-3997-2755-e054-00144ff8d46c, 2026-12-04), use in specific populations: \"Discontinue rosuvastatin tablets when pregnancy is recognized\""
+      },
+      "pravastatin": {
+        "severity": "moderate",
+        "text": "Discontinue when pregnancy is recognised, or consider the ongoing therapeutic needs of the individual patient.",
+        "source_reference": "US label: pravastatin (DailyMed set id 6ca01de3-a0f9-4cfb-b36a-723c7c42e2a4, 2026-12-03), use in specific populations: \"Discontinue pravastatin sodium when pregnancy is recognized\""
+      },
+      "valproic acid": {
+        "severity": "major",
+        "text": "Causes major congenital malformations. Contraindicated in pregnancy for migraine; for epilepsy or bipolar disorder only when other drugs have failed or are unacceptable.",
+        "source_reference": "US label: divalproex (DailyMed set id 1004e77e-b572-4d39-8ddd-5325612dad7b, 2026-12-10), boxed warning: \"Valproate should not be used to treat women with epilepsy or bipolar disorder who are pregnant or who plan to become pregnant unless other medications have failed to provide adequate symptom control or are otherwise unacceptable.\""
+      }
     },
     "lactation": "not populated - requires a lactation reference (e.g. LactMed); lactation status is extracted and shown to the reviewer only"
   },
   "hepatic": {
     "source_reference": "Acetaminophen US OTC Drug Facts label: 'Ask a doctor before use if you have liver disease'; severe hepatic impairment caution in Rx labelling",
-    "condition_terms": ["cirrhosis", "liver cirrhosis", "cirrhosis of liver", "hepatic impairment", "liver failure", "hepatic failure", "liver disease", "chronic liver disease", "hepatitis"],
+    "condition_terms": [
+      "cirrhosis",
+      "liver cirrhosis",
+      "cirrhosis of liver",
+      "hepatic impairment",
+      "liver failure",
+      "hepatic failure",
+      "liver disease",
+      "chronic liver disease",
+      "hepatitis"
+    ],
     "drugs": {
-      "acetaminophen": {"severity": "moderate", "text": "Liver disease documented: acetaminophen requires dose review (lower maximum daily dose) and monitoring."}
+      "acetaminophen": {
+        "severity": "moderate",
+        "text": "Liver disease documented: acetaminophen requires dose review (lower maximum daily dose) and monitoring."
+      }
     }
   },
   "beers": {
     "source_reference": "American Geriatrics Society 2023 Updated AGS Beers Criteria (strongly anticholinergic drugs and benzodiazepines: avoid in older adults)",
     "age_years": 65,
-    "drugs": ["diphenhydramine", "diazepam", "lorazepam", "alprazolam", "amitriptyline"]
+    "drugs": [
+      "diphenhydramine",
+      "diazepam",
+      "lorazepam",
+      "alprazolam",
+      "amitriptyline"
+    ]
   },
   "serotonergic": {
     "source_reference": "US Prescribing Information: sertraline, tramadol, linezolid (Warnings: serotonin syndrome with other serotonergic drugs)",
-    "drugs": ["sertraline", "tramadol", "linezolid"]
+    "drugs": [
+      "sertraline",
+      "tramadol",
+      "linezolid"
+    ]
   },
   "qt_prolonging": {
     "source_reference": "Not populated: a validated QT list (e.g. CredibleMeds) is licensed; no list is approximated here",
@@ -44,7 +180,27 @@
   },
   "lasa": {
     "source_reference": "ISMP List of Confused Drug Names; FDA and ISMP Lists of Look-Alike Drug Names with Recommended Tall Man Letters",
-    "pairs": [["hydralazine", "hydroxyzine"], ["glipizide", "glyburide"], ["prednisone", "prednisolone"],
-              ["tramadol", "trazodone"], ["sitagliptin", "sumatriptan"]]
+    "pairs": [
+      [
+        "hydralazine",
+        "hydroxyzine"
+      ],
+      [
+        "glipizide",
+        "glyburide"
+      ],
+      [
+        "prednisone",
+        "prednisolone"
+      ],
+      [
+        "tramadol",
+        "trazodone"
+      ],
+      [
+        "sitagliptin",
+        "sumatriptan"
+      ]
+    ]
   }
 }

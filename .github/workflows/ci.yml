@@ -105,9 +105,13 @@ jobs:
         with:
           python-version: "3.13"
       - name: Dependency vulnerability scan
+        # Only exception: CVE-2026-137940 (Pillow <= 13.0.0, ImageMath integer division crash). Added 2026-12-22:
+        # no fixed Pillow is released, and the upload / OCR path never imports PIL.ImageMath
+        # (tests/test_pillow_imagemath_unreachable.py). Remove it when a fixed Pillow is out (RB-63).
+        # Every other vulnerability still fails this job.
         run: |
           pip install pip-audit
-          pip-audit -r requirements.txt --strict
+          pip-audit -r requirements.txt --strict --ignore-vuln CVE-2026-137940
       - name: SBOM (CycloneDX)
         run: |
           pip install cyclonedx-bom

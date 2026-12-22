@@ -27,6 +27,7 @@ from src.auth.security import REVIEWER_ROLES, fernet
 from src.cds_hooks.service import CDSHookRequest, CDSHooksEngine
 from src.config import settings
 from src.feedback import audit_sampling
+from src.ingest.formats import PATIENT_REF_MAX, IngestError, convert, identifier_too_long
 from src.integration import fhir_push
 from src.security import break_glass, malware
 from src.feedback.store import FeedbackItem, get_feedback_store
@@ -99,13 +100,16 @@ def auth_me(p: Principal = Depends(current_principal)):
 # RB-57: documents.id and the audit document_id are String(64). A longer client id is refused here with 422;
 # PostgreSQL would otherwise reject the INSERT (HTTP 500) and SQLite would silently store it.
 DOCUMENT_ID_MAX = 64
+# RB-58: patient_ref / encounter_ref are String(128): the same failure for patient and encounter identifiers,
+# whether the caller sends them or they come from inside an HL7 / FHIR message (_check_message_identifiers).
+IDENTIFIER_MAX = PATIENT_REF_MAX
 
 
 class DocumentSubmissionRequest(BaseModel):
     text: str
     document_id: Optional[str] = Field(None, max_length=DOCUMENT_ID_MAX)
-    patient_id: Optional[str] = None
-    encounter_id: Optional[str] = None
+    patient_id: Optional[str] = Field(None, max_length=IDENTIFIER_MAX)
+    encounter_id: Optional[str] = Field(None, max_length=IDENTIFIER_MAX)
     date_of_service: Optional[str] = None
     jurisdiction: Optional[str] = None
 
@@ -130,10 +134,30 @@ def _scan_or_reject(data: bytes, kind: str, p: Principal) -> str:
     return f"{r['scanner']}:{r['result']}"
 
 
+def _check_message_identifiers(data: bytes, content_type: str, patient_id: Optional[str],
+                               encounter_id: Optional[str]) -> None:
+    """RB-58: an identifier inside an HL7 / FHIR message that is too long to store is refused before anything is
+    stored, so the caller can resubmit the message with its own identifier. The identifier is not echoed."""
+    if content_type not in ("hl7v2", "fhir"):
+        return
+    try:
+        md = convert(content_type, data).metadata
+    except IngestError:
+        return                                  # reported by the job, as before
+    field = identifier_too_long(md, patient_ref=patient_id, encounter_ref=encounter_id)
+    if field:
+        name = {"patient_ref": "patient_id", "encounter_ref": "encounter_id"}[field]
+        raise HTTPException(status_code=422, detail={
+            "status": "identifier_too_long", "field": name, "limit": IDENTIFIER_MAX,
+            "message": f"The message's {name} has more than {IDENTIFIER_MAX} characters. Nothing was stored: "
+                       f"resubmit it with a shorter {name}."})
+
+
 def _submit(data: bytes, p: Principal, *, content_type: str, filename: Optional[str] = None,
             document_id: Optional[str] = None, patient_id: Optional[str] = None, encounter_id: Optional[str] = None,
             date_of_service: Optional[str] = None, jurisdiction: Optional[str] = None):
     verdict = _scan_or_reject(data, content_type, p)             # F5: before anything is stored
+    _check_message_identifiers(data, content_type, patient_id, encounter_id)
     try:
         doc, created = documents.ingest(data, tenant_id=p.tenant_id, content_type=content_type,
                                         submitted_by=p.username, filename=filename, document_id=document_id,
@@ -237,13 +261,13 @@ def _owned(doc_id: str, p: Principal):
 # ------------------------------------------------------------------ break-glass (G5)
 class BreakGlassRequest(BaseModel):
     document_id: Optional[str] = Field(None, max_length=DOCUMENT_ID_MAX)
-    patient_ref: Optional[str] = None
+    patient_ref: Optional[str] = Field(None, max_length=IDENTIFIER_MAX)
     reason_code: break_glass.Reason
     justification: str
 
 
 class RestrictionRequest(BaseModel):
-    patient_ref: str
+    patient_ref: str = Field(..., max_length=IDENTIFIER_MAX)
     restricted: bool = True
 
 
@@ -482,6 +506,14 @@ def _apply_code_edits(doc_id: str, doc: PipelineResult, review: ReviewAction, p:
     documents.save_result(doc_id, doc)
 
 
+def covered_rules(alerts) -> dict:
+    """{alert id: the findings its one override covers} for the audit entry (ADR 0007, D5): type, severity and rule id
+    only. A rule id made from a title is left out, because a title can hold a lab value."""
+    return {a.id: [{"alert_type": c.alert_type.value, "severity": c.severity.value, "kind": c.kind,
+                    "rule_id": None if (c.rule_id or "").startswith(f"{c.alert_type.value}:") else c.rule_id}
+                   for c in a.covers] for a in alerts if a.covers}
+
+
 @router.post("/documents/{doc_id}/review")
 def submit_human_review(doc_id: str, review: ReviewAction, p: Principal = Depends(require_roles(*REVIEWER_ROLES))):
     """
@@ -527,6 +559,7 @@ def submit_human_review(doc_id: str, review: ReviewAction, p: Principal = Depend
         "result_output_sha256": hashlib.sha256(doc.model_dump_json().encode("utf-8")).hexdigest(),
         "override_reasons": {aid: {"reason_code": r.reason_code.value, "justification_sha256": _h(r.justification)}
                              for aid, r in review.override_reasons.items()},
+        "override_covers": covered_rules(a for a in doc.safety_alerts if a.id in review.override_reasons),
         "comments_sha256": _h(review.comments), "modified_codes": review.modified_codes,
         "modified_medications_count": len(review.modified_medications or []),
     }
@@ -560,14 +593,16 @@ OCR_NOT_PROCESSED = {
     "unsupported_fhir_resource": "Only FHIR DocumentReference, Composition or a Bundle holding one of them is accepted.",
     "unsupported_attachment_type": "Only inline text/plain FHIR attachments are accepted.",
     "attachment_not_inline": "FHIR attachments must be inline (base64 data); URLs are never fetched.",
+    "identifier_too_long": "The patient or encounter identifier in the message is too long; it was not processed.",
     "multiple_documents": "The bundle holds more than one document; submit one document per request.",
     "multiple_patients": "The bundle holds more than one patient; submit one patient per request.",
 }
 
 
 @router.post("/documents/upload")
-async def upload_document_endpoint(response: Response, file: UploadFile = File(...), patient_id: Optional[str] = None,
-                                   encounter_id: Optional[str] = None, date_of_service: Optional[str] = None,
+async def upload_document_endpoint(response: Response, file: UploadFile = File(...),
+                                   patient_id: Optional[str] = Query(None, max_length=IDENTIFIER_MAX),
+                                   encounter_id: Optional[str] = Query(None, max_length=IDENTIFIER_MAX), date_of_service: Optional[str] = None,
                                    p: Principal = Depends(require_roles(*CLINICAL))):
     """
     UTF-8 text, PNG/JPEG/TIFF/PDF, HL7 v2, FHIR R4 JSON or DOCX (type by content; others 415;
@@ -651,6 +686,7 @@ class DirectSafetyCheckRequest(BaseModel):
     diagnoses: List[str] = []
     egfr: Optional[float] = None
     age: Optional[int] = None
+    labs: List[str] = []                    # lab results as text, e.g. "K+ 5.9 mmol/L" (ADR 0007)
 
 
 @router.get("/codes/search")
@@ -676,8 +712,15 @@ def run_direct_safety_check(req: DirectSafetyCheckRequest, p: Principal = Depend
     parser = MedicationParser()
     meds = [m for m in (parser.parse_line(s) for s in req.medications) if m]
     diags = [CodedDiagnosis(documented_text=d) for d in req.diagnoses]
+    from src.nlp.labs import extract_labs, labs_to_vitals
+    from src.safety.lab_checks import LabChecks
+    from src.safety.merge import finalize_alerts
+    vitals, labs = {}, extract_labs("\n".join(req.labs))
+    labs_to_vitals(labs, vitals)
+    vitals.update({k: v for k, v in (("egfr", req.egfr), ("age", req.age)) if v is not None})
     alerts = (ddi_checker.check_interactions(meds) + allergy_checker.check_allergies(meds, req.allergies)
-              + DoseAndContraindicationChecker().check_all(meds, diags, {"egfr": req.egfr, "age": req.age}))
+              + DoseAndContraindicationChecker().check_all(meds, diags, vitals) + LabChecks().run(meds, diags, vitals, labs)[0])
+    alerts = finalize_alerts(alerts, meds)
     return {"medications_analyzed": len(meds), "total_alerts": len(alerts), "alerts": [a.model_dump() for a in alerts]}
 
 
