@@ -63,6 +63,7 @@ class AlertType(str, Enum):
     PREGNANCY_LACTATION = "pregnancy_lactation_risk"
     HIGH_ALERT = "high_alert_medication"
     LASA = "look_alike_sound_alike"
+    LAB_DRUG = "drug_lab_risk"               # an abnormal lab value with a drug that matters for it (ADR 0007)
 
 
 class IndicationStatus(str, Enum):
@@ -208,6 +209,8 @@ class SafetyAlert(BaseModel):
     override_reason: Optional[str] = None
     evidence: List[EvidenceSpan] = []   # source quotes of the implicated medication lines (KG-005: merged)
     rule_id: Optional[str] = None       # the source rule (e.g. DDI-C05, allergy:direct:penicillin); BRU-4 merge guard
+    issue: Optional[str] = None         # the named clinical issue (hyperkalaemia, bleeding, renal:<drug> ...), ADR 0007
+    lab_evidence: List[EvidenceSpan] = []   # source quotes of the lab values the alert rests on
 
 
 class NormalizedMedication(BaseModel):

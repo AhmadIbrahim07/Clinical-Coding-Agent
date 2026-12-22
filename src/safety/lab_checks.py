@@ -1,14 +1,132 @@
 """
-Lab-aware safety rules (Phase 2, docs/adr/0007-lab-aware-safety.md). Work in progress: raises no alerts yet.
+Lab-aware safety rules (Phase 2, docs/adr/0007-lab-aware-safety.md). Deterministic; every threshold, drug and citation is
+data (data/knowledge/lab_rules.json), marked pending pharmacist review. The file is ignored in pharmacist_reviewed mode
+until it is signed off, like every other curated file.
+
+A lab value never creates a diagnosis or a code.
 """
 from __future__ import annotations
 
-from typing import FrozenSet
+import json
+from functools import lru_cache
+from typing import Any, Dict, FrozenSet, List, Optional, Sequence, Tuple
 
+from src.config import settings
+from src.nlp.labs import select_values
+from src.nlp.text_utils import _INGREDIENT_SPLIT, drug_matches
+from src.schemas.canonical import AlertSeverity, AlertType, LabValue, NormalizedMedication, SafetyAlert
+
+RULES_FILE = "lab_rules.json"
 # Read by code that existed before the lab rules: renal checks, CKD-EPI and the FHIR observations.
 BASE_ANALYTES = frozenset(("egfr", "crcl", "creatinine", "hba1c"))
 
 
+@lru_cache(maxsize=1)
+def _load() -> Dict[str, Any]:
+    p = settings.KNOWLEDGE_DIR / RULES_FILE
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+
+
+def rules() -> Dict[str, Any]:
+    from src.knowledge import runtime
+    return _load() if runtime.curated_allowed(RULES_FILE) else {}
+
+
 def analytes_read() -> FrozenSet[str]:
     """Analytes a rule reads. A value of any other analyte keeps its line flagged (I14)."""
-    return BASE_ANALYTES
+    r = rules()
+    return BASE_ANALYTES | {r[k]["analyte"] for k in ("hyperkalaemia",) if k in r}
+
+
+# ------------------------------------------------------------------ helpers shared by the rules
+def is_drug(generic_name: Optional[str], rule_drug: str) -> bool:
+    """drug_matches, except that a potassium salt is compared whole: with the salt word stripped, "potassium chloride"
+    would be "chloride" and match sodium chloride."""
+    if rule_drug.startswith("potassium "):
+        return any(" ".join(p.lower().split()) == rule_drug for p in _INGREDIENT_SPLIT.split(generic_name or ""))
+    return drug_matches(generic_name, rule_drug)
+
+
+def is_below(value: float, comparator: Optional[str], limit: float, inclusive: bool = False) -> bool:
+    """Certainly below the limit. "<30" is below 30; ">60" is not below 60; "<60" is not certainly below 30."""
+    if comparator == "<" and value <= limit:
+        return True
+    return comparator != "<" and (value < limit or (inclusive and value == limit and comparator is None))
+
+
+def is_above(value: float, comparator: Optional[str], limit: float, inclusive: bool = False) -> bool:
+    if comparator == ">" and value >= limit:
+        return True
+    return comparator != "<" and (value > limit or (inclusive and value == limit))
+
+
+def cite(s: Dict[str, Any]) -> str:
+    out = s["document"]
+    if s.get("set_id"):
+        out += f" (DailyMed set id {s['set_id']}" + (f", {s['label_date']}" if s.get("label_date") else "") + ")"
+    return out + (f", {s['section']}" if s.get("section") else "")
+
+
+def citations(sources: Sequence[Dict[str, Any]]) -> str:
+    return " | ".join(dict.fromkeys(cite(s) for s in sources)) + " [pending pharmacist review]"
+
+
+def shown(x: LabValue) -> str:
+    """The value as the reader wrote it in canonical units, with everything that makes it less certain."""
+    notes = []
+    if x.unit_source == "inferred":
+        notes.append(f"unit inferred: {x.unit_read_as}")
+    if "conflicting_values" in x.flags:
+        notes.append("several different values documented; the more dangerous one is used")
+    if {"previous", "trend_first"} & set(x.flags):
+        notes.append("written as an earlier value")
+    return f"{x.display} {x.comparator or ''}{x.value:g}{' ' + x.unit if x.unit else ''}" + \
+           (f" ({'; '.join(notes)})" if notes else "")
+
+
+class LabChecks:
+    def run(self, meds: List[NormalizedMedication], diagnoses: Sequence[Any], vitals: Dict[str, Any],
+            labs: Sequence[LabValue]) -> Tuple[List[SafetyAlert], List[str], List[str]]:
+        """(alerts, clinician queries, review flags)."""
+        r, now = rules(), select_values(labs)
+        alerts: List[SafetyAlert] = []
+        if r:
+            self._potassium(r, meds, vitals, now, alerts)
+        return alerts, [], []
+
+    @staticmethod
+    def _add(alerts: List[SafetyAlert], meds: List[NormalizedMedication], lab: LabValue, *, severity: str, title: str,
+             message: str, rationale: str, sources: Sequence[Dict[str, Any]], issue: Optional[str], rule_id: str,
+             alert_type: AlertType = AlertType.LAB_DRUG, action_required: bool = True) -> None:
+        a = SafetyAlert(alert_type=alert_type, severity=AlertSeverity(severity), title=title, message=message,
+                        implicated_drugs=list(dict.fromkeys(m.generic_name for m in meds)), clinical_rationale=rationale,
+                        source_reference=citations(sources), action_required=action_required, issue=issue, rule_id=rule_id,
+                        lab_evidence=[lab.evidence])
+        alerts.append(a)
+        for m in meds:
+            m.alerts.append(a)
+
+    # ------------------------------------------------------------------ potassium (D2)
+    def _potassium(self, r, meds, vitals, now, alerts) -> None:
+        cfg, x = r["hyperkalaemia"], now.get("potassium")
+        if x is None or not is_above(x.value, x.comparator, cfg["above"]):
+            return
+        hits = [(m, d) for m in meds for d in cfg["drugs"] if is_drug(m.generic_name, d["name"])]
+        if not hits:
+            return
+        egfr = vitals.get("egfr")
+        low_egfr = egfr is not None and is_below(egfr, vitals.get("egfr_comparator"), cfg["egfr_severe_at_or_below"], True)
+        contra = [d for _, d in hits if "contraindicated" in d and is_above(
+            x.value, x.comparator, d["contraindicated"]["limit"], not d["contraindicated"]["above_only"])]
+        severe = is_above(x.value, x.comparator, cfg["severe_at"], True) or low_egfr or \
+            len({d["name"] for _, d in hits}) > 1 or any(d["group"] in ("supplement", "sparing") for _, d in hits)
+        involved = list({m.id: m for m, _ in hits}.values())
+        names = ", ".join(dict.fromkeys(m.generic_name for m in involved))
+        self._add(alerts, involved, x, severity="contraindicated" if contra else ("major" if severe else "moderate"),
+                  title=f"High Potassium with Potassium-Raising Drugs: {shown(x)} - {names}",
+                  message=f"{shown(x)} with {names}, which can raise potassium further."
+                          + (f" eGFR {egfr:g} also reduces potassium excretion." if low_egfr else "")
+                          + (f" The label advises against {', '.join(d['name'] for d in contra)} at this level." if contra else "")
+                          + " Review these drugs, repeat the potassium and assess for ECG changes.",
+                  rationale="Potassium-raising drugs with a potassium above the normal range.",
+                  sources=[cfg["source"]] + [d["source"] for _, d in hits], issue="hyperkalaemia", rule_id="LAB-K")

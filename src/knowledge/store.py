@@ -27,7 +27,9 @@ from src.config import settings
 from src.knowledge.extract import candidate_key
 from src.storage.db import KbCandidate, KbDrugCoverage, KbFileSignoff, KbReviewer, session
 
-CURATED_FILES = ("ddi_rules.json", "contraindications.json", "allergy_cross_reactivity.json", "clinical_checks.json")
+CURATED_FILES = ("ddi_rules.json", "contraindications.json", "allergy_cross_reactivity.json", "clinical_checks.json",
+                 "lab_rules.json", "lab_analytes.json")
+_KNOWLEDGE_DIR_FILES = ("clinical_checks.json", "lab_rules.json", "lab_analytes.json")
 
 
 class KbError(Exception):
@@ -39,7 +41,7 @@ class KbError(Exception):
 def curated_path(name: str) -> Path:
     if name not in CURATED_FILES:
         raise KbError(404, f"unknown curated file {name!r}")
-    return (settings.KNOWLEDGE_DIR if name == "clinical_checks.json" else settings.SAFETY_DIR) / name
+    return (settings.KNOWLEDGE_DIR if name in _KNOWLEDGE_DIR_FILES else settings.SAFETY_DIR) / name
 
 
 def file_sha256(name: str) -> Optional[str]:
