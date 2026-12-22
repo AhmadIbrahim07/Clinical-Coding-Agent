@@ -36,7 +36,7 @@ def analytes_read() -> FrozenSet[str]:
     """Analytes a rule reads. A value of any other analyte keeps its line flagged (I14)."""
     r = rules()
     return BASE_ANALYTES | {r[k]["analyte"] for k in ("hyperkalaemia", "hyponatraemia") if k in r} | \
-        ({"inr"} if "inr" in r else set())
+        ({"inr"} if "inr" in r else set()) | ({"alt", "ast"} if "liver" in r else set())
 
 
 # ------------------------------------------------------------------ helpers shared by the rules
@@ -102,16 +102,17 @@ class LabChecks:
             self._potassium(r, meds, vitals, now, alerts)
             self._inr(r, meds, now, alerts)
             self._sodium(r, meds, now, alerts)
+            self._liver(r, meds, now, alerts)
         return alerts, [], []
 
     @staticmethod
-    def _add(alerts: List[SafetyAlert], meds: List[NormalizedMedication], lab: LabValue, *, severity: str, title: str,
+    def _add(alerts: List[SafetyAlert], meds: List[NormalizedMedication], labs, *, severity: str, title: str,
              message: str, rationale: str, sources: Sequence[Dict[str, Any]], issue: Optional[str], rule_id: str,
              alert_type: AlertType = AlertType.LAB_DRUG, action_required: bool = True) -> None:
         a = SafetyAlert(alert_type=alert_type, severity=AlertSeverity(severity), title=title, message=message,
                         implicated_drugs=list(dict.fromkeys(m.generic_name for m in meds)), clinical_rationale=rationale,
                         source_reference=citations(sources), action_required=action_required, issue=issue, rule_id=rule_id,
-                        lab_evidence=[lab.evidence])
+                        lab_evidence=[x.evidence for x in (labs if isinstance(labs, list) else [labs])])
         alerts.append(a)
         for m in meds:
             m.alerts.append(a)
@@ -197,3 +198,28 @@ class LabChecks:
                           "sodium and assess for symptoms.",
                   rationale="Drug that can lower sodium with a sodium below 130 mmol/L.",
                   sources=[cfg["source"]] + [d["source"] for _, d in hits], issue="hyponatraemia", rule_id="LAB-NA")
+
+    # ------------------------------------------------------------------ ALT / AST
+    def _liver(self, r, meds, now, alerts) -> None:
+        cfg = r["liver"]
+        for m in {m.generic_name: m for m in meds}.values():
+            d = next((d for d in cfg["drugs"] if is_drug(m.generic_name, d["name"])), None)
+            if d is None:
+                continue
+            hits, parts = [], []
+            for name in (("alt",) if d["times_uln"] == 1 else ("alt", "ast")):     # the ketoconazole label names ALT only
+                x = now.get(name)
+                if x is None:
+                    continue
+                uln, own = (x.ref_high, True) if x.ref_high else (cfg["default_uln"][name], False)
+                if is_above(x.value, x.comparator, d["times_uln"] * uln, d["at_least"]):
+                    hits.append(x)
+                    parts.append(f"{shown(x)} ({x.value / uln:.1f} x the {'' if own else 'default '}upper limit of {uln:g})")
+            if hits:
+                same = [y for y in meds if y.generic_name == m.generic_name]
+                self._add(alerts, same, hits, severity=d["severity"], alert_type=AlertType.HEPATIC_DOSE,
+                          title=f"Raised Liver Enzymes with {m.generic_name}: {', '.join(shown(x) for x in hits)}",
+                          message=f"{'; '.join(parts)} with {m.generic_name}. {d['text']}",
+                          rationale="Raised transaminases with a potentially hepatotoxic drug.",
+                          sources=[d["source"]] + ([] if all(x.ref_high for x in hits) else [cfg["default_uln_source"]]),
+                          issue="liver", rule_id=f"LAB-LIVER:{d['name']}")

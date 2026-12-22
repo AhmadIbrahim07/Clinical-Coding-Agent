@@ -135,3 +135,29 @@ def test_low_sodium_with_an_ssri_or_thiazide(text, names, severity):
                                          ("Na 120", ["Chlorthalidone"])])
 def test_no_sodium_alert(text, names):
     assert alerts(text, *names)[0] == []
+
+
+# ------------------------------------------------------------------ ALT / AST
+@pytest.mark.parametrize("text, drug, severity", [
+    ("ALT 130 U/L", "Isoniazid", "major"), ("SGOT 200", "Amiodarone", "major"), ("ALT 45", "Ketoconazole", "moderate"),
+    ("ALT 120", "Atorvastatin", "moderate"), ("ALT 900", "Atorvastatin", "moderate"),      # never severe: unsourced
+])
+def test_raised_liver_enzymes(text, drug, severity):
+    a = one(text, drug)
+    assert a.severity.value == severity and a.issue == "liver" and a.alert_type.value == "hepatic_dose_adjustment"
+
+
+@pytest.mark.parametrize("text, drug", [("ALT 120", "Isoniazid"), ("ALT 119", "Atorvastatin"), ("ALT 900", "Metformin"),
+                                        ("AST 60", "Ketoconazole"), ("ALT 130 U/L (0-55)", "Isoniazid")])
+def test_no_liver_alert(text, drug):
+    assert alerts(text, drug)[0] == []
+
+
+def test_the_reference_range_written_in_the_note_is_used_for_the_upper_limit():
+    assert "3.3 x the upper limit of 55" in one("ALT 182 U/L (0-55)", "Isoniazid").message
+    assert "default upper limit of 40" in one("ALT 182", "Isoniazid").message
+
+
+def test_alt_and_ast_give_one_alert_per_drug():
+    a = one("ALT 300\nAST 280", "Isoniazid")
+    assert "ALT 300" in a.message and "AST 280" in a.message and len(a.lab_evidence) == 2
