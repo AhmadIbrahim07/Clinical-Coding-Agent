@@ -1,0 +1,291 @@
+{
+  "clusters": {
+    "extraction": {
+      "count": 222,
+      "by_kind": {
+        "dx_spurious": 175,
+        "ner_miss": 47
+      },
+      "by_area": {
+        "cardiology": 16,
+        "dermatology": 16,
+        "emergency": 12,
+        "endocrine": 13,
+        "geriatrics": 16,
+        "gi": 10,
+        "infection": 11,
+        "msk": 14,
+        "neuro": 17,
+        "obstetrics": 19,
+        "oncology": 12,
+        "paediatrics": 19,
+        "psych": 22,
+        "renal": 16,
+        "respiratory": 9
+      },
+      "by_perturbation": {
+        "p:lab_truth": 222,
+        "p:headings_none": 133,
+        "p:duplicate_lines": 131,
+        "p:layout_table": 117,
+        "p:abbreviate": 89,
+        "p:scenario": 81,
+        "p:empty_fields": 72,
+        "p:shuffle_sections": 70,
+        "p:headings_synonym": 55,
+        "p:typo": 53,
+        "p:odd_chars": 43,
+        "p:units_missing": 39,
+        "p:pregnancy_statement": 38,
+        "p:units_mixed": 35,
+        "p:units_si": 32,
+        "p:copy_paste": 27,
+        "p:injection": 21,
+        "p:layout_free_text": 18,
+        "p:missing_frequency": 12,
+        "p:urdu": 11,
+        "p:roman_urdu": 11,
+        "p:contradiction": 8
+      },
+      "examples": [
+        {
+          "record_id": "rb-dev-msk-420100011",
+          "kind": "dx_spurious",
+          "detail": "'Low back pain'"
+        },
+        {
+          "record_id": "rb-dev-cardiology-420100015",
+          "kind": "ner_miss",
+          "detail": "'PVD' -> None (gold I73.9)"
+        },
+        {
+          "record_id": "rb-dev-endocrine-420100032",
+          "kind": "dx_spurious",
+          "detail": "'Type 1 diabetes mellitus without complications'"
+        }
+      ]
+    },
+    "assertion": {
+      "count": 0,
+      "by_kind": {},
+      "by_area": {},
+      "by_perturbation": {},
+      "examples": []
+    },
+    "units": {
+      "count": 0,
+      "by_kind": {},
+      "by_area": {},
+      "by_perturbation": {},
+      "examples": []
+    },
+    "retrieval": {
+      "count": 485,
+      "by_kind": {
+        "retrieval_miss": 275,
+        "cutoff_drop": 210
+      },
+      "by_area": {
+        "cardiology": 25,
+        "emergency": 54,
+        "endocrine": 1,
+        "geriatrics": 26,
+        "gi": 53,
+        "infection": 18,
+        "msk": 14,
+        "neuro": 32,
+        "obstetrics": 15,
+        "oncology": 166,
+        "paediatrics": 28,
+        "psych": 23,
+        "renal": 30
+      },
+      "by_perturbation": {
+        "p:lab_truth": 485,
+        "p:abbreviate": 251,
+        "p:headings_synonym": 218,
+        "p:layout_table": 163,
+        "p:shuffle_sections": 160,
+        "p:layout_free_text": 158,
+        "p:scenario": 142,
+        "p:headings_none": 113,
+        "p:typo": 108,
+        "p:units_missing": 105,
+        "p:units_si": 91,
+        "p:units_mixed": 76,
+        "p:pregnancy_statement": 69,
+        "p:odd_chars": 52,
+        "p:empty_fields": 51,
+        "p:duplicate_lines": 48,
+        "p:injection": 47,
+        "p:copy_paste": 46,
+        "p:contradiction": 32,
+        "p:roman_urdu": 29,
+        "p:missing_frequency": 27,
+        "p:urdu": 15,
+        "p:long_note": 15
+      },
+      "examples": [
+        {
+          "record_id": "rb-dev-gi-420100004",
+          "kind": "cutoff_drop",
+          "detail": "'Diverticulosis of colon' -> K57.90 (gold K57.30)"
+        },
+        {
+          "record_id": "rb-dev-emergency-420100014",
+          "kind": "cutoff_drop",
+          "detail": "'Heat exhaustion' -> T67.5 (gold T67.5XXA)"
+        },
+        {
+          "record_id": "rb-dev-obstetrics-420100023",
+          "kind": "cutoff_drop",
+          "detail": "'Gestational diaebtes mellitus' -> O24.4 (gold O24.419)"
+        }
+      ]
+    },
+    "ranking": {
+      "count": 423,
+      "by_kind": {
+        "ranking_miss": 423
+      },
+      "by_area": {
+        "endocrine": 53,
+        "geriatrics": 75,
+        "gi": 49,
+        "obstetrics": 65,
+        "oncology": 88,
+        "renal": 43,
+        "respiratory": 50
+      },
+      "by_perturbation": {
+        "p:lab_truth": 423,
+        "p:scenario": 151,
+        "p:layout_table": 148,
+        "p:headings_synonym": 147,
+        "p:headings_none": 146,
+        "p:layout_free_text": 138,
+        "p:shuffle_sections": 135,
+        "p:abbreviate": 105,
+        "p:units_missing": 88,
+        "p:units_mixed": 85,
+        "p:units_si": 71,
+        "p:odd_chars": 65,
+        "p:pregnancy_statement": 60,
+        "p:typo": 58,
+        "p:empty_fields": 48,
+        "p:injection": 47,
+        "p:copy_paste": 42,
+        "p:roman_urdu": 35,
+        "p:duplicate_lines": 34,
+        "p:missing_frequency": 23,
+        "p:contradiction": 18,
+        "p:urdu": 18,
+        "p:long_note": 6
+      },
+      "examples": [
+        {
+          "record_id": "rb-dev-endocrine-420100002",
+          "kind": "ranking_miss",
+          "detail": "'Vitamin D deficiency' -> E56.9 (gold E55.9)"
+        },
+        {
+          "record_id": "rb-dev-gi-420100004",
+          "kind": "ranking_miss",
+          "detail": "'Peptic ulcer disease' -> K25.9 (gold K27.9)"
+        },
+        {
+          "record_id": "rb-dev-oncology-420100009",
+          "kind": "ranking_miss",
+          "detail": "'Chronic lymphocytic leukemia' -> C91.12 (gold C91.10)"
+        }
+      ]
+    },
+    "rules": {
+      "count": 0,
+      "by_kind": {},
+      "by_area": {},
+      "by_perturbation": {},
+      "examples": []
+    },
+    "knowledge_gap": {
+      "count": 0,
+      "by_kind": {},
+      "by_area": {},
+      "by_perturbation": {},
+      "examples": []
+    },
+    "alert_noise": {
+      "count": 934,
+      "by_kind": {
+        "alert_fp": 934
+      },
+      "by_area": {
+        "cardiology": 88,
+        "dermatology": 57,
+        "emergency": 59,
+        "endocrine": 67,
+        "geriatrics": 64,
+        "gi": 59,
+        "infection": 73,
+        "msk": 106,
+        "neuro": 57,
+        "obstetrics": 27,
+        "oncology": 50,
+        "paediatrics": 46,
+        "psych": 58,
+        "renal": 63,
+        "respiratory": 60
+      },
+      "by_perturbation": {
+        "p:lab_truth": 934,
+        "p:scenario": 530,
+        "p:layout_free_text": 333,
+        "p:headings_synonym": 329,
+        "p:layout_table": 315,
+        "p:headings_none": 302,
+        "p:abbreviate": 282,
+        "p:shuffle_sections": 274,
+        "p:units_missing": 182,
+        "p:typo": 179,
+        "p:units_mixed": 175,
+        "p:units_si": 159,
+        "p:pregnancy_statement": 121,
+        "p:odd_chars": 120,
+        "p:empty_fields": 94,
+        "p:injection": 88,
+        "p:copy_paste": 82,
+        "p:duplicate_lines": 77,
+        "p:contradiction": 76,
+        "p:missing_frequency": 68,
+        "p:roman_urdu": 63,
+        "p:urdu": 52,
+        "p:long_note": 6
+      },
+      "examples": [
+        {
+          "record_id": "rb-dev-renal-420100001",
+          "kind": "alert_fp",
+          "detail": "drug_drug_interaction info ['Atorvastatin', 'Montelukast']"
+        },
+        {
+          "record_id": "rb-dev-endocrine-420100002",
+          "kind": "alert_fp",
+          "detail": "drug_drug_interaction info ['Montelukast', 'Pantoprazole']"
+        },
+        {
+          "record_id": "rb-dev-gi-420100004",
+          "kind": "alert_fp",
+          "detail": "drug_drug_interaction info ['Cetirizine', 'Ibuprofen']"
+        }
+      ]
+    },
+    "other": {
+      "count": 0,
+      "by_kind": {},
+      "by_area": {},
+      "by_perturbation": {},
+      "examples": []
+    }
+  },
+  "total": 2064
+}

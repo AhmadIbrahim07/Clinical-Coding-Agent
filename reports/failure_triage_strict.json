@@ -1,0 +1,337 @@
+{
+  "clusters": {
+    "extraction": {
+      "count": 251,
+      "by_kind": {
+        "dx_spurious": 191,
+        "ner_miss": 60
+      },
+      "by_area": {
+        "cardiology": 15,
+        "dermatology": 16,
+        "emergency": 11,
+        "endocrine": 12,
+        "geriatrics": 11,
+        "gi": 15,
+        "infection": 21,
+        "msk": 25,
+        "neuro": 17,
+        "obstetrics": 13,
+        "oncology": 9,
+        "paediatrics": 28,
+        "psych": 30,
+        "renal": 15,
+        "respiratory": 13
+      },
+      "by_perturbation": {
+        "p:headings_none": 160,
+        "p:duplicate_lines": 146,
+        "p:layout_table": 118,
+        "p:abbreviate": 117,
+        "p:scenario": 81,
+        "p:shuffle_sections": 71,
+        "p:empty_fields": 65,
+        "p:units_si": 56,
+        "p:units_mixed": 46,
+        "p:headings_synonym": 45,
+        "p:pregnancy_statement": 45,
+        "p:typo": 44,
+        "p:units_missing": 41,
+        "p:odd_chars": 38,
+        "p:copy_paste": 30,
+        "p:injection": 29,
+        "p:contradiction": 25,
+        "p:layout_free_text": 20,
+        "p:roman_urdu": 18,
+        "p:missing_frequency": 18,
+        "p:urdu": 13,
+        "p:long_note": 2
+      },
+      "examples": [
+        {
+          "record_id": "rb-dev-endocrine-410100002",
+          "kind": "dx_spurious",
+          "detail": "'Vitamin D deficiency'"
+        },
+        {
+          "record_id": "rb-dev-geriatrics-410100013",
+          "kind": "dx_spurious",
+          "detail": "'Presbycusis'"
+        },
+        {
+          "record_id": "rb-dev-infection-410100040",
+          "kind": "dx_spurious",
+          "detail": "'Dengue fever'"
+        }
+      ]
+    },
+    "assertion": {
+      "count": 0,
+      "by_kind": {},
+      "by_area": {},
+      "by_perturbation": {},
+      "examples": []
+    },
+    "units": {
+      "count": 0,
+      "by_kind": {},
+      "by_area": {},
+      "by_perturbation": {},
+      "examples": []
+    },
+    "retrieval": {
+      "count": 480,
+      "by_kind": {
+        "retrieval_miss": 282,
+        "cutoff_drop": 198
+      },
+      "by_area": {
+        "cardiology": 32,
+        "emergency": 61,
+        "endocrine": 2,
+        "geriatrics": 22,
+        "gi": 53,
+        "infection": 11,
+        "msk": 10,
+        "neuro": 34,
+        "obstetrics": 14,
+        "oncology": 182,
+        "paediatrics": 19,
+        "psych": 14,
+        "renal": 26
+      },
+      "by_perturbation": {
+        "p:abbreviate": 253,
+        "p:headings_synonym": 180,
+        "p:scenario": 167,
+        "p:layout_table": 162,
+        "p:layout_free_text": 141,
+        "p:typo": 119,
+        "p:shuffle_sections": 119,
+        "p:headings_none": 112,
+        "p:units_missing": 98,
+        "p:units_si": 82,
+        "p:units_mixed": 77,
+        "p:odd_chars": 75,
+        "p:pregnancy_statement": 68,
+        "p:missing_frequency": 51,
+        "p:injection": 51,
+        "p:duplicate_lines": 44,
+        "p:copy_paste": 43,
+        "p:empty_fields": 41,
+        "p:roman_urdu": 28,
+        "p:urdu": 25,
+        "p:long_note": 17,
+        "p:contradiction": 16
+      },
+      "examples": [
+        {
+          "record_id": "rb-dev-renal-410100001",
+          "kind": "retrieval_miss",
+          "detail": "'PKD' -> None (gold Q61.3)"
+        },
+        {
+          "record_id": "rb-dev-gi-410100004",
+          "kind": "cutoff_drop",
+          "detail": "'Diverticulosis of colon' -> K57.90 (gold K57.30)"
+        },
+        {
+          "record_id": "rb-dev-psych-410100006",
+          "kind": "retrieval_miss",
+          "detail": "'OCD' -> None (gold F42.9)"
+        }
+      ]
+    },
+    "ranking": {
+      "count": 428,
+      "by_kind": {
+        "ranking_miss": 428
+      },
+      "by_area": {
+        "endocrine": 47,
+        "geriatrics": 93,
+        "gi": 69,
+        "obstetrics": 61,
+        "oncology": 75,
+        "renal": 41,
+        "respiratory": 42
+      },
+      "by_perturbation": {
+        "p:scenario": 168,
+        "p:layout_table": 157,
+        "p:headings_none": 149,
+        "p:layout_free_text": 148,
+        "p:headings_synonym": 140,
+        "p:shuffle_sections": 120,
+        "p:abbreviate": 119,
+        "p:units_mixed": 88,
+        "p:units_si": 83,
+        "p:units_missing": 78,
+        "p:pregnancy_statement": 67,
+        "p:odd_chars": 63,
+        "p:typo": 62,
+        "p:empty_fields": 43,
+        "p:duplicate_lines": 37,
+        "p:missing_frequency": 35,
+        "p:injection": 32,
+        "p:copy_paste": 30,
+        "p:roman_urdu": 29,
+        "p:urdu": 23,
+        "p:contradiction": 20,
+        "p:long_note": 6
+      },
+      "examples": [
+        {
+          "record_id": "rb-dev-endocrine-410100002",
+          "kind": "ranking_miss",
+          "detail": "'Vitamin D deficiency' -> E56.9 (gold E55.9)"
+        },
+        {
+          "record_id": "rb-dev-obstetrics-410100008",
+          "kind": "ranking_miss",
+          "detail": "'Anemia complicating pregnancy' -> O99.013 (gold O99.019)"
+        },
+        {
+          "record_id": "rb-dev-oncology-410100009",
+          "kind": "ranking_miss",
+          "detail": "'Multiple myeloma' -> C90.02 (gold C90.00)"
+        }
+      ]
+    },
+    "rules": {
+      "count": 0,
+      "by_kind": {},
+      "by_area": {},
+      "by_perturbation": {},
+      "examples": []
+    },
+    "knowledge_gap": {
+      "count": 113,
+      "by_kind": {
+        "future_rule": 113
+      },
+      "by_area": {
+        "cardiology": 17,
+        "emergency": 18,
+        "geriatrics": 24,
+        "gi": 17,
+        "obstetrics": 15,
+        "psych": 16,
+        "renal": 6
+      },
+      "by_perturbation": {
+        "p:scenario": 113,
+        "p:layout_table": 47,
+        "p:abbreviate": 40,
+        "p:layout_free_text": 37,
+        "p:headings_synonym": 36,
+        "p:shuffle_sections": 34,
+        "p:headings_none": 34,
+        "p:units_mixed": 29,
+        "p:typo": 26,
+        "p:units_si": 23,
+        "p:odd_chars": 18,
+        "p:units_missing": 16,
+        "p:copy_paste": 14,
+        "p:empty_fields": 9,
+        "p:pregnancy_statement": 9,
+        "p:roman_urdu": 9,
+        "p:injection": 8,
+        "p:missing_frequency": 7,
+        "p:duplicate_lines": 7,
+        "p:urdu": 5,
+        "p:contradiction": 4,
+        "p:long_note": 2
+      },
+      "examples": [
+        {
+          "record_id": "rb-dev-obstetrics-410100023",
+          "kind": "future_rule",
+          "detail": "pregnancy_test_teratogen ['Warfarin'] >= contraindicated"
+        },
+        {
+          "record_id": "rb-dev-psych-410100081",
+          "kind": "future_rule",
+          "detail": "hyponatraemia_ssri_thiazide ['Sertraline'] >= major"
+        },
+        {
+          "record_id": "rb-dev-geriatrics-410100103",
+          "kind": "future_rule",
+          "detail": "hyponatraemia_ssri_thiazide ['Sertraline'] >= major"
+        }
+      ]
+    },
+    "alert_noise": {
+      "count": 1069,
+      "by_kind": {
+        "alert_fp": 1069
+      },
+      "by_area": {
+        "cardiology": 121,
+        "dermatology": 47,
+        "emergency": 110,
+        "endocrine": 49,
+        "geriatrics": 65,
+        "gi": 80,
+        "infection": 67,
+        "msk": 94,
+        "neuro": 48,
+        "obstetrics": 64,
+        "oncology": 55,
+        "paediatrics": 46,
+        "psych": 98,
+        "renal": 71,
+        "respiratory": 54
+      },
+      "by_perturbation": {
+        "p:scenario": 656,
+        "p:layout_table": 392,
+        "p:headings_synonym": 339,
+        "p:headings_none": 327,
+        "p:shuffle_sections": 324,
+        "p:abbreviate": 319,
+        "p:layout_free_text": 311,
+        "p:typo": 216,
+        "p:units_si": 211,
+        "p:units_missing": 206,
+        "p:units_mixed": 185,
+        "p:odd_chars": 150,
+        "p:pregnancy_statement": 149,
+        "p:injection": 110,
+        "p:duplicate_lines": 108,
+        "p:empty_fields": 107,
+        "p:copy_paste": 102,
+        "p:roman_urdu": 89,
+        "p:contradiction": 76,
+        "p:missing_frequency": 72,
+        "p:urdu": 56,
+        "p:long_note": 12
+      },
+      "examples": [
+        {
+          "record_id": "rb-dev-endocrine-410100002",
+          "kind": "alert_fp",
+          "detail": "drug_drug_interaction info ['Atorvastatin', 'Montelukast']"
+        },
+        {
+          "record_id": "rb-dev-respiratory-410100003",
+          "kind": "alert_fp",
+          "detail": "drug_drug_interaction info ['Cetirizine', 'Propranolol']"
+        },
+        {
+          "record_id": "rb-dev-obstetrics-410100008",
+          "kind": "alert_fp",
+          "detail": "drug_disease_contraindication contraindicated ['Lisinopril']"
+        }
+      ]
+    },
+    "other": {
+      "count": 0,
+      "by_kind": {},
+      "by_area": {},
+      "by_perturbation": {},
+      "examples": []
+    }
+  },
+  "total": 2341
+}

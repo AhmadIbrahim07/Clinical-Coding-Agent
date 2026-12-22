@@ -71,3 +71,6 @@ through search summaries, not the full documents.
 - Chlorthalidone and bendroflumethiazide with low sodium: no adequate label text read.
 - Losartan's eGFR < 30 warning is removed: its label asks for no renal adjustment, and no expected alert used it.
 - FHIR Observations for the new analytes: LOINC codes need terminologist review.
+
+## Result
+See ADR 0006, "Phase 2 result". Severe recall 1.000 on both corpora; the 0.70 precision target is missed (0.681 and 0.598).

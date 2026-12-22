@@ -1733,3 +1733,47 @@ Limitations:
 
 The programme is not done. DoD-1 needs a fresh held-out corpus run after all fixes, and DoD-4 needs coding
 accuracy that no fix so far approaches.
+
+## Phase 2 result: lab-aware safety (2026-12-22, branch lab-safety, ADR 0007)
+
+Two corpora of 2,000 synthetic notes each, before (`main` at aff3af5) and after. Neither held-out set was run or read.
+- **Lab corpus** (`--lab-truth --seed 4201`, hash `6e4c234cae9b`): new, with expected alerts for abnormal labs. The same
+  engineer wrote the rules and the expected alerts, so it shows that the rules do what was decided, not that they are
+  clinically right.
+- **Dev corpus** (seed 4101, hash `c268887d1d56`): unchanged. Its expected alerts were written before the lab rules
+  existed, so every new lab alert counts against precision there.
+
+| Metric | Lab corpus, before | Lab corpus, after | Dev, before | Dev, after |
+|---|---:|---:|---:|---:|
+| Severe-alert recall | 0.480 (270/563) | **1.000 (563/563)** | 1.000 (471/471) | **1.000 (471/471)** |
+| Alert precision | 0.402 (283/704) | **0.681 (586/861)** | 0.577 (541/937) | **0.598 (527/882)** |
+| - without the D4 fold | 0.402 | 0.600 (586/977) | 0.577 | 0.551 (527/956) |
+| - every covered finding counted on its own | 0.402 | 0.585 (665/1136) | 0.577 | 0.516 (541/1048) |
+| - dev, with its 110 planned lab alerts expected | | | 0.577 | 0.706 (623/882) |
+| Lines flagged | 2,197 | 395 | 2,655 | 417 |
+| Notes in review only for flagged lines | 87 | 5 | 98 | 11 |
+| Notes in review or hold | 95.9% | 92.6% | 96.6% | 92.2% |
+| Notes with an invariant failure | 370 (I11) | 0 | 0 | 0 |
+| ICD top-1, full / 3-char | 0.802 / 0.895 | 0.802 / 0.895 | 0.808 / 0.899 | 0.808 / 0.899 |
+
+Notes in review only for flagged lines, before -> after: infection 24 -> 2 (lab), 37 -> 3 (dev); oncology 13 -> 0, 8 -> 2;
+emergency 3 -> 0, 11 -> 1. Flagged lines fall in all 15 areas on both corpora.
+
+**The precision target (0.70) is missed**, on both corpora as scored. On the lab corpus 199 of the 275 unmatched alerts are
+moderate DDInter pairs (atorvastatin with omeprazole or pantoprazole: 99) that the expected alerts do not contain. That
+is interaction knowledge (Phase 3), so nothing was tuned.
+
+**D1, unit inference on or off.** Alerts, recall, precision and ICD are identical. Never inferring flags more lines (863
+against 395 on the lab corpus, 928 against 417 on dev) and sends more notes to review only for them (39 against 5, 48
+against 11). Only notes with an inferred unit were re-run (381 and 393); 40 other notes re-run as a check were identical.
+
+**Note by note.**
+- No severe alert is lost on dev. On the lab corpus two are gone, both false: lisinopril "with pregnancy" raised from a
+  negative pregnancy test.
+- 60 diagnoses are gone and none is new. All were lab text read as a condition ("Haemoglobin" -> R82.3, "Platelets" ->
+  D69.19, "test: positive" -> R75).
+- Fewer "missing frequency" holds: on the lab corpus the 26 removed were creatinine, glucose and sodium lines read as drugs.
+
+**Checks.** 100 notes run in one part and in two parts gave identical results. P95 latency alone in one process: 1.1 s. The
+`synthetic_v1` gate passes on the stub and the store with every ICD figure unchanged (alert precision 0.750 -> 0.849;
+0.776 without the fold; 0.750 unfolded).
