@@ -12,8 +12,8 @@ from functools import lru_cache
 from typing import Any, Dict, FrozenSet, List, Optional, Sequence, Tuple
 
 from src.config import settings
-from src.nlp.labs import select_values
-from src.nlp.text_utils import _INGREDIENT_SPLIT, drug_matches
+from src.nlp.labs import PREGNANCY_TEST, select_values
+from src.nlp.text_utils import _INGREDIENT_SPLIT, drug_matches, has_any_term
 from src.schemas.canonical import AlertSeverity, AlertType, LabValue, NormalizedMedication, SafetyAlert
 
 RULES_FILE = "lab_rules.json"
@@ -35,8 +35,10 @@ def rules() -> Dict[str, Any]:
 def analytes_read() -> FrozenSet[str]:
     """Analytes a rule reads. A value of any other analyte keeps its line flagged (I14)."""
     r = rules()
-    return BASE_ANALYTES | {r[k]["analyte"] for k in ("hyperkalaemia", "hyponatraemia") if k in r} | \
-        ({"inr"} if "inr" in r else set()) | ({"alt", "ast"} if "liver" in r else set())
+    if not r:
+        return BASE_ANALYTES
+    return BASE_ANALYTES | {r["hyperkalaemia"]["analyte"], r["hyponatraemia"]["analyte"], "inr", "alt", "ast", PREGNANCY_TEST} | \
+        {q["analyte"] for q in r["queries"]}
 
 
 # ------------------------------------------------------------------ helpers shared by the rules
@@ -131,7 +133,42 @@ class LabChecks:
             self._inr(r, meds, now, alerts)
             self._sodium(r, meds, now, alerts)
             self._liver(r, meds, now, alerts)
-        return alerts, [], []
+        flags = [f"lab_conflicting_values:{n}" for n, x in sorted(now.items()) if "conflicting_values" in x.flags]
+        return alerts, self._queries(r, diagnoses, vitals, now) if r else [], flags
+
+    # ------------------------------------------------------------------ clinician queries
+    @staticmethod
+    def _queries(r, diagnoses, vitals, now) -> List[str]:
+        """One neutral question per abnormal value that no documented condition explains. It names no condition and
+        creates no diagnosis: only the clinician can document one."""
+        documented = [d.concept_text or d.documented_text for d in diagnoses
+                      if d.assertion.value in ("present", "possible", "historical")
+                      and d.status.value != "suggested_not_documented"]
+        said = lambda terms: any(has_any_term(t, terms) for t in documented)
+        age, sex = vitals.get("age_years"), (vitals.get("gender") or "").lower()
+        who = "child" if age is not None and age < 15 else "pregnant" if vitals.get("pregnancy_status") == "pregnant" \
+            else "male" if sex.startswith("m") else "female" if sex.startswith("f") else "unknown"
+        out: List[str] = []
+        for q in r["queries"]:
+            x = now.get(q["analyte"])
+            if x is None or {"previous", "trend_first"} & set(x.flags) or q.get("sex", who) != who \
+                    or x.context not in q.get("context", [x.context]):
+                continue
+            limit = q["limit"] * (x.ref_high or r["liver"]["default_uln"][x.analyte]) if q["when"] == "above_uln" else q["limit"]
+            hit = is_below(x.value, x.comparator, limit) if q["when"] == "below" \
+                else is_above(x.value, x.comparator, limit, q["when"] == "at_least")
+            if hit and not said(q["already_documented"]):
+                side = "below" if q["when"] == "below" else "at or above" if q["when"] == "at_least" else "above"
+                unit = f" {x.unit}" if x.unit else ""
+                out.append(f"The documentation reports \"{x.evidence.text.strip()}\" ({side} {limit:g}{unit}). Based on your "
+                           "clinical judgment, please document the clinical significance of this result, or state that it is "
+                           "not clinically significant or cannot be determined.")
+        t = now.get(PREGNANCY_TEST)
+        if t is not None and t.value and vitals.get("pregnancy_status") is None \
+                and not said(r["pregnancy_test_query"]["already_documented"]):
+            out.append(f"The documentation reports \"{t.evidence.text.strip()}\". Please document the patient's current status, "
+                       "or state that the result is not clinically significant or cannot be determined.")
+        return out
 
     @staticmethod
     def _add(alerts: List[SafetyAlert], meds: List[NormalizedMedication], labs, *, severity: str, title: str,

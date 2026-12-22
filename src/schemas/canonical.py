@@ -304,6 +304,7 @@ class PipelineResult(BaseModel):
     allergy_records: List[AllergyRecord] = []
     allergy_status: str = "not_documented"    # documented | nkda | not_documented
     vitals_labs: Dict[str, Any] = {}
+    labs: List[LabValue] = []                 # every lab value found, usable or not, with its flags (ADR 0007)
     treatment: TreatmentPlan = Field(default_factory=TreatmentPlan)
     safety_alerts: List[SafetyAlert] = []
     clinician_queries: List[str] = []

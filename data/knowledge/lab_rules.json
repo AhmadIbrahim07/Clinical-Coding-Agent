@@ -996,6 +996,22 @@
   {
    "analyte": "hemoglobin",
    "when": "below",
+   "limit": 10.5,
+   "already_documented": [
+    "anemia",
+    "anaemia"
+   ],
+   "source": {
+    "document": "WHO guideline on haemoglobin cutoffs to define anaemia (2024)",
+    "section": "men < 130 g/L, women < 120 g/L; pregnancy 110 / 105 / 110 g/L by trimester",
+    "access": "read through a search summary",
+    "note": "under 15 years: the lowest childhood cut-off (6-23 months, 105 g/L) is used for every age"
+   },
+   "sex": "child"
+  },
+  {
+   "analyte": "hemoglobin",
+   "when": "below",
    "limit": 13.0,
    "already_documented": [
     "anemia",
@@ -1217,5 +1233,13 @@
     "note": "eGFR below 60 with no kidney condition documented; KDIGO was not read for this release"
    }
   }
- ]
+ ],
+ "pregnancy_test_query": {
+  "already_documented": [
+   "pregnancy",
+   "pregnant",
+   "gravid",
+   "gestation"
+  ]
+ }
 }

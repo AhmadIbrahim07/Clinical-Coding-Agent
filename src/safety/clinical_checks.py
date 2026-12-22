@@ -141,7 +141,14 @@ class ClinicalChecks:
         # Pregnancy
         preg = k.get("pregnancy", {})
         lo, hi = preg.get("childbearing_age_years", [12, 55])
-        status = vitals.get("pregnancy_status")
+        status, test = vitals.get("pregnancy_status"), vitals.get("pregnancy_test")
+        why = "Documented pregnancy."
+        if test and status and (test == "positive") != (status == "pregnant"):
+            flags.append("pregnancy_status_conflicts_with_test")
+        if test == "positive" and status != "pregnant":     # treated as pregnant for safety; the status field is untouched
+            status, why = "pregnant", "Positive pregnancy test."
+        elif test == "negative" and status is None:
+            status = "not_pregnant"
         could_be = (sex.startswith("f") and (age is None or lo <= age <= hi))
         for m in meds:
             info = next((v for name, v in preg.get("drugs", {}).items() if drug_matches(m.generic_name, name)), None)
@@ -151,7 +158,7 @@ class ClinicalChecks:
                 add([m], SafetyAlert(
                     alert_type=AlertType.PREGNANCY_LACTATION, severity=AlertSeverity(info["severity"]),
                     title=f"Pregnancy Risk: {m.generic_name}", message=info["text"], implicated_drugs=[m.generic_name],
-                    clinical_rationale="Documented pregnancy.",
+                    clinical_rationale=why, issue="pregnancy",
                     source_reference=info.get("source_reference", preg["source_reference"])))
             elif info["severity"] not in ("major", "contraindicated"):
                 continue                        # a moderate rule (statins) does not ask for a pregnancy status
