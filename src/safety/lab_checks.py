@@ -92,6 +92,34 @@ def bleeding_group(generic_name: Optional[str]) -> Optional[str]:
                  if any(is_drug(generic_name, d) for d in groups.get(g, []))), None)
 
 
+PHASE = {"initial": "Applies to the starting dose.", "maintenance": "Applies to the maintenance dose.",
+         "any": "Applies to starting and continuing the drug."}
+_SEVERITY_ORDER = {"contraindicated": 0, "major": 1, "moderate": 2}
+
+
+def has_renal_rules(generic_name: str) -> bool:
+    return any(is_drug(generic_name, d) for d in rules().get("renal", {}))
+
+
+def renal_finding(generic_name: str, vitals: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """The most severe renal rule the patient meets for this drug, or None. The label's own measure is used. When only
+    the other one is known it stands in, and the alert says so. A severe rule given in CrCl also fires on eGFR alone:
+    the lower of the two decides, so that a calculated CrCl never hides a severe alert."""
+    known = {k: (vitals[k], vitals.get(f"{k}_comparator")) for k in ("egfr", "crcl") if vitals.get(k) is not None}
+    best = None
+    for drug, bands in rules().get("renal", {}).items():
+        if not known or not is_drug(generic_name, drug):
+            continue
+        for b in bands:
+            order = [b["measure"]] if b["measure"] in known else list(known)
+            if b["measure"] == "crcl" and b["severity"] != "moderate":
+                order = [m for m in ("crcl", "egfr") if m in known]
+            used = next((m for m in order if is_below(*known[m], b["limit"], b["inclusive"])), None)
+            if used and (best is None or _SEVERITY_ORDER[b["severity"]] < _SEVERITY_ORDER[best["severity"]]):
+                best = {**b, "drug": drug, "used": used, "value": known[used][0], "comparator": known[used][1] or ""}
+    return best
+
+
 class LabChecks:
     def run(self, meds: List[NormalizedMedication], diagnoses: Sequence[Any], vitals: Dict[str, Any],
             labs: Sequence[LabValue]) -> Tuple[List[SafetyAlert], List[str], List[str]]:

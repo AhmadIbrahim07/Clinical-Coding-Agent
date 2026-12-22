@@ -35,6 +35,12 @@ def ckd_epi_2021(scr_mg_dl: float, age: float, sex: str) -> float:
     return round(egfr * (1.012 if female else 1.0), 1)
 
 
+def cockcroft_gault(scr_mg_dl: float, age: float, sex: str, weight_kg: float) -> float:
+    """Creatinine clearance (mL/min), Cockcroft and Gault 1976, actual body weight."""
+    crcl = (140 - age) * weight_kg / (72 * scr_mg_dl)
+    return round(crcl * (0.85 if sex.lower().startswith("f") else 1.0), 1)
+
+
 def _ingredient_key(med: NormalizedMedication) -> frozenset:
     """Ingredients of a resolved drug. An unresolved name has no known ingredients: it is compared whole,
     so two unresolved lines never share an 'ingredient' through a token ("Cr /dL" + "RBS /dL" -> "dl")."""
@@ -51,17 +57,24 @@ class ClinicalChecks:
 
     # ------------------------------------------------------------------ vitals
     def enrich_vitals(self, vitals: Dict[str, Any]) -> List[str]:
+        """Adds a calculated eGFR (CKD-EPI 2021) and CrCl (Cockcroft-Gault, actual body weight) when they are not
+        documented. Adults only, and only from documented values. Returns review flags."""
         flags: List[str] = []
         if vitals.get("egfr") is not None:
             vitals.setdefault("egfr_source", "documented")
-            return flags
+        if vitals.get("crcl") is not None:
+            vitals.setdefault("crcl_source", "documented")
         scr, age, sex = vitals.get("creatinine"), vitals.get("age_years"), vitals.get("gender")
-        if scr is not None and age is not None and sex and age >= 18:
-            mg = creatinine_mg_dl(scr, vitals.get("creatinine_unit"))
-            vitals["egfr"] = ckd_epi_2021(mg, age, sex)
-            vitals["egfr_source"] = "calculated_ckd_epi_2021"
-            if not vitals.get("creatinine_unit"):
-                flags.append("creatinine_unit_not_documented_assumed_mg_dl")
+        if scr is None or age is None or not sex or age < 18:
+            return flags
+        mg, calculated = creatinine_mg_dl(scr, vitals.get("creatinine_unit")), False
+        if vitals.get("egfr") is None:
+            vitals["egfr"], vitals["egfr_source"], calculated = ckd_epi_2021(mg, age, sex), "calculated_ckd_epi_2021", True
+        if vitals.get("crcl") is None and vitals.get("weight_kg"):
+            vitals["crcl"] = cockcroft_gault(mg, age, sex, vitals["weight_kg"])
+            vitals["crcl_source"], calculated = "calculated_cockcroft_gault", True
+        if calculated and "creatinine" in vitals.get("units_inferred", []):
+            flags.append("egfr_from_inferred_creatinine_unit")
         return flags
 
     def _effective(self) -> Dict[str, Any]:

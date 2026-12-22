@@ -85,9 +85,9 @@
     ],
     "severity": "major",
     "title": "NSAID Contraindication in PUD / Advanced CKD",
-    "message": "Naproxen is contraindicated or should be avoided in active peptic ulcer disease and advanced chronic kidney disease.",
+    "message": "Naproxen should be avoided in active peptic ulcer disease and is not recommended in advanced chronic kidney disease (creatinine clearance < 30 mL/min).",
     "clinical_rationale": "Suppression of protective prostaglandins in gastric mucosa and renal vasculature.",
-    "source_reference": "FDA NSAID Class Warning",
+    "source_reference": "US label: naproxen (DailyMed set id 6c5bb008-e66f-4ef0-bf84-aca7eb5983e9), use in specific populations 8.7: not recommended at creatinine clearance < 30 mL/min. Pending pharmacist review",
     "version": "2026.10",
     "verification_status": "curated_unverified"
   },
@@ -124,9 +124,9 @@
     ],
     "severity": "contraindicated",
     "title": "Contraindicated in Severe Renal Failure - Fatal Hyperkalemia Risk",
-    "message": "Spironolactone is contraindicated in anuria, acute renal insufficiency, significant renal impairment (eGFR < 30), or hyperkalemia.",
+    "message": "Spironolactone is contraindicated in hyperkalemia and Addison's disease. In severe renal impairment (CKD stage 4/5 or eGFR < 30) the risk of hyperkalemia is high; the current label does not list renal impairment as a contraindication.",
     "clinical_rationale": "Failure to excrete potassium in renal compromise precipitates fatal arrhythmias.",
-    "source_reference": "FDA Spironolactone Label",
+    "source_reference": "US label: spironolactone (DailyMed set id 0347c155-4164-46bb-a554-2d5b96489b6f, 2026-12-10), contraindications: hyperkalemia, Addison's disease, concomitant eplerenone. Severity for severe renal impairment is a project decision, pending pharmacist review",
     "version": "2026.10",
     "verification_status": "curated_unverified"
   }
