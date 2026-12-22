@@ -126,6 +126,11 @@
         "severity": "moderate",
         "text": "Discontinue when pregnancy is recognised, or consider the ongoing therapeutic needs of the individual patient.",
         "source_reference": "US label: pravastatin (DailyMed set id 6ca01de3-a0f9-4cfb-b36a-723c7c42e2a4, 2026-12-03), use in specific populations: \"Discontinue pravastatin sodium when pregnancy is recognized\""
+      },
+      "valproic acid": {
+        "severity": "major",
+        "text": "Causes major congenital malformations. Contraindicated in pregnancy for migraine; for epilepsy or bipolar disorder only when other drugs have failed or are unacceptable.",
+        "source_reference": "US label: divalproex (DailyMed set id 1004e77e-b572-4d39-8ddd-5325612dad7b, 2026-12-10), boxed warning: \"Valproate should not be used to treat women with epilepsy or bipolar disorder who are pregnant or who plan to become pregnant unless other medications have failed to provide adequate symptom control or are otherwise unacceptable.\""
       }
     },
     "lactation": "not populated - requires a lactation reference (e.g. LactMed); lactation status is extracted and shown to the reviewer only"

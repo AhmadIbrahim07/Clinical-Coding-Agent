@@ -90,3 +90,17 @@ def test_a_negative_test_answers_the_status_question(orch):
 def test_a_positive_test_that_conflicts_with_not_pregnant_is_flagged_and_treated_as_pregnant(orch):
     r = preg(orch, "Not pregnant\nPregnancy test: positive", "Lisinopril")
     assert "pregnancy_status_conflicts_with_test" in r.review_flags and of(r)
+
+
+@pytest.mark.parametrize("line, generic", [
+    ("Tab KCl 600 mg BD x 7 days", "potassium chloride"), ("Tab Slow-K 600 mg BD x 7 days", "potassium chloride"),
+    ("Tab Divalproex 500 mg BD x 30 days", "valproate"),
+    ("Tab Septran DS BD x 5 days", "sulfamethoxazole / trimethoprim"),
+    ("Tab Co-trimoxazole 960 mg BD x 5 days", "sulfamethoxazole / trimethoprim"),
+])
+def test_common_names_of_lab_relevant_drugs_resolve(orch, line, generic):
+    if orch.ner.rx_catalog.backend == "stub":
+        pytest.skip("needs the RxNorm store")
+    r = run(orch, f"Allergies: NKDA\nRx:\n{line}\n")
+    assert [m.generic_name.lower() for m in r.medications] == [generic]
+    assert "unresolved_drug" not in r.medications[0].parse_flags

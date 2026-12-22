@@ -600,6 +600,17 @@
      "document": "unsourced",
      "note": "no numeric ALT/AST threshold was found in the acetaminophen label sections read; 3 x ULN is an engineering default"
     }
+   },
+   {
+    "name": "valproic acid",
+    "times_uln": 3,
+    "at_least": true,
+    "severity": "moderate",
+    "text": "Raised liver enzymes with a potentially hepatotoxic drug: review the need for it, the dose and monitoring.",
+    "source": {
+     "document": "unsourced",
+     "note": "no numeric ALT/AST threshold was found in the valproate label sections read; 3 x ULN is an engineering default"
+    }
    }
   ]
  },
