@@ -7,7 +7,8 @@ Every non-blank input line gets exactly one disposition, so nothing in a note is
              detail, allergy status, advice / investigation order)
     ignored  the line carries nothing to extract, with the reason: a section heading, a page marker,
              a date line, or narrative text in which no clinical entity was found
-    flagged  the line looks clinical but was not interpreted (a lab value no rule reads yet, a
+    flagged  the line looks clinical but was not interpreted (a lab value no rule reads, or whose unit or
+             value is not safe to use, a
              drug-like line that could not be parsed, an unclassified line in a diagnosis / allergy
              section), or must not be read (instruction-like text, a script the extractor cannot read)
 
@@ -27,7 +28,8 @@ from src.schemas.canonical import LineDisposition
 
 # Reasons that mean "clinical content the pipeline did not interpret" (they route to review).
 UNINTERPRETED = ("lab_value_not_interpreted", "unparsed_medication_like_line", "not_interpreted",
-                 "no_code_candidate_above_threshold", "not_coded_time_budget_exceeded")   # last: RB-56
+                 "no_code_candidate_above_threshold", "not_coded_time_budget_exceeded",   # last: RB-56
+                 "lab_unit_unclear", "lab_value_implausible")                             # Phase 2 (ADR 0007)
 
 NARRATIVE = {"GENERAL", "CHIEF_COMPLAINT", "HPI", "HISTORY", "PMH", "FAMILY_HISTORY", "EXAMINATION", "VITALS"}
 
@@ -66,6 +68,15 @@ def is_lab_like(line: str) -> bool:
     prescription (dose form, dose strength, schedule) or a symptom with a duration (RB-27)."""
     line = line.strip()
     return bool(_LAB_LIKE.match(line)) and not _QUALIFIER_NUMBER.search(line) and not _prescription_or_duration(line)
+
+
+def lab_line_reason(flags: Sequence[str]) -> str:
+    """Why a lab value (src/nlp/labs.py) was not used."""
+    if "implausible" in flags:
+        return "lab_value_implausible"
+    if "unit_unclear" in flags or "unit_not_recognised" in flags:
+        return "lab_unit_unclear"
+    return "lab_value_not_interpreted"
 
 
 def is_identifier(line: str) -> bool:
@@ -115,10 +126,12 @@ def _entries_by_start(section_lines: Sequence[Tuple[str, int, int, str]]):
 def account_lines(text: str, section_lines: Sequence[Tuple[str, int, int, str]],
                   used: Iterable[Tuple[int, int, str]], excluded: Iterable[Tuple[int, int]],
                   advice_sections: Sequence[str] = ("ADVICE", "FOLLOW_UP"),
-                  is_drug_like: Callable[[str], bool] = lambda s: False) -> List[LineDisposition]:
+                  is_drug_like: Callable[[str], bool] = lambda s: False,
+                  unread_labs: Iterable[Tuple[int, int, str]] = ()) -> List[LineDisposition]:
     used = list(used)
     excluded = list(excluded)
     first_used, entries_in = _FirstOverlap(used), _entries_by_start(section_lines)
+    unread_lab = _FirstOverlap(list(unread_labs))
     out: List[LineDisposition] = []
     pos = 0
     for raw in text.splitlines(keepends=True):
@@ -139,6 +152,10 @@ def account_lines(text: str, section_lines: Sequence[Tuple[str, int, int, str]],
             continue
         if other_scripts(body):
             mark("flagged", "language_not_supported")
+            continue
+        lab = unread_lab.find(span)
+        if lab:                      # a lab value nothing read: the line stays flagged even if it gave something else
+            mark("flagged", lab)
             continue
         hit = first_used.find(span)
         if hit:

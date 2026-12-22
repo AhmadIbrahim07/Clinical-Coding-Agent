@@ -140,6 +140,8 @@ class ClinicalChecks:
                     title=f"Pregnancy Risk: {m.generic_name}", message=info["text"], implicated_drugs=[m.generic_name],
                     clinical_rationale="Documented pregnancy.",
                     source_reference=info.get("source_reference", preg["source_reference"])))
+            elif info["severity"] not in ("major", "contraindicated"):
+                continue                        # a moderate rule (statins) does not ask for a pregnancy status
             elif status is None and could_be:
                 flags.append("pregnancy_status_not_documented")
             elif status is None and not sex:

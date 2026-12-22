@@ -168,6 +168,25 @@ class LineDisposition(BaseModel):
     reason: str
 
 
+class LabValue(BaseModel):
+    """One laboratory result as written in the note (src/nlp/labs.py, ADR 0007). `value` is in `unit`; it is None when
+    the result could not be read safely, and `flags` says why. Never the source of a diagnosis code."""
+    analyte: str
+    display: str
+    raw_value: str
+    value: Optional[float] = None
+    unit: Optional[str] = None               # canonical unit of `value`
+    unit_read_as: Optional[str] = None       # the unit the written number was read in
+    unit_source: str = "documented"          # documented | inferred | not_needed | not_recognised | missing
+    comparator: Optional[str] = None         # "<" or ">" when the result was written as a limit
+    ref_low: Optional[float] = None          # reference range written next to the result
+    ref_high: Optional[float] = None
+    context: Optional[str] = None            # glucose: random | fasting | after_meal
+    used: bool = False                       # usable by the safety checks
+    flags: List[str] = []                    # unit_inferred, unit_unclear, implausible, conflicting_values, previous ...
+    evidence: EvidenceSpan
+
+
 class AllergyRecord(BaseModel):
     substance: str
     reaction: Optional[str] = None
