@@ -109,6 +109,7 @@ class DoseAndContraindicationChecker:
                     implicated_conditions=[matched_cond_name],
                     clinical_rationale=ci["clinical_rationale"],
                     source_reference=ci["source_reference"],
+                    rule_id=f"CI:{ci['drug']}:{ci.get('title', '')}",
                     action_required=True
                 )
                 alerts.append(alert)

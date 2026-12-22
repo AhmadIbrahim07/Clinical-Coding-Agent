@@ -24,8 +24,7 @@ from src.coding import calibration, plausibility
 from src.coding.rule_engine import ICDRuleEngine
 from src.safety.indication_checker import IndicationChecker
 from src.safety.ddi_checker import DDIChecker
-from src.safety.interaction_sources import SEVERITY_RANK
-from src.safety.merge import alerts_needing_override, merge_duplicate_alerts
+from src.safety.merge import alerts_needing_override, finalize_alerts
 from src.safety.allergy_checker import AllergyChecker
 from src.safety.dose_checker import DoseAndContraindicationChecker
 from src.safety.guideline_rag import GuidelineRAGEngine
@@ -458,10 +457,8 @@ class ClinicalPipelineOrchestrator:
         # Phase I: in pharmacist_reviewed mode, unsigned curated files and drugs without a completed
         # pharmacist review are flagged (client decision 2026-11-26: flag + pharmacist review).
         review_flags.extend(f for f in kb_runtime.document_flags(medications) if f not in review_flags)
-        # One alert per (type, drug set) per document, keeping the highest severity (KG-005, I8).
-        all_safety_alerts = merge_duplicate_alerts(all_safety_alerts, medications)
-        # Most severe first, so reviewers see contraindicated/major alerts at the top (stable sort).
-        all_safety_alerts.sort(key=lambda a: -SEVERITY_RANK[a.severity])
+        # Duplicates merged (KG-005, I8), one alert per clinical issue and most severe first (ADR 0007).
+        all_safety_alerts = finalize_alerts(all_safety_alerts, medications)
 
         # 7. Guideline Concordance & Treatment Plan Assembly
         treatment_plan = self.guideline_rag.evaluate_treatment_concordance(

@@ -87,6 +87,11 @@ def shown(x: LabValue) -> str:
            (f" ({'; '.join(notes)})" if notes else "")
 
 
+def potassium_group(generic_name: Optional[str]) -> Optional[str]:
+    """supplement | sparing | ace_inhibitor | arb | trimethoprim | None."""
+    return next((d["group"] for d in rules().get("hyperkalaemia", {}).get("drugs", []) if is_drug(generic_name, d["name"])), None)
+
+
 def bleeding_group(generic_name: Optional[str]) -> Optional[str]:
     """anticoagulant | antiplatelet | nsaid | None."""
     groups = rules().get("bleeding_groups", {})

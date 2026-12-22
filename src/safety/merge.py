@@ -12,13 +12,21 @@ type and title (titles name the rule and the drug). The merged alert keeps the h
 action if any part did, and carries the union of sources, rationales, messages, conditions and evidence,
 so merging can never lower severe-alert recall. Medications that pointed at a merged-away alert point
 at the kept one.
+
+One alert per clinical issue (Phase 2, user decision D5; ADR 0007). finalize_alerts() then joins the severe and
+non-severe alerts of ONE named issue (hyperkalaemia, bleeding, pregnancy, liver, renal:<drug> ...) into one alert with one
+override. This replaces the RB-20 guard inside a named issue only. `covers` lists every joined finding with its rule,
+severity and source; an alert without a named issue is never joined to anything.
 """
 from __future__ import annotations
 
+import re
 from typing import Dict, FrozenSet, List, Optional, Sequence, Tuple
 
+from src.nlp.text_utils import normalize_drug_key
 from src.safety.interaction_sources import SEVERITY_RANK
-from src.schemas.canonical import AlertSeverity, NormalizedMedication, SafetyAlert
+from src.safety.lab_checks import bleeding_group, potassium_group
+from src.schemas.canonical import AlertSeverity, AlertType, CoveredAlert, NormalizedMedication, SafetyAlert
 
 SEVERE = (AlertSeverity.MAJOR, AlertSeverity.CONTRAINDICATED)
 
@@ -82,13 +90,133 @@ def merge_duplicate_alerts(alerts: Sequence[SafetyAlert],
         for x in group:
             replaced[x.id] = merged
         out.append(merged)
-    if replaced and medications:
-        for m in medications:
-            new, seen = [], set()
-            for a in m.alerts:
-                a = replaced.get(a.id, a)
-                if a.id not in seen:
-                    seen.add(a.id)
-                    new.append(a)
-            m.alerts = new
+    _repoint(medications, replaced)
     return out
+
+
+def _repoint(medications: Optional[List[NormalizedMedication]], replaced: Dict[str, SafetyAlert]) -> None:
+    if not replaced:
+        return
+    for m in medications or []:
+        new, seen = [], set()
+        for a in m.alerts:
+            a = replaced.get(a.id, a)
+            if a.id not in seen:
+                seen.add(a.id)
+                new.append(a)
+        m.alerts = new
+
+
+# ------------------------------------------------------------------ one alert per clinical issue (D5)
+HYPERK = "hyperkalaemia"
+_ISSUE_TITLE = {HYPERK: "Hyperkalaemia Risk", "bleeding": "Bleeding Risk", "pregnancy": "Pregnancy Risk",
+                "liver": "Liver Risk", "hyponatraemia": "Low Sodium Risk"}
+_RENAL_CONDITION = re.compile(r"(?i)^(?:N18|egfr\b)|\bckd\b|renal impairment")
+
+
+def _renal_issue(drug: str) -> str:
+    """The renal problem of a potassium-sparing drug is hyperkalaemia, so it belongs to that issue."""
+    return HYPERK if potassium_group(drug) == "sparing" else f"renal:{normalize_drug_key(drug)}"
+
+
+def issue_of(a: SafetyAlert) -> Optional[str]:
+    """The named clinical issue of an alert, or None (never joined). Deterministic, from its type, drugs and condition."""
+    if a.issue:
+        return a.issue
+    drugs = a.implicated_drugs
+    if a.alert_type == AlertType.RENAL_DOSE and drugs:
+        return _renal_issue(a.rule_id[6:] if (a.rule_id or "").startswith("RENAL:") else drugs[0])
+    if a.alert_type == AlertType.DRUG_DISEASE and drugs and a.implicated_conditions:
+        condition = a.implicated_conditions[0]
+        if _RENAL_CONDITION.search(condition):
+            return _renal_issue(drugs[0])
+        if condition.lower() == "pregnancy" or condition == "O00-O9A":
+            return "pregnancy"
+        if "hyperkal" in condition.lower():
+            return HYPERK
+    if a.alert_type == AlertType.HEPATIC_DOSE:
+        return "liver"
+    if a.alert_type == AlertType.DDI and len(drugs) == 2:
+        if all(potassium_group(d) for d in drugs):
+            return HYPERK
+        groups = [bleeding_group(d) for d in drugs]
+        if all(groups) and groups != ["nsaid", "nsaid"]:
+            return "bleeding"
+    return None
+
+
+def _cover(a: SafetyAlert, kind: str) -> CoveredAlert:
+    return CoveredAlert(kind=kind, rule_id=a.rule_id, alert_type=a.alert_type, severity=a.severity, title=a.title,
+                        message=a.message, drugs=list(a.implicated_drugs), source_reference=a.source_reference,
+                        action_required=a.action_required)
+
+
+def consolidate_issues(alerts: Sequence[SafetyAlert],
+                       medications: Optional[List[NormalizedMedication]] = None) -> List[SafetyAlert]:
+    groups: Dict[str, List[SafetyAlert]] = {}
+    for a in alerts:
+        a.issue = issue_of(a)
+        groups.setdefault(a.issue or a.id, []).append(a)
+    replaced: Dict[str, SafetyAlert] = {}
+    out: List[SafetyAlert] = []
+    for key, group in groups.items():
+        if len(group) == 1:
+            out.append(group[0])
+            continue
+        group = sorted(group, key=lambda x: -SEVERITY_RANK[x.severity])
+        base = group[0]
+        lead = next((x for x in group if x.alert_type == AlertType.LAB_DRUG), base)     # its text names the lab value
+        ordered = [lead] + [x for x in group if x is not lead]
+        names: Dict[str, str] = {}
+        for x in ordered:
+            for d in x.implicated_drugs:
+                names.setdefault(d.lower(), d)
+        drugs = list(names.values())
+        labs = list({(e.start, e.end): e for x in ordered for e in x.lab_evidence}.values())
+        title = base.title
+        if key in _ISSUE_TITLE:
+            quoted = ", ".join(e.text.strip() for e in labs)
+            title = _ISSUE_TITLE[key] + (f" ({quoted})" if quoted else "") + ": " + ", ".join(drugs)
+        merged = lead.model_copy(update={
+            "severity": base.severity, "title": title, "implicated_drugs": drugs, "rule_id": f"ISSUE:{key}", "issue": key,
+            "message": f"{lead.message} This alert covers {len(group)} findings on the same issue; each is listed with its source.",
+            "clinical_rationale": _join([x.clinical_rationale for x in ordered], "; "),
+            "source_reference": _join([x.source_reference for x in ordered], " | "),
+            "implicated_conditions": list(dict.fromkeys(c for x in ordered for c in x.implicated_conditions)),
+            "action_required": any(x.action_required for x in group),
+            "evidence": list({(e.start, e.end, e.text): e for x in ordered for e in x.evidence}.values()),
+            "lab_evidence": labs, "covers": [_cover(x, "issue") for x in group],
+        })
+        replaced.update({x.id: merged for x in group})
+        out.append(merged)
+    _repoint(medications, replaced)
+    return out
+
+
+def fold_high_alert_flags(alerts: Sequence[SafetyAlert],
+                          medications: Optional[List[NormalizedMedication]] = None) -> List[SafetyAlert]:
+    """D4: a drug's ISMP high-alert flag is shown inside the drug's first action-required alert; without one it stays an
+    alert of its own. A flag that also says 'controlled substance' is never folded."""
+    out, replaced = list(alerts), {}
+    for a in alerts:
+        if a.alert_type != AlertType.HIGH_ALERT or not a.title.startswith("ISMP high-alert"):
+            continue
+        drugs = {d.lower() for d in a.implicated_drugs}
+        host = next((x for x in out if x is not a and x.action_required and x.alert_type != AlertType.HIGH_ALERT
+                     and drugs <= {d.lower() for d in x.implicated_drugs}), None)
+        if host is not None:
+            host.covers.append(_cover(a, "high_alert"))
+            host.message += f" {a.title}."
+            replaced[a.id] = host
+            out.remove(a)
+    _repoint(medications, replaced)
+    return out
+
+
+def finalize_alerts(alerts: Sequence[SafetyAlert],
+                    medications: Optional[List[NormalizedMedication]] = None) -> List[SafetyAlert]:
+    """Duplicates merged, one alert per issue, high-alert flags folded, most severe first. A severe hyperkalaemia alert that
+    rests on a potassium value comes before everything else (Phase 2 requirement)."""
+    out = consolidate_issues(merge_duplicate_alerts(alerts, medications), medications)
+    out.sort(key=lambda a: (not (a.issue == HYPERK and a.severity in SEVERE and a.lab_evidence), -SEVERITY_RANK[a.severity]))
+    return fold_high_alert_flags(out, medications)

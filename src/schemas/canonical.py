@@ -195,6 +195,19 @@ class AllergyRecord(BaseModel):
     evidence: Optional[EvidenceSpan] = None
 
 
+class CoveredAlert(BaseModel):
+    """A finding shown inside another alert (ADR 0007, D4 and D5). It keeps its own rule, severity and source."""
+    kind: str = "issue"                 # issue: same clinical issue | high_alert: the drug's ISMP flag
+    rule_id: Optional[str] = None
+    alert_type: AlertType
+    severity: AlertSeverity
+    title: str
+    message: str = ""
+    drugs: List[str] = []
+    source_reference: str = ""
+    action_required: bool = True
+
+
 class SafetyAlert(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     alert_type: AlertType
@@ -211,6 +224,7 @@ class SafetyAlert(BaseModel):
     rule_id: Optional[str] = None       # the source rule (e.g. DDI-C05, allergy:direct:penicillin); BRU-4 merge guard
     issue: Optional[str] = None         # the named clinical issue (hyperkalaemia, bleeding, renal:<drug> ...), ADR 0007
     lab_evidence: List[EvidenceSpan] = []   # source quotes of the lab values the alert rests on
+    covers: List[CoveredAlert] = []     # every finding this alert stands for, when it stands for more than itself
 
 
 class NormalizedMedication(BaseModel):
