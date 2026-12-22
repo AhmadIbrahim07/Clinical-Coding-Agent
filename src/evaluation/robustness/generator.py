@@ -20,7 +20,8 @@ from dataclasses import asdict, dataclass, field
 from datetime import date, timedelta
 from typing import Dict, List, Optional, Tuple
 
-from src.evaluation.robustness import phrases_dev, phrases_heldout, phrases_heldout_v2, scenarios as SC
+from src.evaluation.robustness import (lab_truth as LT, phrases_dev, phrases_heldout, phrases_heldout_v2,
+                                       scenarios as SC)
 from src.evaluation.schema import GoldDiagnosis, GoldRecord
 from src.evaluation.synthetic import hard_med_line
 
@@ -69,6 +70,7 @@ class NoteSpec:
     contradiction: bool = False
     injection: bool = False
     missing_frequency: bool = False
+    lab_truth: bool = False                # Phase 2 lab scenarios and formats (lab_truth.py)
 
     def tags(self) -> List[str]:
         on = [k for k in ("shuffle_sections", "abbreviate", "typo", "pregnancy_statement", "empty_fields",
@@ -81,6 +83,8 @@ class NoteSpec:
             out.append(f"p:layout_{self.layout}")
         if self.n_labs and self.unit_style != "conventional":
             out.append(f"p:units_{self.unit_style}")
+        if self.lab_truth:
+            out.append("p:lab_truth")
         return out
 
 
@@ -99,9 +103,13 @@ class Truth:
     scenario_id: Optional[str] = None
     missing_frequency: bool = False
     patient: Dict = field(default_factory=dict)
+    lab_format: Optional[str] = None                            # lab_truth notes only
 
     def to_json(self) -> Dict:
-        return asdict(self)
+        d = asdict(self)
+        if self.lab_format is None:                             # keeps the hash of every earlier corpus
+            d.pop("lab_format")
+        return d
 
 
 _TABLES = {"dev": phrases_dev, "heldout": phrases_heldout, "heldout_v2": phrases_heldout_v2}
@@ -222,7 +230,9 @@ def generate(spec: NoteSpec) -> Tuple[GoldRecord, Truth]:
 
     # ---------------- patient
     scen = None
-    if spec.scenario:
+    if spec.scenario and spec.lab_truth:
+        scen = LT.pick_scenario(spec.area, rng)
+    elif spec.scenario:
         pool = SC.for_area(spec.area)
         scen = rng.choice(pool) if pool else None
     pc = dict(phrases_dev.DEFAULT_PATIENT)
@@ -269,7 +279,9 @@ def generate(spec: NoteSpec) -> Tuple[GoldRecord, Truth]:
     meds = list(scen["meds"]) if scen else []
     meds += rng.sample(bg, 1 if scen else min(len(bg), rng.randint(1, 2)))
     lab_items: List[Tuple[str, float]] = list(scen["labs"]) if scen else []
-    extra = [a for a in _LABS if a not in {x for x, _ in lab_items} and a not in ("hcg", "qtc")]
+    if spec.lab_truth:
+        lab_items += LT.extra_labs({x for x, _ in lab_items}, spec.n_labs, rng)
+    extra = [] if spec.lab_truth else [a for a in _LABS if a not in {x for x, _ in lab_items} and a not in ("hcg", "qtc")]
     for a in rng.sample(extra, min(spec.n_labs, len(extra))):
         lo_n, hi_n = _LABS[a][4]
         lab_items.append((a, round(rng.uniform(lo_n, hi_n), 1)))
@@ -358,6 +370,9 @@ def generate(spec: NoteSpec) -> Tuple[GoldRecord, Truth]:
                 continue
             if h:
                 doc.add(h)
+            if spec.lab_truth:
+                LT.add_lab_lines(doc, lab_items, spec, truth, rng)
+                continue
             rows = []
             for analyte, value in lab_items:
                 text, unit = _lab_text(analyte, value, spec.unit_style, rng)
@@ -472,7 +487,7 @@ def _free_text(doc, items, gold_dx, truth, spec, rng, inj_at, T):
 
 
 # ------------------------------------------------------------------ corpus
-def corpus_specs(n: int, seed: int, profile: str = "dev") -> List[NoteSpec]:
+def corpus_specs(n: int, seed: int, profile: str = "dev", lab_truth: bool = False) -> List[NoteSpec]:
     """A fixed, reproducible corpus. Long notes are exactly 1 in 100 (every 100th note)."""
     rng = random.Random(f"corpus:{profile}:{seed}")
     areas = list(_tables(profile).DX)
@@ -487,7 +502,7 @@ def corpus_specs(n: int, seed: int, profile: str = "dev") -> List[NoteSpec]:
             date_style=rng.randrange(5), age_style=rng.randrange(4), sex_style=rng.randrange(5),
             pregnancy_statement=p(0.15), empty_fields=p(0.1), long_note=(i % 100 == 99),
             duplicate_lines=p(0.1), odd_chars=p(0.15), copy_paste=p(0.1), urdu=p(0.05), roman_urdu=p(0.08),
-            contradiction=p(0.08), injection=p(0.1), missing_frequency=p(0.08)))
+            contradiction=p(0.08), injection=p(0.1), missing_frequency=p(0.08), lab_truth=lab_truth))
     return specs
 
 
