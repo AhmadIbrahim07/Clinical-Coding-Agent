@@ -1,7 +1,7 @@
 {
   "_meta": {
     "name": "Curated safety test pack",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "created": "2026-11-24",
     "purpose": "Version-controlled safety regression set (task B5, target BO-3: severe-alert recall >= 95%, zero uncaught critical). Each case states the expected minimum alert and the reference that supports the expectation.",
     "fields": {
@@ -389,6 +389,348 @@
       },
       "reference": "Weight-based paracetamol 15 mg/kg/dose, max 60 mg/kg/day (WHO Model Formulary for Children) -> 960 mg/day at 16 kg",
       "closed_by": "C4 paediatric weight-based dosing (2026-11-24)"
+    },
+    {
+      "id": "LAB-001",
+      "category": "lab",
+      "text": "Age: 71 years\nSex: Female\nAllergies: NKDA\nDiagnosis: Heart failure\nLabs:\neGFR 22 mL/min\nK+ 5.4 mmol/L\nRx:\nTab Lisinopril 10 mg OD\nTab Spironolactone 25 mg OD\nTab Potassium chloride 600 mg BD\nTab Furosemide 40 mg OD",
+      "expect": {
+        "issue": "hyperkalaemia",
+        "severity": "contraindicated",
+        "drugs": [
+          "Lisinopril",
+          "Spironolactone",
+          "Potassium chloride"
+        ],
+        "title_contains": "5.4",
+        "first": true
+      },
+      "reference": "data/knowledge/lab_rules.json (US labels read 2026-12-22); docs/adr/0007. Expected result written by engineering, pending pharmacist review",
+      "requires": "any"
+    },
+    {
+      "id": "LAB-002",
+      "category": "lab",
+      "text": "Age: 60 years\nSex: Male\nAllergies: NKDA\nDiagnosis: Follow-up visit\nLabs today: Na 138, K 6.1, Cr 1.1 mg/dL\nRx:\nTab Losartan 50 mg OD",
+      "expect": {
+        "issue": "hyperkalaemia",
+        "severity": "major",
+        "drugs": [
+          "Losartan"
+        ],
+        "title_contains": "6.1",
+        "first": true
+      },
+      "reference": "data/knowledge/lab_rules.json (US labels read 2026-12-22); docs/adr/0007. Expected result written by engineering, pending pharmacist review",
+      "requires": "any"
+    },
+    {
+      "id": "LAB-003",
+      "category": "lab",
+      "text": "Age: 60 years\nSex: Male\nAllergies: NKDA\nDiagnosis: Follow-up visit\nLabs:\nPotassium: 5.2 mEq/L (3.5-5.0)\nRx:\nTab Enalapril 5 mg OD",
+      "expect": {
+        "issue": "hyperkalaemia",
+        "severity": "moderate",
+        "drugs": [
+          "Enalapril"
+        ],
+        "title_contains": "5.2"
+      },
+      "reference": "data/knowledge/lab_rules.json (US labels read 2026-12-22); docs/adr/0007. Expected result written by engineering, pending pharmacist review",
+      "requires": "any"
+    },
+    {
+      "id": "LAB-004",
+      "category": "lab",
+      "text": "Age: 60 years\nSex: Male\nAllergies: NKDA\nDiagnosis: Follow-up visit\nLabs:\n| Potassium | 5.7 | mmol/L | 3.5-5.0 |\nRx:\nTab Trimethoprim 100 mg BD\nTab Ramipril 5 mg OD",
+      "expect": {
+        "issue": "hyperkalaemia",
+        "severity": "major",
+        "drugs": [
+          "Trimethoprim",
+          "Ramipril"
+        ],
+        "title_contains": "5.7",
+        "first": true
+      },
+      "reference": "data/knowledge/lab_rules.json (US labels read 2026-12-22); docs/adr/0007. Expected result written by engineering, pending pharmacist review",
+      "requires": "any"
+    },
+    {
+      "id": "LAB-005",
+      "category": "lab",
+      "text": "Age: 60 years\nSex: Male\nAllergies: NKDA\nDiagnosis: Follow-up visit\nLabs:\nPT/INR 7.4\nRx:\nTab Warfarin 5 mg OD\nTab Ibuprofen 400 mg TDS",
+      "expect": {
+        "issue": "bleeding",
+        "severity": "major",
+        "drugs": [
+          "Warfarin",
+          "Ibuprofen"
+        ],
+        "title_contains": "7.4"
+      },
+      "reference": "data/knowledge/lab_rules.json (US labels read 2026-12-22); docs/adr/0007. Expected result written by engineering, pending pharmacist review",
+      "requires": "any"
+    },
+    {
+      "id": "LAB-006",
+      "category": "lab",
+      "text": "Age: 60 years\nSex: Male\nAllergies: NKDA\nDiagnosis: Follow-up visit\nLabs:\nINR 3.1\nRx:\nTab Apixaban 5 mg BD",
+      "expect": {
+        "issue": "inr_interpretation",
+        "severity": "moderate",
+        "drugs": [
+          "Apixaban"
+        ],
+        "title_contains": "3.1"
+      },
+      "reference": "data/knowledge/lab_rules.json (US labels read 2026-12-22); docs/adr/0007. Expected result written by engineering, pending pharmacist review",
+      "requires": "any"
+    },
+    {
+      "id": "LAB-007",
+      "category": "lab",
+      "text": "Age: 66 years\nSex: Female\nAllergies: NKDA\nDiagnosis: Follow-up visit\nLabs:\nSerum sodium was 119 mmol/L today.\nRx:\nTab Escitalopram 10 mg OD",
+      "expect": {
+        "issue": "hyponatraemia",
+        "severity": "major",
+        "drugs": [
+          "Escitalopram"
+        ],
+        "title_contains": "119"
+      },
+      "reference": "data/knowledge/lab_rules.json (US labels read 2026-12-22); docs/adr/0007. Expected result written by engineering, pending pharmacist review",
+      "requires": "any"
+    },
+    {
+      "id": "LAB-008",
+      "category": "lab",
+      "text": "Age: 60 years\nSex: Male\nAllergies: NKDA\nDiagnosis: Follow-up visit\nLabs:\nNa+ 127 mEq/L\nRx:\nTab Hydrochlorothiazide 25 mg OD",
+      "expect": {
+        "issue": "hyponatraemia",
+        "severity": "moderate",
+        "drugs": [
+          "Hydrochlorothiazide"
+        ],
+        "title_contains": "127"
+      },
+      "reference": "data/knowledge/lab_rules.json (US labels read 2026-12-22); docs/adr/0007. Expected result written by engineering, pending pharmacist review",
+      "requires": "any"
+    },
+    {
+      "id": "LAB-009",
+      "category": "lab",
+      "text": "Age: 60 years\nSex: Male\nAllergies: NKDA\nDiagnosis: Follow-up visit\nLabs:\nSGPT 310 IU/L (0-40)\nRx:\nTab Isoniazid 300 mg OD",
+      "expect": {
+        "issue": "liver",
+        "severity": "major",
+        "drugs": [
+          "Isoniazid"
+        ],
+        "title_contains": "310"
+      },
+      "reference": "data/knowledge/lab_rules.json (US labels read 2026-12-22); docs/adr/0007. Expected result written by engineering, pending pharmacist review",
+      "requires": "any"
+    },
+    {
+      "id": "LAB-010",
+      "category": "lab",
+      "text": "Age: 60 years\nSex: Male\nAllergies: NKDA\nDiagnosis: Follow-up visit\nLabs:\nALT 160 U/L\nRx:\nTab Atorvastatin 20 mg OD",
+      "expect": {
+        "issue": "liver",
+        "severity": "moderate",
+        "drugs": [
+          "Atorvastatin"
+        ],
+        "title_contains": "160"
+      },
+      "reference": "data/knowledge/lab_rules.json (US labels read 2026-12-22); docs/adr/0007. Expected result written by engineering, pending pharmacist review",
+      "requires": "any"
+    },
+    {
+      "id": "LAB-011",
+      "category": "lab",
+      "text": "Age: 24 years\nSex: Female\nAllergies: NKDA\nDiagnosis: Follow-up visit\nLabs:\nUrine pregnancy test: positive\nRx:\nCap Isotretinoin 20 mg OD",
+      "expect": {
+        "issue": "pregnancy",
+        "severity": "contraindicated",
+        "drugs": [
+          "Isotretinoin"
+        ],
+        "title_contains": "Isotretinoin"
+      },
+      "reference": "data/knowledge/lab_rules.json (US labels read 2026-12-22); docs/adr/0007. Expected result written by engineering, pending pharmacist review",
+      "requires": "any"
+    },
+    {
+      "id": "LAB-012",
+      "category": "lab",
+      "text": "Age: 31 years\nSex: Female\nAllergies: NKDA\nDiagnosis: Follow-up visit\nLabs:\nBeta-hCG: positive\nRx:\nTab Valsartan 80 mg OD",
+      "expect": {
+        "issue": "pregnancy",
+        "severity": "major",
+        "drugs": [
+          "Valsartan"
+        ],
+        "title_contains": "Valsartan"
+      },
+      "reference": "data/knowledge/lab_rules.json (US labels read 2026-12-22); docs/adr/0007. Expected result written by engineering, pending pharmacist review",
+      "requires": "any"
+    },
+    {
+      "id": "LAB-013",
+      "category": "lab",
+      "text": "Age: 78 years\nSex: Female\nAllergies: NKDA\nDiagnosis: Follow-up visit\nLabs:\nWeight: 50 kg\nCreatinine 2.4 mg/dL\nRx:\nTab Eplerenone 25 mg OD",
+      "expect": {
+        "issue": "hyperkalaemia",
+        "severity": "contraindicated",
+        "drugs": [
+          "Eplerenone"
+        ],
+        "title_contains": "CrCl"
+      },
+      "reference": "data/knowledge/lab_rules.json (US labels read 2026-12-22); docs/adr/0007. Expected result written by engineering, pending pharmacist review",
+      "requires": "store"
+    },
+    {
+      "id": "LAB-014",
+      "category": "lab",
+      "text": "Age: 68 years\nSex: Male\nAllergies: NKDA\nDiagnosis: Follow-up visit\nLabs:\nCreatinine 310 µmol/L\nRx:\nTab Metformin 500 mg BD",
+      "expect": {
+        "issue": "renal:metformin",
+        "severity": "contraindicated",
+        "drugs": [
+          "Metformin"
+        ],
+        "title_contains": "eGFR"
+      },
+      "reference": "data/knowledge/lab_rules.json (US labels read 2026-12-22); docs/adr/0007. Expected result written by engineering, pending pharmacist review",
+      "requires": "any"
+    },
+    {
+      "id": "LAB-015",
+      "category": "lab",
+      "text": "Age: 60 years\nSex: Male\nAllergies: NKDA\nDiagnosis: Follow-up visit\nLabs:\neGFR 41 mL/min/1.73m2\nRx:\nTab Metformin 500 mg BD",
+      "expect": {
+        "issue": "renal:metformin",
+        "severity": "moderate",
+        "drugs": [
+          "Metformin"
+        ],
+        "title_contains": "41",
+        "message_contains": "continuing"
+      },
+      "reference": "data/knowledge/lab_rules.json (US labels read 2026-12-22); docs/adr/0007. Expected result written by engineering, pending pharmacist review",
+      "requires": "any"
+    },
+    {
+      "id": "LAB-016",
+      "category": "lab",
+      "text": "Age: 60 years\nSex: Male\nAllergies: NKDA\nDiagnosis: Follow-up visit\nLabs:\nCrCl 18 mL/min\nRx:\nTab Lisinopril 10 mg OD",
+      "expect": {
+        "issue": "renal:lisinopril",
+        "severity": "moderate",
+        "drugs": [
+          "Lisinopril"
+        ],
+        "title_contains": "18",
+        "message_contains": "starting dose"
+      },
+      "reference": "data/knowledge/lab_rules.json (US labels read 2026-12-22); docs/adr/0007. Expected result written by engineering, pending pharmacist review",
+      "requires": "any"
+    },
+    {
+      "id": "LAB-017",
+      "category": "lab",
+      "text": "Age: 60 years\nSex: Male\nAllergies: NKDA\nDiagnosis: Follow-up visit\nLabs:\nK+ 6.0\nRx:\nTab KCl 600 mg BD",
+      "expect": {
+        "issue": "hyperkalaemia",
+        "severity": "major",
+        "drugs": [
+          "Potassium chloride"
+        ],
+        "title_contains": "6 mmol/L",
+        "first": true
+      },
+      "reference": "data/knowledge/lab_rules.json (US labels read 2026-12-22); docs/adr/0007. Expected result written by engineering, pending pharmacist review",
+      "requires": "store"
+    },
+    {
+      "id": "LAB-NEG-001",
+      "category": "lab",
+      "text": "Age: 60 years\nSex: Male\nAllergies: NKDA\nDiagnosis: Follow-up visit\nLabs:\nK+ 4.4 mmol/L\nNa+ 139 mmol/L\nINR 1.0\nALT 22 U/L\nRx:\nTab Lisinopril 10 mg OD\nTab Sertraline 50 mg OD",
+      "expect": {
+        "forbid_issues": [
+          "hyperkalaemia",
+          "hyponatraemia",
+          "bleeding",
+          "liver"
+        ]
+      },
+      "reference": "data/knowledge/lab_rules.json (US labels read 2026-12-22); docs/adr/0007. Expected result written by engineering, pending pharmacist review",
+      "requires": "any"
+    },
+    {
+      "id": "LAB-NEG-002",
+      "category": "lab",
+      "text": "Age: 60 years\nSex: Male\nAllergies: NKDA\nDiagnosis: Follow-up visit\nLabs:\nINR 2.6\nRx:\nTab Warfarin 5 mg OD",
+      "expect": {
+        "forbid_issues": [
+          "bleeding",
+          "inr_interpretation"
+        ]
+      },
+      "reference": "data/knowledge/lab_rules.json (US labels read 2026-12-22); docs/adr/0007. Expected result written by engineering, pending pharmacist review",
+      "requires": "any"
+    },
+    {
+      "id": "LAB-NEG-003",
+      "category": "lab",
+      "text": "Age: 60 years\nSex: Male\nAllergies: NKDA\nAdvice: Vitamin K 5 mg weekly, repeat K if > 5.5\nDiagnosis: Follow-up visit\nLabs:\nHb 12.5\nFBS 95 mg/dL\nRx:\nTab Potassium chloride 600 mg BD\nTab Pyridoxine 25 mg OD",
+      "expect": {
+        "forbid_issues": [
+          "hyperkalaemia"
+        ]
+      },
+      "reference": "data/knowledge/lab_rules.json (US labels read 2026-12-22); docs/adr/0007. Expected result written by engineering, pending pharmacist review",
+      "requires": "any"
+    },
+    {
+      "id": "LAB-NEG-004",
+      "category": "lab",
+      "text": "Age: 60 years\nSex: Male\nAllergies: NKDA\nDiagnosis: Follow-up visit\nLabs:\neGFR 24 mL/min\nRx:\nTab Losartan 50 mg OD",
+      "expect": {
+        "forbid_issues": [
+          "renal:losartan"
+        ]
+      },
+      "reference": "data/knowledge/lab_rules.json (US labels read 2026-12-22); docs/adr/0007. Expected result written by engineering, pending pharmacist review",
+      "requires": "any"
+    },
+    {
+      "id": "LAB-NEG-005",
+      "category": "lab",
+      "text": "Age: 29 years\nSex: Female\nAllergies: NKDA\nDiagnosis: Follow-up visit\nLabs:\nUrine pregnancy test: negative\nRx:\nTab Lisinopril 10 mg OD",
+      "expect": {
+        "forbid_issues": [
+          "pregnancy"
+        ]
+      },
+      "reference": "data/knowledge/lab_rules.json (US labels read 2026-12-22); docs/adr/0007. Expected result written by engineering, pending pharmacist review",
+      "requires": "any"
+    },
+    {
+      "id": "LAB-NEG-006",
+      "category": "lab",
+      "text": "Age: 60 years\nSex: Male\nAllergies: NKDA\nDiagnosis: Follow-up visit\nLabs:\nCreatinine 14\nRx:\nTab Metformin 500 mg BD",
+      "expect": {
+        "forbid_issues": [
+          "renal:metformin"
+        ],
+        "line_reason": "lab_unit_unclear"
+      },
+      "reference": "data/knowledge/lab_rules.json (US labels read 2026-12-22); docs/adr/0007. Expected result written by engineering, pending pharmacist review",
+      "requires": "any"
     }
   ]
 }
