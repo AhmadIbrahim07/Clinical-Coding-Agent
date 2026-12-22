@@ -93,3 +93,45 @@ def test_every_rule_has_a_source_or_says_it_is_unsourced():
     walk(data)
     rows = data["hyperkalaemia"]["drugs"] + data["hyponatraemia"]["drugs"] + data["liver"]["drugs"] + data["queries"]
     assert all("source" in r for r in rows) and all("source" in b for bs in data["renal"].values() for b in bs)
+
+
+# ------------------------------------------------------------------ INR (D3)
+def test_high_inr_on_warfarin_is_severe_and_lists_other_bleeding_risk_drugs():
+    a = one("INR 6.2", "Warfarin", "Ibuprofen", "Aspirin", "Metformin")
+    assert a.severity.value == "major" and a.issue == "bleeding"
+    assert a.implicated_drugs == ["Warfarin", "Ibuprofen", "Aspirin"] and "INR 6.2" in a.title
+
+
+@pytest.mark.parametrize("text", ["INR 2.5", "INR 3.6", "INR 4.0", "target INR 4.5"])
+def test_no_inr_alert_on_warfarin_up_to_four(text):
+    assert alerts(text, "Warfarin")[0] == []
+
+
+@pytest.mark.parametrize("drug", ["Apixaban", "Rivaroxaban", "Dabigatran"])
+def test_a_doac_gets_a_note_and_never_an_inr_bleeding_alert(drug):
+    a = one("INR 5.8", drug, "Ibuprofen")
+    assert a.severity.value == "moderate" and a.issue == "inr_interpretation" and not a.action_required
+    assert a.implicated_drugs == [drug] and "does not measure" in a.message
+    assert alerts("INR 1.4", drug)[0] == []
+
+
+def test_raised_inr_with_an_nsaid_alone_is_moderate_and_an_antiplatelet_alone_gives_nothing():
+    a = one("INR 2.4", "Naproxen")
+    assert a.severity.value == "moderate" and "unsourced" in a.source_reference
+    assert alerts("INR 2.4", "Clopidogrel")[0] == [] and alerts("INR 1.1", "Naproxen")[0] == []
+
+
+# ------------------------------------------------------------------ sodium
+@pytest.mark.parametrize("text, names, severity", [
+    ("Na+ 124", ["Escitalopram"], "major"), ("Sodium 125 mmol/L", ["Hydrochlorothiazide"], "moderate"),
+    ("Na 129", ["Sertraline", "Indapamide"], "moderate"), ("Na+ 118 mEq/L", ["Losartan / Hydrochlorothiazide"], "major"),
+])
+def test_low_sodium_with_an_ssri_or_thiazide(text, names, severity):
+    a = one(text, *names)
+    assert a.severity.value == severity and a.issue == "hyponatraemia" and a.implicated_drugs == names
+
+
+@pytest.mark.parametrize("text, names", [("Na 130", ["Sertraline"]), ("Na 138", ["Sertraline"]), ("Na 120", ["Metformin"]),
+                                         ("Na 120", ["Chlorthalidone"])])
+def test_no_sodium_alert(text, names):
+    assert alerts(text, *names)[0] == []

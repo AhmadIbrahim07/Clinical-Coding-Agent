@@ -35,7 +35,8 @@ def rules() -> Dict[str, Any]:
 def analytes_read() -> FrozenSet[str]:
     """Analytes a rule reads. A value of any other analyte keeps its line flagged (I14)."""
     r = rules()
-    return BASE_ANALYTES | {r[k]["analyte"] for k in ("hyperkalaemia",) if k in r}
+    return BASE_ANALYTES | {r[k]["analyte"] for k in ("hyperkalaemia", "hyponatraemia") if k in r} | \
+        ({"inr"} if "inr" in r else set())
 
 
 # ------------------------------------------------------------------ helpers shared by the rules
@@ -84,6 +85,13 @@ def shown(x: LabValue) -> str:
            (f" ({'; '.join(notes)})" if notes else "")
 
 
+def bleeding_group(generic_name: Optional[str]) -> Optional[str]:
+    """anticoagulant | antiplatelet | nsaid | None."""
+    groups = rules().get("bleeding_groups", {})
+    return next((g for g in ("anticoagulant", "antiplatelet", "nsaid")
+                 if any(is_drug(generic_name, d) for d in groups.get(g, []))), None)
+
+
 class LabChecks:
     def run(self, meds: List[NormalizedMedication], diagnoses: Sequence[Any], vitals: Dict[str, Any],
             labs: Sequence[LabValue]) -> Tuple[List[SafetyAlert], List[str], List[str]]:
@@ -92,6 +100,8 @@ class LabChecks:
         alerts: List[SafetyAlert] = []
         if r:
             self._potassium(r, meds, vitals, now, alerts)
+            self._inr(r, meds, now, alerts)
+            self._sodium(r, meds, now, alerts)
         return alerts, [], []
 
     @staticmethod
@@ -130,3 +140,60 @@ class LabChecks:
                           + " Review these drugs, repeat the potassium and assess for ECG changes.",
                   rationale="Potassium-raising drugs with a potassium above the normal range.",
                   sources=[cfg["source"]] + [d["source"] for _, d in hits], issue="hyperkalaemia", rule_id="LAB-K")
+
+    # ------------------------------------------------------------------ INR (D3)
+    def _inr(self, r, meds, now, alerts) -> None:
+        cfg, x = r["inr"], now.get("inr")
+        if x is None:
+            return
+        group = {m.id: bleeding_group(m.generic_name) for m in meds}
+        warfarin = [m for m in meds if is_drug(m.generic_name, "warfarin")]
+        if warfarin:
+            if is_above(x.value, x.comparator, cfg["warfarin_above"]):
+                involved = warfarin + [m for m in meds if group[m.id] and m not in warfarin]
+                others = ", ".join(dict.fromkeys(m.generic_name for m in involved[len(warfarin):]))
+                self._add(alerts, involved, x, severity="major", title=f"High INR on Warfarin: {shown(x)}",
+                          message=f"{shown(x)} on warfarin. Above {cfg['warfarin_above']:g} the bleeding risk is higher with no "
+                                  "added benefit in most patients."
+                                  + (f" {others} adds to the bleeding risk." if others else "")
+                                  + " Assess for bleeding and review the warfarin dose.",
+                          rationale="INR above the range that adds benefit on warfarin.",
+                          sources=[cfg["source"]] + ([r["bleeding_groups"]["source"]] if others else []),
+                          issue="bleeding", rule_id="LAB-INR-WARFARIN")
+            return
+        doacs = [(m, d) for m in meds for d in cfg["doacs"] if is_drug(m.generic_name, d["name"])]
+        if doacs:
+            if is_above(x.value, x.comparator, cfg["doac_note_at"], True):
+                names = ", ".join(dict.fromkeys(m.generic_name for m, _ in doacs))
+                self._add(alerts, [m for m, _ in doacs], x, severity="moderate", action_required=False,
+                          title=f"INR Not Reliable for {names}: {shown(x)}",
+                          message=f"INR does not measure the effect of {names}. Do not use {shown(x)} to judge its "
+                                  "anticoagulant effect; assess bleeding clinically.",
+                          rationale="INR is affected by, but does not measure, direct oral anticoagulants.",
+                          sources=[d["source"] for _, d in doacs], issue="inr_interpretation", rule_id="LAB-INR-DOAC")
+            return
+        nsaids = [m for m in meds if group[m.id] == "nsaid"]
+        if nsaids and is_above(x.value, x.comparator, cfg["nsaid_at"], True):
+            names = ", ".join(dict.fromkeys(m.generic_name for m in nsaids))
+            self._add(alerts, nsaids, x, severity="moderate", title=f"Raised INR with an NSAID: {shown(x)} - {names}",
+                      message=f"{shown(x)} with {names} and no warfarin on this note. NSAIDs add to the bleeding risk; "
+                              "clarify the cause of the raised INR and review the NSAID.",
+                      rationale="Raised INR with a drug that increases bleeding risk.",
+                      sources=[cfg["nsaid_source"]], issue="bleeding", rule_id="LAB-INR-NSAID")
+
+    # ------------------------------------------------------------------ sodium
+    def _sodium(self, r, meds, now, alerts) -> None:
+        cfg, x = r["hyponatraemia"], now.get("sodium")
+        if x is None or not is_below(x.value, x.comparator, cfg["moderate_below"]):
+            return
+        hits = [(m, d) for m in meds for d in cfg["drugs"] if is_drug(m.generic_name, d["name"])]
+        if not hits:
+            return
+        involved = list({m.id: m for m, _ in hits}.values())
+        names = ", ".join(dict.fromkeys(m.generic_name for m in involved))
+        self._add(alerts, involved, x, severity="major" if is_below(x.value, x.comparator, cfg["severe_below"]) else "moderate",
+                  title=f"Low Sodium with {names}: {shown(x)}",
+                  message=f"{shown(x)} with {names}, which can cause or worsen low sodium. Review these drugs, repeat the "
+                          "sodium and assess for symptoms.",
+                  rationale="Drug that can lower sodium with a sodium below 130 mmol/L.",
+                  sources=[cfg["source"]] + [d["source"] for _, d in hits], issue="hyponatraemia", rule_id="LAB-NA")
