@@ -226,6 +226,11 @@ class SafetyAlert(BaseModel):
     lab_evidence: List[EvidenceSpan] = []   # source quotes of the lab values the alert rests on
     covers: List[CoveredAlert] = []     # every finding this alert stands for, when it stands for more than itself
 
+    def covered_text(self) -> str:
+        """The covered findings as one line of text (FHIR, CDS cards); empty when the alert stands only for itself."""
+        return "" if not self.covers else " Covered findings: " + "; ".join(
+            f"{c.title} [{c.alert_type.value}, {c.severity.value}, {c.source_reference}]" for c in self.covers) + "."
+
 
 class NormalizedMedication(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))

@@ -14,7 +14,10 @@ from src.safety.ddi_checker import DDIChecker
 from src.safety.allergy_checker import AllergyChecker
 from src.safety.dose_checker import DoseAndContraindicationChecker
 from src.safety.indication_checker import IndicationChecker
+from src.nlp.labs import extract_labs, labs_to_vitals
 from src.nlp.med_parser import MedicationParser
+from src.safety.lab_checks import LabChecks
+from src.safety.merge import finalize_alerts
 from src.schemas.canonical import CodedDiagnosis
 
 
@@ -143,9 +146,14 @@ class CDSHooksEngine:
         # Run Safety Engines
         ddi_alerts = self.ddi_checker.check_interactions(normalized_meds)
         allergy_alerts = self.allergy_checker.check_allergies(normalized_meds, allergies)
-        dose_alerts = self.dose_checker.check_all(normalized_meds, diag_objects, {"egfr": egfr})
+        vitals, labs = {}, extract_labs("\n".join(str(x) for x in context.get("labs") or []))
+        labs_to_vitals(labs, vitals)
+        if egfr is not None:
+            vitals["egfr"] = egfr
+        dose_alerts = self.dose_checker.check_all(normalized_meds, diag_objects, vitals)
+        lab_alerts = LabChecks().run(normalized_meds, diag_objects, vitals, labs)[0]
 
-        all_alerts = ddi_alerts + allergy_alerts + dose_alerts
+        all_alerts = finalize_alerts(ddi_alerts + allergy_alerts + dose_alerts + lab_alerts, normalized_meds)
 
         # Convert alerts to CDS Cards
         for alert in all_alerts:
@@ -161,7 +169,7 @@ class CDSHooksEngine:
 
             card = CDSCard(
                 summary=alert.title,
-                detail=f"{alert.message} Rationale: {alert.clinical_rationale}",
+                detail=f"{alert.message} Rationale: {alert.clinical_rationale}" + alert.covered_text(),
                 indicator=ind,
                 source=CDSSource(
                     label=alert.source_reference,

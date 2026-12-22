@@ -19,7 +19,7 @@ from src.nlp.assertion import AssertionDetector, trailing_cue
 from src.nlp.med_parser import MedicationParser
 from src.nlp.compound import Part, split_compound
 from src.nlp.allergy import AllergyExtractor, is_status_line as is_allergy_status_line
-from src.nlp.labs import PREGNANCY_TEST, extract_labs, lab_only_lines, select_values, unread_fragments
+from src.nlp.labs import extract_labs, lab_only_lines, labs_to_vitals, unread_fragments
 from src.nlp.line_accounting import account_lines, is_lab_like, is_identifier, lab_line_reason
 from src.nlp.document_checks import other_scripts
 from src.nlp.text_utils import DATE_LINE, DX_LEAD_IN, PAGE_MARKER
@@ -814,24 +814,7 @@ class ClinicalNER:
 
         # Laboratory values (Phase 2, ADR 0007): the value each analyte's rules use. HbA1c is stored on the NGSP %
         # scale only (RB-11); creatinine keeps the number and unit it was written in (CKD-EPI and FHIR convert it).
-        current = select_values(labs)
-        for name, x in current.items():
-            if name == "creatinine":
-                vitals_labs["creatinine"] = float(x.raw_value.replace(",", ""))
-                vitals_labs["creatinine_unit"] = "umol/l" if x.unit_read_as == "umol/L" else "mg/dl"
-            elif name == PREGNANCY_TEST:
-                vitals_labs["pregnancy_test"] = "positive" if x.value else "negative"
-            else:
-                vitals_labs[name] = round(x.value, 1) if name == "hba1c" else x.value
-            if name == "hba1c" and x.unit_read_as == "mmol/mol":
-                vitals_labs["hba1c_ifcc_mmol_mol"] = float(x.raw_value)
-            if x.comparator and name in ("egfr", "crcl"):
-                vitals_labs[f"{name}_comparator"] = x.comparator
-            if x.unit_source == "inferred":
-                vitals_labs.setdefault("units_inferred", []).append(name)
-        conflicts = sorted(n for n, x in current.items() if "conflicting_values" in x.flags)
-        if conflicts:
-            vitals_labs["conflicting_values"] = conflicts
+        labs_to_vitals(labs, vitals_labs)
 
         bp_match = re.search(r"(?i)\b(?:bp|blood\s+pressure)\s*[:=]?\s*(\d{2,3})\s*/\s*(\d{2,3})\s*(?:mmhg)?\b", text)
         if bp_match:

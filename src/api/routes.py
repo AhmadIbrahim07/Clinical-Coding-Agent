@@ -506,6 +506,14 @@ def _apply_code_edits(doc_id: str, doc: PipelineResult, review: ReviewAction, p:
     documents.save_result(doc_id, doc)
 
 
+def covered_rules(alerts) -> dict:
+    """{alert id: the findings its one override covers} for the audit entry (ADR 0007, D5): type, severity and rule id
+    only. A rule id made from a title is left out, because a title can hold a lab value."""
+    return {a.id: [{"alert_type": c.alert_type.value, "severity": c.severity.value, "kind": c.kind,
+                    "rule_id": None if (c.rule_id or "").startswith(f"{c.alert_type.value}:") else c.rule_id}
+                   for c in a.covers] for a in alerts if a.covers}
+
+
 @router.post("/documents/{doc_id}/review")
 def submit_human_review(doc_id: str, review: ReviewAction, p: Principal = Depends(require_roles(*REVIEWER_ROLES))):
     """
@@ -551,6 +559,7 @@ def submit_human_review(doc_id: str, review: ReviewAction, p: Principal = Depend
         "result_output_sha256": hashlib.sha256(doc.model_dump_json().encode("utf-8")).hexdigest(),
         "override_reasons": {aid: {"reason_code": r.reason_code.value, "justification_sha256": _h(r.justification)}
                              for aid, r in review.override_reasons.items()},
+        "override_covers": covered_rules(a for a in doc.safety_alerts if a.id in review.override_reasons),
         "comments_sha256": _h(review.comments), "modified_codes": review.modified_codes,
         "modified_medications_count": len(review.modified_medications or []),
     }
@@ -677,6 +686,7 @@ class DirectSafetyCheckRequest(BaseModel):
     diagnoses: List[str] = []
     egfr: Optional[float] = None
     age: Optional[int] = None
+    labs: List[str] = []                    # lab results as text, e.g. "K+ 5.9 mmol/L" (ADR 0007)
 
 
 @router.get("/codes/search")
@@ -702,8 +712,15 @@ def run_direct_safety_check(req: DirectSafetyCheckRequest, p: Principal = Depend
     parser = MedicationParser()
     meds = [m for m in (parser.parse_line(s) for s in req.medications) if m]
     diags = [CodedDiagnosis(documented_text=d) for d in req.diagnoses]
+    from src.nlp.labs import extract_labs, labs_to_vitals
+    from src.safety.lab_checks import LabChecks
+    from src.safety.merge import finalize_alerts
+    vitals, labs = {}, extract_labs("\n".join(req.labs))
+    labs_to_vitals(labs, vitals)
+    vitals.update({k: v for k, v in (("egfr", req.egfr), ("age", req.age)) if v is not None})
     alerts = (ddi_checker.check_interactions(meds) + allergy_checker.check_allergies(meds, req.allergies)
-              + DoseAndContraindicationChecker().check_all(meds, diags, {"egfr": req.egfr, "age": req.age}))
+              + DoseAndContraindicationChecker().check_all(meds, diags, vitals) + LabChecks().run(meds, diags, vitals, labs)[0])
+    alerts = finalize_alerts(alerts, meds)
     return {"medications_analyzed": len(meds), "total_alerts": len(alerts), "alerts": [a.model_dump() for a in alerts]}
 
 

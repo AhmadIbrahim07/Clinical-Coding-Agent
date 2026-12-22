@@ -327,6 +327,29 @@ def select_values(labs: Sequence[LabValue]) -> Dict[str, LabValue]:
     return out
 
 
+def labs_to_vitals(labs: Sequence[LabValue], vitals: Dict[str, object]) -> None:
+    """Writes the value each analyte's rules use into the vitals_labs fields. Creatinine keeps the number and unit it was
+    written in (CKD-EPI and FHIR convert it); HbA1c is on the NGSP % scale only (RB-11)."""
+    current = select_values(labs)
+    for name, x in current.items():
+        if name == "creatinine":
+            vitals["creatinine"] = float(x.raw_value.replace(",", ""))
+            vitals["creatinine_unit"] = "umol/l" if x.unit_read_as == "umol/L" else "mg/dl"
+        elif name == PREGNANCY_TEST:
+            vitals[name] = "positive" if x.value else "negative"
+        else:
+            vitals[name] = round(x.value, 1) if name == "hba1c" else x.value
+        if name == "hba1c" and x.unit_read_as == "mmol/mol":
+            vitals["hba1c_ifcc_mmol_mol"] = float(x.raw_value)
+        if x.comparator and name in ("egfr", "crcl"):
+            vitals[f"{name}_comparator"] = x.comparator
+        if x.unit_source == "inferred":
+            vitals.setdefault("units_inferred", []).append(name)
+    conflicts = sorted(n for n, x in current.items() if "conflicting_values" in x.flags)
+    if conflicts:
+        vitals["conflicting_values"] = conflicts
+
+
 def _line_bounds(text: str):
     pos = 0
     for raw in text.splitlines(keepends=True):
