@@ -511,8 +511,25 @@ the item and delete its registry entries in the PR that fixes it.
   only their lengths.
 - [ ] **RB-33 Integer-only lab values without units are still read as findings.** The RB-26 rule
   needs a decimal or a unit, so that "CKD4" stays a diagnosis.
+  - Partly fixed on `lab-safety` (checked 2026-12-22): the analytes in `lab_analytes.json` ("Sodium 124", "ALT 320",
+    "Cr 160") are read as labs, never as findings. Still open for any other test: "Urea 80" and "Amylase 900" under a
+    diagnosis heading become uncoded findings.
+- [ ] **RB-60 QTc has no rule (gap recorded, ADR 0007).** CredibleMeds' drug list needs a commercial licence. QTc values
+  stay flagged as not interpreted. Client decision needed on a licensed source.
+- [ ] **RB-61 New lab values are not exported as FHIR Observations.** Potassium, sodium, INR, ALT, AST, glucose,
+  haemoglobin and platelets need LOINC codes reviewed by a terminologist. They are in `PipelineResult.labs`.
+- [ ] **RB-62 Shorten the grouped alert card.** A grouped alert prints the sources of all its findings in one block and
+  again in the "One override covers" list. Correct, but long (seen in the UI check of the 71F note).
 
 ## Pharmacist decisions pending
+
+- **Lab-aware rules (ADR 0007, `data/knowledge/lab_rules.json`): review and sign off the whole file.** In particular:
+  - severity of spironolactone, naproxen and ibuprofen below eGFR/CrCl 30: "contraindicated" is kept from the earlier
+    rules, but the current labels do not say it;
+  - every threshold marked "unsourced": INR 2.0 for the DOAC note and the NSAID alert, 3 x ULN for statins, valproate,
+    methotrexate and paracetamol, the default ULN of 40, the severity of each sodium band;
+  - whether NSAIDs should count as potassium-raising drugs (their labels mention hyperkalaemia; not included now);
+  - plausible ranges used to infer a missing unit (`lab_analytes.json`), and the Slow-K and Septran brand mappings.
 
 - Paracetamol + Cetirizine: DDInter lists a moderate interaction. It is kept out of the benign set
   until verified (`data/eval/README.md`).
